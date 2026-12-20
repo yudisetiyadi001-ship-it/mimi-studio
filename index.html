@@ -540,17 +540,28 @@
       }));
     }
 
+    function getPollinationsUrl(promptText, seed) {
+      return `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?width=896&height=512&model=flux&nologo=true&seed=${seed}`;
+    }
+
     async function renderPollinations(promptText) {
       const seed = Math.floor(Math.random() * 1000000);
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?width=896&height=512&model=flux&nologo=true&seed=${seed}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      return await new Promise((resolve) => {
-        const r = new FileReader();
-        r.onload = () => resolve(r.result);
-        r.readAsDataURL(blob);
-      });
+      const url = getPollinationsUrl(promptText, seed);
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return url;
+        const blob = await res.blob();
+        // If image blob is large (> 280KB), keep direct URL so Blogger draft payload doesn't get truncated/rejected
+        if (blob.size > 280 * 1024) return url;
+        return await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result || url);
+          r.onerror = () => resolve(url);
+          r.readAsDataURL(blob);
+        });
+      } catch (_) {
+        return url;
+      }
     }
 
     $("btnAiTurn").addEventListener("click", async () => {
@@ -651,23 +662,18 @@
         out = insertAtH2(out, 1, makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung", 2));
       }
       if (imgDataList[2]) {
-        const matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
-        if (matches.length >= 2) {
-          const lastMatch = matches[matches.length - 1];
-          const afterHeading = out.indexOf("</h2>", lastMatch.index);
-          const fig3 = makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
-          if (afterHeading !== -1) {
-            const nextP = out.indexOf("</p>", afterHeading);
-            if (nextP !== -1) {
-              out = out.slice(0, nextP + 4) + "\n" + fig3 + out.slice(nextP + 4);
-            } else {
-              out += "\n" + fig3;
-            }
+        const fig3 = makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
+        const kesimpulanPos = out.search(/<h2[^>]*>\s*Kesimpulan\s*<\/h2>/i);
+        if (kesimpulanPos !== -1) {
+          out = out.slice(0, kesimpulanPos) + fig3 + "\n" + out.slice(kesimpulanPos);
+        } else {
+          const matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
+          if (matches.length >= 2) {
+            const lastMatch = matches[matches.length - 1];
+            out = out.slice(0, lastMatch.index) + fig3 + "\n" + out.slice(lastMatch.index);
           } else {
             out += "\n" + fig3;
           }
-        } else {
-          out += "\n" + makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
         }
       }
       return out;
