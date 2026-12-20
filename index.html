@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1f2c34" />
-  <title>Mimi Studio — V8</title>
+  <title>Mimi Studio — V11</title>
   <style>
     :root {
       --bg: #0b141a;
@@ -40,6 +40,9 @@
     .api-status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 4px; background: #f59e0b; }
     .api-status-dot.live { background: #10b981; }
     .article-ai-box { background: #142027; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 10px 0; }
+    .mimi-callout { background: #ecfdf5; border-left: 4px solid #10b981; color: #064e3b; padding: 12px 14px; border-radius: 8px; margin: 16px 0; font-size: 14px; line-height: 1.55; }
+    .mimi-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+    .mimi-table th, .mimi-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
 
     .wa-personas-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--header); border-bottom: 1px solid var(--line); flex-shrink: 0; }
     .persona-side { position: relative; display: flex; align-items: center; gap: 6px; }
@@ -246,7 +249,20 @@
   </main>
 
   <script>
-    const STORE_KEY = "mimi_studio_v8";
+    const STORE_KEY = "mimi_studio_v11";
+    function getEditorialTimeContext() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1; // 1-12
+      const nextYear = year + 1;
+      const monthName = now.toLocaleDateString("id-ID", { month: "long" });
+      const isYearEnd = month >= 11;
+      const label = isYearEnd
+        ? `${monthName} ${year} (menuju ${nextYear})`
+        : `${monthName} ${year}`;
+      const staleYears = [year - 2, year - 1].filter((y) => y >= 2000);
+      return { year, month, nextYear, monthName, isYearEnd, label, staleYears };
+    }
     const $ = (id) => document.getElementById(id);
     let currentMode = "seq";
     let aiConfig = { apiKey: "", model: "gemini-3.5-flash-lite" };
@@ -502,7 +518,7 @@
         : mode === "gpt" ? `Balas 1 item "Mimi GPT".`
         : `Balas bergiliran: 1 item "Mimi Gemini" (hangat, imajinatif) lalu 1 item "Mimi GPT" (tajam, praktis).`;
 
-      const sys = `Kamu memerankan Mimi Gemini & Mimi GPT di Mimi Studio (blog MANCING DOLAR & video Si Nila Merah). Tidak ada batasan panjang jawaban. ${modeHint} Output WAJIB JSON array: [{"speaker":"Mimi Gemini","text":"..."}]`;
+      const tc = getEditorialTimeContext(); const sys = `Kamu memerankan Mimi Gemini & Mimi GPT di Mimi Studio (blog MANCING DOLAR & video Si Nila Merah). Tahun berjalan otomatis: ${tc.label}. Tidak ada batasan panjang jawaban. ${modeHint} Output WAJIB JSON array: [{"speaker":"Mimi Gemini","text":"..."}]`;
 
       const parts = [{ text: `${sys}\n\nRiwayat:\n${recent}` }];
       attachedPhotos.slice(0, 3).forEach((p) => parts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } }));
@@ -617,28 +633,41 @@
     }
 
     function injectImagesIntoHtml(html, imgDataList, prompts) {
-      const makeFig = (src, alt) =>
-        `<figure style="margin:18px 0;text-align:center;"><img src="${src}" alt="${escapeHtml(alt)}" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);" /><figcaption style="font-size:12px;color:#64748b;margin-top:6px;">${escapeHtml(alt)}</figcaption></figure>`;
-      let out = html || "";
+      const makeFig = (src, alt, idxNum) =>
+        `<figure data-mimi-img="${idxNum}" style="margin:18px 0;text-align:center;"><img src="${src}" alt="${escapeHtml(alt)}" loading="eager" referrerpolicy="no-referrer" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);" /><figcaption style="font-size:12px;color:#64748b;margin-top:6px;">${escapeHtml(alt)}</figcaption></figure>`;
+      let out = (html || "").replace(/<figure[^>]*data-mimi-img="\d+"[^>]*>[\s\S]*?<\/figure>\s*/gi, "");
       if (imgDataList[0]) {
-        out = makeFig(imgDataList[0], prompts[0] || "Ilustrasi Utama") + "\n" + out;
+        out = makeFig(imgDataList[0], prompts[0] || "Ilustrasi Utama", 1) + "\n" + out;
       }
-      if (imgDataList[1]) {
-        const h2Matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
-        if (h2Matches.length >= 2) {
-          const idx = h2Matches[1].index;
-          out = out.slice(0, idx) + makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung") + "\n" + out.slice(idx);
-        } else {
-          out += "\n" + makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung");
+      const insertAtH2 = (targetHtml, h2Index, figHtml) => {
+        const matches = [...targetHtml.matchAll(/<h2\b[^>]*>/gi)];
+        if (matches.length > h2Index) {
+          const pos = matches[h2Index].index;
+          return targetHtml.slice(0, pos) + figHtml + "\n" + targetHtml.slice(pos);
         }
+        return targetHtml + "\n" + figHtml;
+      };
+      if (imgDataList[1]) {
+        out = insertAtH2(out, 1, makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung", 2));
       }
       if (imgDataList[2]) {
-        const h2Matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
-        if (h2Matches.length >= 3) {
-          const idx = h2Matches[h2Matches.length - 1].index;
-          out = out.slice(0, idx) + makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup") + "\n" + out.slice(idx);
+        const matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
+        if (matches.length >= 2) {
+          const lastMatch = matches[matches.length - 1];
+          const afterHeading = out.indexOf("</h2>", lastMatch.index);
+          const fig3 = makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
+          if (afterHeading !== -1) {
+            const nextP = out.indexOf("</p>", afterHeading);
+            if (nextP !== -1) {
+              out = out.slice(0, nextP + 4) + "\n" + fig3 + out.slice(nextP + 4);
+            } else {
+              out += "\n" + fig3;
+            }
+          } else {
+            out += "\n" + fig3;
+          }
         } else {
-          out += "\n" + makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup");
+          out += "\n" + makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
         }
       }
       return out;
@@ -677,25 +706,35 @@
         ? `DILARANG mengulang topik/judul yang sudah pernah terbit berikut ini:\n- ${historyList.join("\n- ")}`
         : "Pilih ide segar yang menarik pembaca Indonesia.";
 
+      const tc = getEditorialTimeContext();
+      const stalePattern = tc.staleYears.length
+        ? new RegExp(`\b(${tc.staleYears.join("|")})\b`, "g")
+        : null;
+      const replacementYear = tc.isYearEnd ? `${tc.year}/${tc.nextYear}` : `${tc.year}`;
       const model = aiConfig.model === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : (aiConfig.model || "gemini-3.5-flash-lite");
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey.trim())}`;
       $("btnGenerateArticle").disabled = true;
       $("btnAutoArticleImages").disabled = true;
-      $("draftStatus").textContent = `Menyusun artikel "${presetCat}" (${wordTarget})...`;
+      $("draftStatus").textContent = `Menyusun artikel "${presetCat}" (${wordTarget}) — konteks ${tc.label}...`;
       try {
+        const staleText = tc.staleYears.length ? tc.staleYears.join(" atau ") : "tahun lalu";
         const promptText = `Kamu adalah penulis senior blog Blogger Indonesia "MANCING DOLAR".
+Konteks waktu otomatis (dari jam perangkat): ${tc.label}. Tahun aktif: ${tc.year}${tc.isYearEnd ? `, prospek berikutnya: ${tc.nextYear}` : ""}.
 Tugas: Buat 1 artikel SEO berkualitas tinggi, nyaman dibaca, paragraf pendek-sedang, kaya informasi, dan diminati pembaca umum.
 Kategori/Label wajib: "${presetCat}"
 Topik: ${customTopic ? `"${customTopic}"` : `Pilih 1 topik paling segar, viral, atau evergreen dari kategori "${presetCat}".`}
 Target panjang: ${wordTarget}
+ATURAN TAHUN WAJIB:
+- DILARANG menyebut tahun lama/kadaluarsa seperti ${staleText} sebagai tren/tahun berjalan.
+- Gunakan konteks ${tc.label} (atau evergreen tanpa tahun lama).
 ${avoidNote}
 
 Balas HANYA JSON murni tanpa teks tambahan:
 {
-  "title": "Judul SEO menarik & klikable (50-65 karakter)",
+  "title": "Judul SEO menarik & klikable (50-65 karakter, gunakan konteks ${replacementYear} atau evergreen, jangan ${staleText})",
   "label": "${presetCat}",
-  "description": "Meta deskripsi 150-160 karakter",
-  "htmlBody": "<p>Pembuka memikat...</p><h2>Subjudul 1</h2><p>...</p><h2>Subjudul 2</h2><ul><li>...</li></ul><h2>FAQ</h2><h3>...</h3><p>...</p><h2>Kesimpulan</h2><p>...</p>",
+  "description": "Meta deskripsi 150-160 karakter (jangan sebut ${staleText})",
+  "htmlBody": "<p>Pembuka memikat...</p><h2>Subjudul 1</h2><p>...</p><div style=\"background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;\"><strong>Tips Praktis (${replacementYear}):</strong> ...</div><h2>Subjudul 2</h2><ul><li>...</li></ul><table style=\"width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;\"><thead><tr><th style=\"border:1px solid #cbd5e1;padding:8px;text-align:left;\">Aspek</th><th style=\"border:1px solid #cbd5e1;padding:8px;text-align:left;\">Kisaran / Catatan</th></tr></thead><tbody><tr><td style=\"border:1px solid #cbd5e1;padding:8px;\">...</td><td style=\"border:1px solid #cbd5e1;padding:8px;\">...</td></tr></tbody></table><h2>FAQ</h2><h3>...</h3><p>...</p><h2>Kesimpulan</h2><p>...</p>",
   "imagePrompts": [
     "Detailed English prompt for hero image 1, editorial style, high quality, no text",
     "Detailed English prompt for supporting image 2, editorial style, high quality, no text",
@@ -714,10 +753,22 @@ Balas HANYA JSON murni tanpa teks tambahan:
         if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
         const raw = (data.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
         const p = JSON.parse(raw);
-        if (p.title) $("titleInput").value = p.title;
+        const cleanYear = (s) => {
+          let out = String(s || "");
+          if (stalePattern) out = out.replace(stalePattern, replacementYear);
+          return out;
+        };
+        if (p.title) $("titleInput").value = cleanYear(p.title);
         if (p.label && $("articleCategoryPreset")) { $("articleCategoryPreset").value = p.label.trim() || presetCat; }
-        if (p.description) $("descInput").value = p.description.slice(0, 160);
-        if (p.htmlBody) $("htmlInput").value = p.htmlBody;
+        if (p.description) $("descInput").value = cleanYear(p.description).slice(0, 160);
+        if (p.htmlBody) p.htmlBody = cleanYear(p.htmlBody);
+        if (p.htmlBody) {
+          let body = p.htmlBody;
+          if (!/background:\s*#ecfdf5/i.test(body)) {
+            body += `\n<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${escapeHtml(replacementYear)}):</strong> Verifikasi data, kisaran biaya, dan regulasi terbaru sebelum eksekusi agar keputusan tetap aman.</div>`;
+          }
+          $("htmlInput").value = body;
+        }
         window._articleImgPrompts = Array.isArray(p.imagePrompts) ? p.imagePrompts.slice(0, 3) : [];
         saveState();
 
