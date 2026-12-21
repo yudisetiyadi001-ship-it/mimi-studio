@@ -2,1099 +2,1462 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1f2c34" />
-  <title>Mimi Studio — V12</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b151e" />
+  <title>Mimi Studio — Produksi Mandiri</title>
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #0b141a;
-      --header: #1f2c34;
-      --card: #111b21;
-      --line: #2a3942;
-      --txt: #e9edef;
-      --muted: #8696a0;
-      --acc: #00a884;
-      --gemini: #a855f7;
-      --gpt: #f43f5e;
-      --user-bubble: #005c4b;
-      --ai-bubble: #202c33;
+      --bg: #0b151e;
+      --surface: #13212e;
+      --surface-2: #192b3b;
+      --border: #263d52;
+      --text: #eef5f9;
+      --muted: #8ea7bc;
+      --accent: #00b884;
+      --accent-dark: #00946a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
     }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--txt); display: flex; flex-direction: column; }
-    header { position: sticky; top: 0; z-index: 20; background: var(--header); border-bottom: 1px solid var(--line); padding: 8px 12px; }
-    .brand-row { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-    button { border: 1px solid var(--line); background: #202c33; color: var(--txt); border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
-    button.active { background: var(--acc); color: #052e16; border-color: var(--acc); font-weight: 700; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 8px; display: flex; flex-direction: column; min-height: 0; }
-    .panel { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-    .panel.active { display: block; }
-    #panel-ai.active { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; flex: 1; min-height: calc(100dvh - 100px); max-height: calc(100dvh - 100px); background: #0b141a; }
-    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
-    input, textarea, select { width: 100%; background: #0f172a; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 9px; font-size: 14px; }
-    textarea { min-height: 105px; resize: vertical; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .status { margin-top: 10px; font-size: 12.5px; color: #cbd5e1; white-space: pre-wrap; }
-    .api-status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 4px; background: #f59e0b; }
-    .api-status-dot.live { background: #10b981; }
-    .article-ai-box { background: #142027; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 10px 0; }
 
-    /* Ruang AI V12 - Ultra Clean & Spacious */
-    .wa-topbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #142027; border-bottom: 1px solid var(--line); flex-shrink: 0; }
-    .wa-topbar-left { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .wa-dot-mini { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #fff; overflow: hidden; border: 1px solid var(--line); }
-    .wa-dot-mini.gemini { background: var(--gemini); }
-    .wa-dot-mini.gpt { background: var(--gpt); margin-left: -8px; }
-    .wa-dot-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .partner-toggle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #202c33; border: 1px solid var(--line); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 36px;
+    }
 
-    /* Slide-out Drawer (Top Right: Mimi AI Partners) */
-    .drawer-backdrop { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.45); z-index: 35; }
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 21, 30, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px 8px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(0, 184, 132, 0.7);
+    }
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(0, 184, 132, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(0, 184, 132, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+    .status-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.74rem;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #041b14;
+      box-shadow: 0 2px 8px rgba(0, 184, 132, 0.35);
+    }
+
+    /* Layout */
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 8px 10px 14px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+
+    /* Form elements */
+    label.field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: #0d1822;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 76px; line-height: 1.45; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mb-10 { margin-bottom: 10px; }
+    .mb-12 { margin-bottom: 12px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary {
+      background: var(--accent);
+      color: #041b14;
+    }
+    .btn-primary:hover { background: #00cf95; }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-info {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .btn-sm { padding: 7px 10px; font-size: 0.76rem; border-radius: 8px; }
+
+    /* Mode Switcher */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mode-btn {
+      background: #0d1822;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: rgba(0, 184, 132, 0.18);
+      color: #6ee7b7;
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(0, 184, 132, 0.35);
+    }
+
+    /* Ratio pills */
+    .ratio-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .ratio-btn {
+      background: #0d1822;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ratio-btn.active {
+      background: var(--accent);
+      color: #041b14;
+      border-color: var(--accent);
+    }
+
+    /* Scene cards */
+    .scene-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .scene-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .scene-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-ready { background: rgba(142, 167, 188, 0.16); color: #cbd5e1; border-color: rgba(142, 167, 188, 0.3); }
+    .badge-proc { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .badge-done { background: rgba(0, 184, 132, 0.18); color: #6ee7b7; border-color: rgba(0, 184, 132, 0.4); }
+
+    .scene-meta {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #dbe8f3;
+      margin-bottom: 8px;
+      background: rgba(11, 21, 30, 0.55);
+      border-radius: 8px;
+      padding: 8px 10px;
+      border: 1px solid rgba(38, 61, 82, 0.65);
+    }
+    .scene-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .scene-actions .btn { flex: 1; min-width: 96px; }
+
+    /* Progress bar */
+    .progress-wrap {
+      height: 6px;
+      background: #0d1822;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0 8px;
+      border: 1px solid var(--border);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    /* AI Chat / Analysis boxes */
+    .analysis-box {
+      background: #0d1822;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px;
+      margin-top: 10px;
+    }
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .verdict-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(0, 184, 132, 0.2);
+      color: #6ee7b7;
+    }
+    .chat-bubble {
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .bubble-gemini {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .bubble-gpt {
+      background: rgba(0, 184, 132, 0.11);
+      border: 1px solid rgba(0, 184, 132, 0.28);
+    }
+    .bubble-name {
+      font-size: 0.72rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+
+
+    /* Ruang AI: Obrolan Santai + Drawer Partner */
+    .ruang-hero {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, rgba(19, 33, 46, 0.94), rgba(11, 21, 30, 0.96));
+      background-size: cover;
+      background-position: center;
+      margin-bottom: 0;
+    }
+    .ruang-hero-inner {
+      position: relative;
+      z-index: 2;
+      padding: 9px 10px;
+      background: rgba(9, 17, 25, 0.74);
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 118px);
+    }
+    .partner-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .partner-avatars {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .avatar-pair {
+      display: flex;
+      align-items: center;
+    }
+    .avatar-pair img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+      background: var(--surface-2);
+    }
+    .avatar-pair img + img {
+      margin-left: -9px;
+      border-color: var(--info);
+    }
+    .chat-stream {
+      flex: 1 1 auto;
+      min-height: 380px;
+      max-height: none;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(8, 15, 22, 0.78);
+      border: 1px solid rgba(38, 61, 82, 0.8);
+      margin-bottom: 8px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .radar-drawer {
+      position: fixed;
+      top: 0;
+      left: -360px;
+      width: min(350px, 92vw);
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      z-index: 130;
+      padding: 16px 14px;
+      overflow-y: auto;
+      transition: left 0.22s ease;
+    }
+    .radar-drawer.open { left: 0; }
+    .msg-row {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      line-height: 1.42;
+      max-width: 92%;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: rgba(0, 184, 132, 0.2);
+      border: 1px solid rgba(0, 184, 132, 0.42);
+      color: #ecfdf5;
+    }
+    .msg-gemini {
+      align-self: flex-start;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .msg-gpt {
+      align-self: flex-start;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+    .msg-sender {
+      font-size: 0.7rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+      color: #bae6fd;
+    }
+    .composer-row {
+      display: grid;
+      grid-template-columns: 36px 36px 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+    .turn-icon-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0 !important;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .composer-row input[type="text"] {
+      padding: 9px 10px;
+      font-size: 0.82rem;
+    }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      z-index: 190;
+      display: none;
+    }
+    .partner-drawer { z-index: 210 !important; }
+    .radar-drawer { z-index: 200 !important; }
+    .partner-bar .btn { position: relative; z-index: 5; pointer-events: auto; }
     .drawer-backdrop.open { display: block; }
-    .partner-drawer { position: absolute; top: 0; right: 0; width: 260px; max-width: 82%; height: 100%; background: #142027; border-left: 1px solid var(--line); z-index: 40; transform: translateX(105%); transition: transform 0.22s ease; display: flex; flex-direction: column; padding: 12px; gap: 10px; box-shadow: -8px 0 24px rgba(0,0,0,0.5); overflow-y: auto; }
-    .partner-drawer.open { transform: translateX(0); }
-    .drawer-head { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-    .partner-card { display: flex; flex-direction: column; gap: 6px; background: #1a2830; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-    .partner-card-top { display: flex; align-items: center; gap: 8px; }
-    .wa-dot { width: 34px; height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0; overflow: hidden; }
-    .wa-dot.gemini { background-color: var(--gemini); }
-    .wa-dot.gpt { background-color: var(--gpt); }
-    .wa-dot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .partner-meta { display: flex; flex-direction: column; }
-    .partner-meta strong { font-size: 13px; }
-    .partner-meta span { font-size: 11px; color: var(--muted); }
-    .partner-actions { display: flex; gap: 6px; }
-    .partner-actions button { flex: 1; padding: 5px 6px; font-size: 11px; }
+    .partner-drawer {
+      position: fixed;
+      top: 0;
+      right: -340px;
+      width: min(330px, 90vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 130;
+      padding: 16px 14px;
+      overflow-y: auto;
+      transition: right 0.22s ease;
+    }
+    .partner-drawer.open { right: 0; }
+    .partner-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .partner-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .partner-head img {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--accent);
+    }
 
-    .api-drawer { display: none; padding: 10px; background: #10191f; border-bottom: 1px solid var(--line); flex-shrink: 0; z-index: 25; }
-    .api-drawer.open { display: block; }
-    .ref-strip { display: flex; gap: 6px; padding: 6px 10px; background: #111b21; border-bottom: 1px solid var(--line); overflow-x: auto; flex-shrink: 0; }
-    .ref-strip:empty { display: none; }
-    .ref-thumb { position: relative; width: 54px; height: 54px; flex-shrink: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
-    .ref-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .ref-thumb button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; font-size: 11px; border-radius: 999px; background: rgba(0,0,0,0.75); }
-
-    .wa-feed { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #0b141a; }
-    .wa-msg { display: flex; align-items: flex-end; gap: 6px; max-width: 94%; }
-    .wa-msg.is-user { align-self: flex-end; flex-direction: row-reverse; }
-    .wa-msg.is-ai { align-self: flex-start; }
-    .wa-avatar { width: 28px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0; overflow: hidden; }
-    .wa-avatar.gemini { background: var(--gemini); }
-    .wa-avatar.gpt { background: var(--gpt); }
-    .wa-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .wa-bubble { background: var(--ai-bubble); padding: 8px 11px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
-    .wa-msg.is-user .wa-bubble { background: var(--user-bubble); border-top-right-radius: 4px; }
-    .wa-msg.is-gemini .wa-bubble { border-top-left-radius: 4px; border-left: 3px solid var(--gemini); }
-    .wa-msg.is-gpt .wa-bubble { border-top-left-radius: 4px; border-left: 3px solid var(--gpt); }
-    .wa-sender { font-size: 11px; font-weight: 700; color: #d8b4fe; }
-    .wa-msg.is-gpt .wa-sender { color: #fda4af; }
-    .wa-text { margin: 0; white-space: pre-wrap; word-break: break-word; }
-    .wa-time { font-size: 10px; color: rgba(233,237,239,0.65); align-self: flex-end; }
-    .typing-pill { font-size: 12px; font-style: italic; color: #cbd5e1; }
-
-    /* Bottom Mode Slide Popup */
-    .mode-menu-wrap { position: relative; flex-shrink: 0; }
-    .mode-trigger { height: 36px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #16332c; border: 1px solid var(--acc); color: #d1fae5; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-    .mode-popover { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 45; min-width: 175px; background: #142027; border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 -8px 24px rgba(0,0,0,0.5); flex-direction: column; gap: 4px; }
-    .mode-popover.open { display: flex; }
-    .mode-item { text-align: left; width: 100%; padding: 8px 10px; font-size: 12.5px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--txt); }
-    .mode-item.active { background: var(--acc); color: #052e16; font-weight: 700; }
-    .mode-item.danger { color: #fda4af; border-top: 1px solid var(--line); margin-top: 2px; border-radius: 0 0 8px 8px; }
-
-    .wa-composer { display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: var(--header); border-top: 1px solid var(--line); flex-shrink: 0; }
-    .wa-icon-btn { width: 36px; height: 36px; padding: 0; border-radius: 999px; font-size: 15px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
-    .wa-input { flex: 1; min-height: 36px; max-height: 110px; padding: 8px 12px; border-radius: 18px; background: #2a3942; border: 0; color: var(--txt); resize: none; font-size: 13.5px; }
-    .wa-send-btn { background: var(--acc); color: #052e16; font-weight: 700; height: 36px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; }
-    .generated-img-container { margin-top: 6px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #000; }
-    .generated-img-container img { width: 100%; height: auto; display: block; }
-    .img-actions { display: flex; gap: 6px; padding: 6px; flex-wrap: wrap; }
-    .img-actions button { padding: 5px 9px; font-size: 11.5px; }
-    .article-extract-card { margin-top: 8px; background: #142027; border: 1px solid var(--acc); border-radius: 10px; overflow: hidden; }
-    .article-extract-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; background: #16332c; color: #d1fae5; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid rgba(0,168,132,0.35); }
-    .article-extract-preview { padding: 8px 10px; font-size: 12px; color: #cbd5e1; max-height: 150px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
-    .article-extract-actions { display: flex; gap: 6px; padding: 7px 10px; border-top: 1px solid var(--line); background: #0f172a; flex-wrap: wrap; }
-    .article-extract-actions button { padding: 6px 10px; font-size: 11.5px; border-radius: 7px; }
-    .article-extract-actions .btn-move-primary { background: var(--acc); color: #052e16; border-color: var(--acc); font-weight: 700; }
-    .scene-extract-card { margin-top: 8px; background: #1e1b2e; border: 1px solid #818cf8; border-radius: 10px; overflow: hidden; }
-    .scene-extract-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; background: #2e2652; color: #e0e7ff; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid rgba(129,140,248,0.35); }
-    .scene-extract-actions .btn-scene-primary { background: #818cf8; color: #0f172a; border-color: #818cf8; font-weight: 700; }
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #062118;
+      color: #a7f3d0;
+      border: 1px solid var(--accent);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      z-index: 999;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+    .toast.show { display: block; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand-row">
-      <strong>Mimi Studio</strong>
-      <span id="liveBadge" style="font-size:11px; color:var(--muted);"><span class="api-status-dot" id="liveDot"></span>Offline</span>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Mimi Studio</span>
+      </div>
+      <div class="status-pill" id="connStatus">Nyambung AI</div>
     </div>
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="article">Artikel</button>
-      <button class="tab-btn" data-tab="ai">Ruang AI</button>
-      <button class="tab-btn" data-tab="video">Video</button>
-    </div>
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn" data-tab="artikel" role="tab">Artikel</button>
+      <button class="tab-btn" data-tab="ruang-ai" role="tab">Ruang AI</button>
+      <button class="tab-btn active" data-tab="video" role="tab">Video</button>
+    </nav>
   </header>
 
   <main>
-    <section id="panel-article" class="panel active">
-      <div class="article-ai-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <label style="margin:0; color:#d1fae5;"><strong>Mesin Produksi Artikel Mandiri (MANCING DOLAR)</strong></label>
-          <span id="publishedCountBadge" style="font-size:11px; color:var(--muted);">0 riwayat</span>
+    <!-- ==================== TAB ARTIKEL ==================== -->
+    <section id="tab-artikel" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-title">
+          <span>Draf Artikel MANCING DOLAR</span>
+          <span class="badge badge-done">Blog ID: 5311722365786938663</span>
         </div>
-        <label style="margin-top:8px;">Label / Kategori (ketik bebas sesuai label blog)</label>
-        <input id="articleCategoryPreset" list="labelSuggestions" value="Trending Topik" placeholder="Contoh: Trending Topik, Berita Terhangat, Fakta Unik, Hasil Bumi..." />
-        <datalist id="labelSuggestions">
-          <option value="Trending Topik"></option>
-          <option value="Berita Terhangat"></option>
-          <option value="Fakta Unik & Sains"></option>
-          <option value="Sejarah & Pengetahuan Umum"></option>
-          <option value="Peluang & Bisnis Digital"></option>
-          <option value="Hasil Bumi"></option>
-          <option value="Teknologi & AI"></option>
-        </datalist>
-        <input id="aiTopicInput" placeholder="Topik spesifik (kosongkan agar AI pilih ide baru yang belum pernah terbit)" style="margin-top:8px;" />
-        <div class="row">
-          <button id="btnGenerateArticle" class="active" type="button">Buat Artikel + 3 Gambar</button>
-          <button id="btnAutoArticleImages" type="button">+ 3 Gambar Ulang</button>
-          <select id="articleLength" style="width:auto; flex:1; min-width:130px;">
-            <option value="lengkap">Lengkap (1000–1400 kata)</option>
-            <option value="mendalam">Mendalam (1500+ kata)</option>
-            <option value="ringkas">Ringkas (600–800 kata)</option>
+        <div class="mb-10">
+          <label class="field-label" for="artTitle">Judul Artikel</label>
+          <input type="text" id="artTitle" placeholder="Contoh: Fakta Unik Palung Mariana yang Jarang Diketahui" />
+        </div>
+        <div class="mb-10">
+          <label class="field-label" for="artLabels">Label Blogger (pisahkan koma)</label>
+          <input type="text" id="artLabels" value="Trending Topik, Sains, Fakta Unik" />
+        </div>
+        <div class="mb-10">
+          <label class="field-label" for="artBody">Isi Draf (HTML / Teks)</label>
+          <textarea id="artBody" rows="6" placeholder="Hasil dari Ruang AI atau tulis langsung di sini..."></textarea>
+        </div>
+        <div class="row-2 mb-10">
+          <button class="btn btn-secondary" onclick="sendArticleToVideo()">Pecah ke Tab Video</button>
+          <button class="btn btn-primary" id="btnPushDraft" onclick="pushBloggerDraft()">Kirim ke Draf Blogger</button>
+        </div>
+        <button type="button" class="btn btn-info btn-block mb-10" onclick="copyArticleDescription()">Salin Deskripsi</button>
+        <div class="muted" id="artStatus">Endpoint: panel-draf-mancingdolar.yudisetiyadi001.workers.dev/api/push-draft</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB RUANG AI ==================== -->
+    <section id="tab-ruang-ai" class="tab-panel" role="tabpanel">
+      <div class="ruang-hero" id="ruangHero">
+        <div class="ruang-hero-inner">
+          <div class="partner-bar">
+            <div class="partner-avatars">
+              <div class="avatar-pair">
+                <img id="hdrGeminiImg" src="" alt="Gemini" />
+                <img id="hdrGptImg" src="" alt="GPT" />
+              </div>
+              <div>
+                <div style="font-size:0.84rem; font-weight:800;">Mimi Gemini &amp; GPT</div>
+                <div class="muted" style="font-size:0.62rem; line-height:1.15; opacity:0.8;">Santai &amp; ide</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-info btn-sm" style="padding:5px 7px; font-size:0.68rem;" onclick="toggleRadarDrawer(true)">Radar</button>
+              <button class="btn btn-danger btn-sm" style="padding:5px 7px; font-size:0.68rem;" onclick="clearCasualChat()">Hapus</button>
+              <button class="btn btn-secondary btn-sm" style="padding:5px 7px; font-size:0.68rem;" onclick="togglePartnerDrawer(true)">Partner</button>
+            </div>
+          </div>
+
+          <div class="chat-stream" id="chatStream"></div>
+
+          <div class="composer-row">
+            <button type="button" class="btn btn-secondary turn-icon-btn" id="turnCycleBtn" title="Mode Giliran: Bergiliran" onclick="cycleTurnMode()">⚡</button>
+            <label class="btn btn-secondary turn-icon-btn" title="Lampirkan foto" style="cursor:pointer;">
+              @
+              <input type="file" accept="image/*" style="display:none;" onchange="handleChatAttach(event)" />
+            </label>
+            <input type="text" id="chatInput" placeholder="Ngobrol santai, cek ide, atau cari sudut cerita..." onkeydown="if(event.key==='Enter') sendCasualChat()" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="sendCasualChat()">Kirim</button>
+          </div>
+          <div class="muted" id="attachPreview" style="margin-top:6px; display:none;"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB VIDEO ==================== -->
+    <section id="tab-video" class="tab-panel active" role="tabpanel">
+      <div class="card">
+        <label class="field-label">Pilih Mode Saluran</label>
+        <div class="mode-grid mb-12">
+          <button class="mode-btn active" id="modeNilaBtn" onclick="setMode('nila')">Si Nila Merah (Kartun 3D)</button>
+          <button class="mode-btn" id="modeFaktaBtn" onclick="setMode('fakta')">Fakta, Sejarah &amp; Sains</button>
+        </div>
+
+        <div class="row-2 mb-10">
+          <div>
+            <label class="field-label">Format</label>
+            <div class="ratio-group">
+              <button class="ratio-btn active" id="ratio916" onclick="setRatio('9:16')">9:16 (Shorts)</button>
+              <button class="ratio-btn" id="ratio169" onclick="setRatio('16:9')">16:9 (YouTube)</button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="clipLenSelect">Panjang / Klip</label>
+            <select id="clipLenSelect" onchange="onDurationChange()">
+              <option value="10" selected>10 Detik / klip</option>
+              <option value="15">15 Detik / klip</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-10">
+          <label class="field-label" for="durationSelect">Durasi Video</label>
+          <select id="durationSelect" onchange="onDurationChange()">
+            <option value="15">15 Detik</option>
+            <option value="30" selected>30 Detik</option>
+            <option value="45">45 Detik</option>
+            <option value="60">60 Detik (1 Menit)</option>
+            <option value="90">90 Detik (1,5 Menit)</option>
+            <option value="120">2 Menit</option>
+            <option value="180">3 Menit</option>
+            <option value="300">5 Menit</option>
+            <option value="custom">Custom Durasi...</option>
           </select>
         </div>
-        <div class="row" style="margin-top:8px; align-items:center;">
-          <button id="btnViewHistory" type="button" style="font-size:11.5px; padding:6px 10px;">Lihat Riwayat Anti-Duplikat</button>
-          <button id="btnClearHistory" type="button" style="font-size:11.5px; padding:6px 10px; color:#fca5a5;">Reset Riwayat</button>
+
+        <div id="customDurationWrap" style="display:none;" class="mb-10">
+          <label class="field-label" for="customSecInput">Masukkan Total Detik (Custom)</label>
+          <input type="number" id="customSecInput" min="10" max="600" step="5" value="75" onchange="onDurationChange()" />
+        </div>
+
+        <button class="btn btn-primary btn-block" id="btnRunAll" onclick="generateAllSequential()">
+          Mulai Produksi Klip Berurutan
+        </button>
+        <div class="muted" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+          <span id="quotaInfo">Kuota harian lokal: 50 / 50 token</span>
+          <a href="#" onclick="resetQuota(event)" style="color:#7dd3fc; text-decoration:none; font-weight:600;">Reset Kuota</a>
         </div>
       </div>
 
-      <label>Endpoint Worker</label>
-      <input id="workerUrl" value="https://panel-draf-mancingdolar.yudisetiyadi001.workers.dev/api/push-draft" />
-      <label>Blog ID</label>
-      <input id="blogId" value="5311722365786938663" />
-      <label>PIN Panel</label>
-      <input id="pinPanel" type="password" placeholder="Masukkan PIN asli" autocomplete="off" />
-
-      <label>Judul Artikel</label>
-      <input id="titleInput" placeholder="Judul SEO" />
-      <label>Deskripsi Meta (150–160 karakter)</label>
-      <textarea id="descInput" style="min-height:68px;"></textarea>
-
-      <label>Konten HTML / Draf</label>
-      <textarea id="htmlInput" style="min-height:190px;"></textarea>
-      <div class="row">
-        <button id="btnSendDraft" class="active" type="button">Kirim ke Draf Blog</button>
-        <button id="btnCopyDesc" type="button">Salin Deskripsi</button>
-        <button id="btnCopyHtml" type="button">Salin HTML</button>
-        <button id="btnClearDraft" type="button">Reset</button>
+      <div class="card">
+        <div class="card-title">
+          <span id="boardTitle">Papan Scene (Produksi per 10 Detik)</span>
+          <span class="badge badge-ready" id="sceneCountBadge">3 Klip</span>
+        </div>
+        <div id="sceneBoard"></div>
       </div>
-      <div id="draftStatus" class="status">Siap.</div>
-    </section>
-
-    <section id="panel-ai" class="panel">
-      <div class="wa-topbar">
-        <div class="wa-topbar-left">
-          <span id="dotGeminiMini" class="wa-dot-mini gemini">MG</span>
-          <span id="dotGptMini" class="wa-dot-mini gpt">MP</span>
-          <span>Mimi Gemini &amp; GPT</span>
-        </div>
-        <button id="btnOpenPartnerDrawer" class="partner-toggle-btn" type="button">Partner &#9776;</button>
-      </div>
-
-      <div id="drawerBackdrop" class="drawer-backdrop"></div>
-      <aside id="partnerDrawer" class="partner-drawer" aria-hidden="true">
-        <div class="drawer-head">
-          <span>Mimi AI Partners</span>
-          <button id="btnClosePartnerDrawer" type="button" style="padding:3px 8px; font-size:12px;">&times;</button>
-        </div>
-
-        <div class="partner-card">
-          <div class="partner-card-top">
-            <span id="dotGemini" class="wa-dot gemini">MG</span>
-            <div class="partner-meta">
-              <strong>Mimi Gemini</strong>
-              <span>Hangat, Kreatif &amp; Elegan</span>
-            </div>
-          </div>
-          <div class="partner-actions">
-            <button id="btnAvatarGemini" type="button">Ganti Foto</button>
-            <button id="btnResetAvatarGemini" type="button" style="color:#fca5a5;">Reset</button>
-          </div>
-        </div>
-
-        <div class="partner-card">
-          <div class="partner-card-top">
-            <span id="dotGpt" class="wa-dot gpt">MP</span>
-            <div class="partner-meta">
-              <strong>Mimi GPT</strong>
-              <span>Manis, Suportif &amp; Tajam</span>
-            </div>
-          </div>
-          <div class="partner-actions">
-            <button id="btnAvatarGpt" type="button">Ganti Foto</button>
-            <button id="btnResetAvatarGpt" type="button" style="color:#fca5a5;">Reset</button>
-          </div>
-        </div>
-
-        <div class="partner-card">
-          <div class="partner-card-top">
-            <div class="partner-meta">
-              <strong>Wallpaper Ruang AI</strong>
-              <span>Latar foto + overlay gelap</span>
-            </div>
-          </div>
-          <div class="partner-actions">
-            <button id="btnWallpaperPick" type="button">Ganti Wallpaper</button>
-            <button id="btnWallpaperReset" type="button" style="color:#fca5a5;">Reset</button>
-          </div>
-        </div>
-
-        <div class="row" style="margin-top:4px;">
-          <button id="btnToggleApi" type="button" style="flex:1;">&#9881; API Key</button>
-          <button id="btnAiToDraft" type="button" style="flex:1;">&#8594; Artikel</button>
-        </div>
-      </aside>
-
-      <input id="pickAvatarGemini" type="file" accept="image/*" hidden />
-      <input id="pickAvatarGpt" type="file" accept="image/*" hidden />
-      <input id="pickWallpaper" type="file" accept="image/*" hidden />
-
-      <div id="apiDrawer" class="api-drawer">
-        <label>Gemini API Key (lokal di HP)</label>
-        <input id="geminiApiKey" type="password" placeholder="AIza..." autocomplete="off" />
-        <label>Model Gemini</label>
-        <select id="geminiModel">
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-        </select>
-        <div class="row">
-          <button id="btnSaveApi" class="active" type="button">Simpan</button>
-          <button id="btnCloseApi" type="button">Tutup</button>
-        </div>
-      </div>
-
-      <div id="aiRefStrip" class="ref-strip"></div>
-      <div id="aiLog" class="wa-feed"></div>
-
-      <div class="wa-composer">
-        <div class="mode-menu-wrap">
-          <button id="btnModeTrigger" class="mode-trigger" type="button">&#9889; Bergiliran &#9662;</button>
-          <div id="modePopover" class="mode-popover">
-            <button class="mode-item active" data-mode="seq" data-label="&#9889; Bergiliran">&#9889; Bergiliran</button>
-            <button class="mode-item" data-mode="gemini" data-label="&#128156; Gemini">&#128156; Gemini</button>
-            <button class="mode-item" data-mode="gpt" data-label="&#128151; GPT">&#128151; GPT</button>
-            <button class="mode-item" data-mode="audit" data-label="&#128269; Cek Artikel">&#128269; Cek Artikel</button>
-            <button class="mode-item" data-mode="fixphoto" data-label="&#10024; Perbaiki Foto">&#10024; Perbaiki Foto</button>
-            <button class="mode-item" data-mode="img" data-label="&#127912; Buat Gambar">&#127912; Buat Gambar</button>
-            <button id="btnResetChat" class="mode-item danger" type="button">&#128465; Hapus Chat</button>
-          </div>
-        </div>
-        <input id="aiRefFiles" type="file" accept="image/*" multiple hidden />
-        <button id="btnPickAiRef" class="wa-icon-btn" type="button" title="Upload foto">&#128206;</button>
-        <textarea id="aiPrompt" class="wa-input" rows="1" placeholder="Ngobrol santai, cek artikel, atau buat gambar..."></textarea>
-        <button id="btnAiTurn" class="wa-send-btn" type="button">Kirim</button>
-      </div>
-    </section>
-
-    <section id="panel-video" class="panel">
-      <label>Character DNA (Si Nila Merah)</label>
-      <textarea id="charDna" style="min-height:110px;">Bobo (Age 8): rambut cokelat, topi biru huruf C putih, hoodie hijau bertali kuning, celana pendek cargo abu-abu gelap, ransel kuning, sepatu abu-abu aksen merah. Pendamping: Arsyifa Hijab Leaf (Age 7, bucket hat krem daun hijau, hijab krem polos, kaus garis krem-cokelat, celana cargo cokelat) dan Si Nila Merah (ikan nila merah-oranye ceria, mata besar ramah).</textarea>
-      <label>Pola Pesan Moral Penutup (Wajib di Akhir Cerita)</label>
-      <textarea id="moralPattern" style="min-height:68px;">Jangan buang sampah sembarangan, berani hadapi masalah tanpa panik, saling membantu dan menghargai, menjaga alam, jangan cuma ngomong ayo bertindak!</textarea>
-      <label>Papan Scene (Unduh per Klip ke Galeri HP)</label>
-      <textarea id="sceneBoard" placeholder="Scene 1: Hook...&#10;Scene 2: Masalah...&#10;Scene 3: Aksi &amp; Solusi...&#10;Scene 4: Pesan Moral &amp; Penutup..."></textarea>
-      <div class="row">
-        <button id="btnSaveVideo" class="active" type="button">Simpan DNA &amp; Scene</button>
-        <button id="btnFormatScenePrompt" type="button">Format Prompt Scene Si Nila Merah</button>
-        <button id="btnCopyScenePrompt" type="button">Salin Prompt Scene</button>
-      </div>
-      <div id="videoStatus" class="status">Siap.</div>
     </section>
   </main>
 
+  <div class="drawer-backdrop" id="radarBackdrop" onclick="toggleRadarDrawer(false)"></div>
+  <aside class="radar-drawer" id="radarDrawer" aria-label="Radar Tren dan Analisis">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong style="font-size:0.92rem;">Radar Tren &amp; Analisis</strong>
+      <button class="btn btn-secondary btn-sm" onclick="toggleRadarDrawer(false)">x</button>
+    </div>
+      <div class="card">
+        <div class="card-title">
+          <span>Radar Tren &amp; Analisis (Mimi Gemini + Mimi GPT)</span>
+        </div>
+        <div class="mb-10">
+          <label class="field-label" for="trendInput">Topik / Tren YouTube &amp; Google</label>
+          <textarea id="trendInput" rows="3" placeholder="Tempel judul tren, ide suara binatang, fakta sains, sejarah, atau topik yang sedang naik daun..."></textarea>
+        </div>
+        <div class="row-2 mb-10">
+          <div>
+            <label class="field-label" for="aiChannel">Target Jalur</label>
+            <select id="aiChannel">
+              <option value="nila">Si Nila Merah (Kartun 3D)</option>
+              <option value="fakta">Fakta, Sejarah &amp; Sains</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="aiDuration">Target Durasi</label>
+            <select id="aiDuration">
+              <option value="30">30 Detik (Shorts)</option>
+              <option value="15">15 Detik</option>
+              <option value="45">45 Detik</option>
+              <option value="60">60 Detik (1 Menit)</option>
+              <option value="90">90 Detik (1,5 Menit)</option>
+              <option value="120">2 Menit</option>
+              <option value="180">3 Menit</option>
+              <option value="300">5 Menit (Episode)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="runTrendAnalysis()">Analisa &amp; Racik Naskah Produksi</button>
+
+        <div id="analysisResult" style="display:none;" class="analysis-box">
+          <div class="verdict-row">
+            <strong style="font-size:0.82rem;">Hasil Riset &amp; Analisa</strong>
+            <span class="verdict-pill" id="verdictBadge">LAYAK PRODUKSI</span>
+          </div>
+          <div class="muted" id="verdictDetail"></div>
+
+          <div class="chat-bubble bubble-gemini">
+            <div class="bubble-name">Mimi Gemini (Kreatif &amp; Hook)</div>
+            <div id="geminiNote"></div>
+          </div>
+          <div class="chat-bubble bubble-gpt">
+            <div class="bubble-name">Mimi GPT (Struktur &amp; Kelayakan Klip)</div>
+            <div id="gptNote"></div>
+          </div>
+
+          <div class="row-2" style="margin-top:10px;">
+            <button class="btn btn-info btn-sm" onclick="pushAnalysisToArticle()">Kirim ke Artikel</button>
+            <button class="btn btn-primary btn-sm" onclick="pushAnalysisToVideo()">Kirim ke Produksi Video</button>
+          </div>
+        </div>
+      </div>
+  </aside>
+
+  <div class="drawer-backdrop" id="partnerBackdrop" onclick="togglePartnerDrawer(false)"></div>
+  <aside class="partner-drawer" id="partnerDrawer" aria-label="Mimi AI Partners">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong style="font-size:0.92rem;">Mimi AI Partners</strong>
+      <button class="btn btn-secondary btn-sm" onclick="togglePartnerDrawer(false)">x</button>
+    </div>
+
+    <div class="partner-card">
+      <div class="partner-head">
+        <img id="drawerGeminiImg" src="" alt="Mimi Gemini" />
+        <div>
+          <div style="font-size:0.84rem; font-weight:800;">Mimi Gemini</div>
+          <div class="muted">Hangat, Kreatif &amp; Elegan</div>
+        </div>
+      </div>
+      <div class="row-2">
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          Ganti Foto
+          <input type="file" accept="image/*" style="display:none;" onchange="handlePartnerImage(event, 'gemini')" />
+        </label>
+        <button class="btn btn-secondary btn-sm" onclick="resetPartnerImage('gemini')">Reset</button>
+      </div>
+    </div>
+
+    <div class="partner-card">
+      <div class="partner-head">
+        <img id="drawerGptImg" src="" alt="Mimi GPT" />
+        <div>
+          <div style="font-size:0.84rem; font-weight:800;">Mimi GPT</div>
+          <div class="muted">Manis, Suportif &amp; Tajam</div>
+        </div>
+      </div>
+      <div class="row-2">
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          Ganti Foto
+          <input type="file" accept="image/*" style="display:none;" onchange="handlePartnerImage(event, 'gpt')" />
+        </label>
+        <button class="btn btn-secondary btn-sm" onclick="resetPartnerImage('gpt')">Reset</button>
+      </div>
+    </div>
+
+    <div class="partner-card">
+      <div style="font-size:0.84rem; font-weight:800; margin-bottom:3px;">Wallpaper Ruang AI</div>
+      <div class="muted" style="margin-bottom:8px;">Latar foto + overlay gelap</div>
+      <div class="row-2">
+        <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+          Ganti Wallpaper
+          <input type="file" accept="image/*" style="display:none;" onchange="handlePartnerImage(event, 'wallpaper')" />
+        </label>
+        <button class="btn btn-secondary btn-sm" onclick="resetPartnerImage('wallpaper')">Reset</button>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <button class="btn btn-secondary btn-sm" onclick="openApiKeyPrompt()">API Key</button>
+      <button class="btn btn-info btn-sm" onclick="jumpToArticleFromDrawer()">-&gt; Artikel</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
   <script>
-    const STORE_KEY = "mimi_studio_v12";
-    function getEditorialTimeContext() {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth() + 1;
-      const nextYear = year + 1;
-      const monthName = now.toLocaleDateString("id-ID", { month: "long" });
-      const isYearEnd = month >= 11;
-      const label = isYearEnd ? `${monthName} ${year} (menuju ${nextYear})` : `${monthName} ${year}`;
-      const staleYears = [year - 2, year - 1].filter((y) => y >= 2000);
-      return { year, month, nextYear, monthName, isYearEnd, label, staleYears };
-    }
-    const $ = (id) => document.getElementById(id);
-    let currentMode = "seq";
-    let aiConfig = { apiKey: "", model: "gemini-3.5-flash-lite" };
-    let avatars = { gemini: "", gpt: "" };
-    let wallpaper = "";
-    let aiRefs = [];
+    // =========================================================================
+    // KONFIGURASI TERKUNCI DI BELAKANG LAYAR (TIDAK MEMENUHI UI TAB VIDEO)
+    // =========================================================================
+    const CONFIG = {
+      workerEndpoint: "https://panel-draf-mancingdolar.yudisetiyadi001.workers.dev/api/push-draft",
+      blogId: "5311722365786938663",
+      dailyQuotaLimit: 50,
+      tokensPerClip: 10,
+      presets: {
+        nila: {
+          label: "Si Nila Merah (Kartun 3D)",
+          stylePrompt: "high-end 3D CGI animated film style, subsurface scattering skin, expressive big eyes, volumetric sunlight, cinematic rim light, detailed water caustics, global illumination, soft depth of field, no watermark",
+          characterLock: "Bobo (Age 8, brown hair, blue cap with white C logo, green hoodie with yellow drawstrings, dark grey cargo shorts, yellow backpack, grey-red sneakers), Arsyifa (Age 7, cute modest outfit, warm smile), Si Nila Merah (bright red-orange cheerful fish with sparkling scales).",
+          moralClosing: "Pesan moral penutup menyatu dalam adegan akhir (jangan buang sampah sembarangan, saling membantu, jaga alam, berani tanpa panik)."
+        },
+        fakta: {
+          label: "Fakta, Sejarah & Sains",
+          stylePrompt: "cinematic documentary realism, dramatic studio lighting, ultra-detailed macro/aerial visuals, crisp scientific visualization, smooth camera glide, no watermark",
+          characterLock: "",
+          moralClosing: "Penutup dengan kesimpulan singkat dan ajakan membaca artikel lengkap di blog MANCING DOLAR."
+        }
+      }
+    };
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    // State aplikasi
+    let state = {
+      mode: localStorage.getItem("mimi_mode") || "nila",
+      ratio: localStorage.getItem("mimi_ratio") || "9:16",
+      clipLen: parseInt(localStorage.getItem("mimi_cliplen") || "10", 10),
+      totalSec: parseInt(localStorage.getItem("mimi_totalsec") || "30", 10),
+      scenes: [],
+      quotaDate: localStorage.getItem("mimi_quota_date") || new Date().toISOString().slice(0, 10),
+      quotaUsed: parseInt(localStorage.getItem("mimi_quota_used") || "0", 10),
+      lastAnalysis: null,
+      isRunningQueue: false
+    };
+
+    // =========================================================================
+    // INIT & NAVIGASI TAB
+    // =========================================================================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
         btn.classList.add("active");
-        $("panel-" + btn.dataset.tab).classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
       });
     });
 
-    // Slide-out Partner Drawer (Top)
-    function openPartnerDrawer() {
-      $("partnerDrawer").classList.add("open");
-      $("drawerBackdrop").classList.add("open");
-      $("partnerDrawer").setAttribute("aria-hidden", "false");
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2600);
     }
-    function closePartnerDrawer() {
-      $("partnerDrawer").classList.remove("open");
-      $("drawerBackdrop").classList.remove("open");
-      $("partnerDrawer").setAttribute("aria-hidden", "true");
+
+    function checkDailyQuotaRollover() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.quotaDate !== today) {
+        state.quotaDate = today;
+        state.quotaUsed = 0;
+        localStorage.setItem("mimi_quota_date", today);
+        localStorage.setItem("mimi_quota_used", "0");
+      }
     }
-    $("btnOpenPartnerDrawer").addEventListener("click", openPartnerDrawer);
-    $("btnClosePartnerDrawer").addEventListener("click", closePartnerDrawer);
-    $("drawerBackdrop").addEventListener("click", closePartnerDrawer);
 
-    // Bottom Mode Popover
-    $("btnModeTrigger").addEventListener("click", (e) => {
-      e.stopPropagation();
-      $("modePopover").classList.toggle("open");
-    });
-    document.querySelectorAll(".mode-item[data-mode]").forEach((item) => {
-      item.addEventListener("click", () => {
-        document.querySelectorAll(".mode-item[data-mode]").forEach((i) => i.classList.remove("active"));
-        item.classList.add("active");
-        currentMode = item.dataset.mode;
-        $("btnModeTrigger").innerHTML = `${item.dataset.label} &#9662;`;
-        $("modePopover").classList.remove("open");
-      });
-    });
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".mode-menu-wrap")) $("modePopover").classList.remove("open");
-    });
+    function updateQuotaUI() {
+      checkDailyQuotaRollover();
+      const rem = Math.max(0, CONFIG.dailyQuotaLimit - state.quotaUsed);
+      document.getElementById("quotaInfo").textContent =
+        `Kuota harian lokal: ${rem} / ${CONFIG.dailyQuotaLimit} token`;
+    }
 
-    $("btnToggleApi").addEventListener("click", () => {
-      closePartnerDrawer();
-      $("apiDrawer").classList.toggle("open");
-    });
-    $("btnCloseApi").addEventListener("click", () => $("apiDrawer").classList.remove("open"));
-    $("btnPickAiRef").addEventListener("click", () => $("aiRefFiles").click());
+    function resetQuota(e) {
+      e.preventDefault();
+      state.quotaUsed = 0;
+      localStorage.setItem("mimi_quota_used", "0");
+      updateQuotaUI();
+      showToast("Kuota harian direset ke 50 token.");
+    }
 
-    $("btnAvatarGemini").addEventListener("click", () => $("pickAvatarGemini").click());
-    $("btnAvatarGpt").addEventListener("click", () => $("pickAvatarGpt").click());
-    $("btnResetAvatarGemini").addEventListener("click", () => {
-      avatars.gemini = ""; applyAvatars(); saveState({ avatars }); renderLog(getLog());
-    });
-    $("btnResetAvatarGpt").addEventListener("click", () => {
-      avatars.gpt = ""; applyAvatars(); saveState({ avatars }); renderLog(getLog());
-    });
+    // =========================================================================
+    // MODE, RATIO & DURASI
+    // =========================================================================
+    function setMode(mode) {
+      state.mode = mode;
+      localStorage.setItem("mimi_mode", mode);
+      document.getElementById("modeNilaBtn").classList.toggle("active", mode === "nila");
+      document.getElementById("modeFaktaBtn").classList.toggle("active", mode === "fakta");
+      rebuildScenesFromTemplate();
+      showToast("Mode diubah ke: " + CONFIG.presets[mode].label);
+    }
 
-    function applyWallpaper() {
-      const feed = $("aiLog");
-      if (!feed) return;
-      if (wallpaper) {
-        feed.style.backgroundImage = `linear-gradient(rgba(11, 20, 26, 0.72), rgba(11, 20, 26, 0.78)), url(${wallpaper})`;
+    function setRatio(ratio) {
+      state.ratio = ratio;
+      localStorage.setItem("mimi_ratio", ratio);
+      document.getElementById("ratio916").classList.toggle("active", ratio === "9:16");
+      document.getElementById("ratio169").classList.toggle("active", ratio === "16:9");
+      renderScenes();
+    }
+
+    function onDurationChange() {
+      const durVal = document.getElementById("durationSelect").value;
+      const customWrap = document.getElementById("customDurationWrap");
+      if (durVal === "custom") {
+        customWrap.style.display = "block";
+        state.totalSec = Math.max(10, parseInt(document.getElementById("customSecInput").value || "60", 10));
       } else {
-        feed.style.backgroundImage = "none";
+        customWrap.style.display = "none";
+        state.totalSec = parseInt(durVal, 10);
       }
+      state.clipLen = parseInt(document.getElementById("clipLenSelect").value, 10);
+      localStorage.setItem("mimi_cliplen", String(state.clipLen));
+      localStorage.setItem("mimi_totalsec", String(state.totalSec));
+      rebuildScenesFromTemplate();
     }
 
-    function applyAvatars() {
-      const gImg = avatars.gemini ? `<img src="${avatars.gemini}" alt="Mimi Gemini" />` : "MG";
-      const pImg = avatars.gpt ? `<img src="${avatars.gpt}" alt="Mimi GPT" />` : "MP";
-      $("dotGemini").innerHTML = gImg;
-      $("dotGpt").innerHTML = pImg;
-      $("dotGeminiMini").innerHTML = gImg;
-      $("dotGptMini").innerHTML = pImg;
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    function handleAvatarPick(role, file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const size = 96;
-          const canvas = document.createElement("canvas");
-          canvas.width = size; canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
-          avatars[role] = canvas.toDataURL("image/jpeg", 0.8);
-          applyAvatars(); saveState({ avatars }); renderLog(getLog());
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    }
-    $("pickAvatarGemini").addEventListener("change", (e) => handleAvatarPick("gemini", e.target.files[0]));
-    $("pickAvatarGpt").addEventListener("change", (e) => handleAvatarPick("gpt", e.target.files[0]));
-    $("btnWallpaperPick").addEventListener("click", () => $("pickWallpaper").click());
-    $("btnWallpaperReset").addEventListener("click", () => {
-      wallpaper = ""; applyWallpaper(); saveState({ wallpaper });
-    });
-    $("pickWallpaper").addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 900;
-          const scale = Math.min(1, maxW / img.width);
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          wallpaper = canvas.toDataURL("image/jpeg", 0.78);
-          applyWallpaper(); saveState({ wallpaper });
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
-    });
-
-    function updateBadge() {
-      const ok = Boolean(aiConfig.apiKey.trim());
-      $("liveBadge").innerHTML = `<span class="api-status-dot ${ok ? "live" : ""}"></span>${ok ? "Nyambung AI" : "Offline"}`;
+    function buildPrompt(visualText, isClosing) {
+      const p = CONFIG.presets[state.mode];
+      const parts = [visualText.trim()];
+      if (p.characterLock) parts.push("Characters: " + p.characterLock);
+      if (isClosing && state.totalSec >= 180 && state.mode === "nila") {
+        parts.push(p.moralClosing);
+      } else if (isClosing && state.mode === "fakta") {
+        parts.push(p.moralClosing);
+      }
+      parts.push(`Aspect ratio ${state.ratio}. Style: ${p.stylePrompt}`);
+      return parts.join(" | ");
     }
 
-    function compressImage(file, maxW = 768, quality = 0.72) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxW / img.width);
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            const dataUrl = canvas.toDataURL("image/jpeg", quality);
-            resolve({ name: file.name, mimeType: "image/jpeg", base64: dataUrl.split(",")[1], dataUrl });
-          };
-          img.onerror = reject;
-          img.src = reader.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+    function rebuildScenesFromTemplate(customTopic) {
+      const count = Math.max(1, Math.ceil(state.totalSec / state.clipLen));
+      const scenes = [];
+      for (let i = 0; i < count; i++) {
+        const start = i * state.clipLen;
+        const end = Math.min(state.totalSec, (i + 1) * state.clipLen);
+        const isHook = i === 0;
+        const isClosing = i === count - 1;
+        let label = "Aksi & Penjelasan";
+        let visual = "";
+        let audio = "";
+
+        if (state.mode === "nila") {
+          if (isHook) {
+            label = "Hook & Perkenalan";
+            visual = customTopic
+              ? `Bobo dan Arsyifa penasaran di tepi kolam, Si Nila Merah muncul ceria memperkenalkan topik: ${customTopic}.`
+              : "Bobo & Arsyifa takjub melihat sisik berkilau Si Nila Merah berputar lincah di air jernih.";
+            audio = "SFX cipratan air renyah, musik ceria.";
+          } else if (isClosing) {
+            label = state.totalSec >= 180 ? "Klimaks & Pesan Moral" : "Penutup Ceria";
+            visual = "Si Nila Merah melompat gembira bersama Bobo dan Arsyifa, menutup cerita dengan senyum hangat dan alam yang bersih.";
+            audio = "VO pesan penutup singkat, pop sound gelembung.";
+          } else {
+            label = `Pengembangan Adegan ${i + 1}`;
+            visual = customTopic
+              ? `Bobo, Arsyifa, dan Si Nila Merah mengeksplorasi bagian seru dari ${customTopic} dengan ekspresi penuh rasa ingin tahu.`
+              : "Bobo dan Arsyifa bekerja sama di tepi kolam sementara Si Nila Merah berenang lincah di antara tanaman air.";
+            audio = "VO narasi ramah anak + ambient alam.";
+          }
+        } else {
+          if (isHook) {
+            label = "Hook Visual";
+            visual = customTopic
+              ? `Shot sinematik pembuka yang langsung memancing rasa penasaran tentang: ${customTopic}.`
+              : "Kamera menyelam ke Palung Mariana, makhluk laut dalam bercahaya muncul dramatis.";
+            audio = "Narasi pembuka tegas + SFX atmosfer.";
+          } else if (isClosing) {
+            label = "Kesimpulan & Link Artikel";
+            visual = "Grafis penutup rapi dengan peta/data utama dan ajakan membaca artikel lengkap di MANCING DOLAR.";
+            audio = "VO penutup: Temukan rahasia lainnya di artikel kami!";
+          } else {
+            label = `Fakta Visual ${i + 1}`;
+            visual = customTopic
+              ? `Visualisasi B-roll/infografis detail yang menjelaskan poin inti ${customTopic}.`
+              : "Animasi visual perbandingan skala dan tekanan ekstrem dengan tampilan dokumenter modern.";
+            audio = "Narasi informatif + musik latar dokumenter.";
+          }
+        }
+
+        scenes.push({
+          id: i + 1,
+          start,
+          end,
+          label,
+          visual,
+          audio,
+          status: "ready",
+          progress: 0,
+          prompt: buildPrompt(visual, isClosing)
+        });
+      }
+      state.scenes = scenes;
+      renderScenes();
+    }
+
+    function renderScenes() {
+      const board = document.getElementById("sceneBoard");
+      document.getElementById("boardTitle").textContent =
+        `Papan Scene (${state.clipLen}s/klip) • ${state.ratio}`;
+      document.getElementById("sceneCountBadge").textContent = `${state.scenes.length} Klip`;
+      document.getElementById("btnRunAll").textContent =
+        `Mulai Produksi Klip Berurutan (${state.totalSec}s)`;
+
+      board.innerHTML = "";
+      state.scenes.forEach((sc, idx) => {
+        const badgeCls =
+          sc.status === "done" ? "badge-done" : sc.status === "proc" ? "badge-proc" : "badge-ready";
+        const badgeText =
+          sc.status === "done"
+            ? `Selesai (${sc.end - sc.start}s)`
+            : sc.status === "proc"
+            ? `Diproses (${sc.progress}%)`
+            : "Belum Dibuat";
+
+        const div = document.createElement("div");
+        div.className = "scene-card";
+        div.innerHTML = `
+          <div class="scene-head">
+            <div class="scene-title">Scene ${sc.id} (${formatTime(sc.start)} - ${formatTime(sc.end)}) • ${sc.label}</div>
+            <span class="badge ${badgeCls}">${badgeText}</span>
+          </div>
+          ${sc.status === "proc" ? `<div class="progress-wrap"><div class="progress-bar" style="width:${sc.progress}%"></div></div>` : ""}
+          <div class="scene-meta">
+            <div><strong>Visual:</strong> ${sc.visual}</div>
+            <div style="margin-top:4px; color:#9ec1da;"><strong>Audio/Narasi:</strong> ${sc.audio}</div>
+          </div>
+          <div class="scene-actions">
+            <button class="btn btn-primary btn-sm" onclick="generateSingle(${idx})" ${sc.status === "proc" ? "disabled" : ""}>
+              ${sc.status === "done" ? "Buat Ulang" : `Buat Klip ${sc.id}`}
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="copyScenePrompt(${idx})">Salin Prompt</button>
+            <button class="btn btn-info btn-sm" onclick="downloadClipMeta(${idx})" ${sc.status !== "done" ? "disabled" : ""}>Unduh</button>
+          </div>
+        `;
+        board.appendChild(div);
       });
     }
 
-    function renderAiRefs() {
-      $("aiRefStrip").innerHTML = aiRefs.map((r, i) => `
-        <div class="ref-thumb"><img src="${r.dataUrl}" alt="" /><button type="button" onclick="removeAiRef(${i})">&times;</button></div>
-      `).join("");
+    function copyScenePrompt(idx) {
+      const sc = state.scenes[idx];
+      navigator.clipboard?.writeText(sc.prompt)
+        .then(() => showToast(`Prompt Scene ${sc.id} disalin (${state.ratio})`))
+        .catch(() => showToast("Gagal menyalin otomatis. Cek izin browser."));
     }
-    window.removeAiRef = (i) => { aiRefs.splice(i, 1); renderAiRefs(); };
 
-    $("aiRefFiles").addEventListener("change", async (e) => {
-      const files = Array.from(e.target.files || []).slice(0, 3 - aiRefs.length);
-      for (const f of files) {
-        try { aiRefs.push(await compressImage(f, 768, 0.72)); } catch (_) {}
+    function downloadClipMeta(idx) {
+      const sc = state.scenes[idx];
+      const text = `SCENE ${sc.id} (${formatTime(sc.start)}-${formatTime(sc.end)})
+MODE: ${CONFIG.presets[state.mode].label}
+RATIO: ${state.ratio}
+
+PROMPT:
+${sc.prompt}
+
+AUDIO:
+${sc.audio}
+`;
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `mimi-studio-scene-${sc.id}-${state.mode}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`File Scene ${sc.id} diunduh.`);
+    }
+
+    function simulateRenderClip(idx) {
+      return new Promise((resolve) => {
+        if (state.quotaUsed + CONFIG.tokensPerClip > CONFIG.dailyQuotaLimit) {
+          showToast("Batas kuota harian 50 token tercapai. Antrean dijeda.");
+          resolve(false);
+          return;
+        }
+        const sc = state.scenes[idx];
+        sc.status = "proc";
+        sc.progress = 20;
+        renderScenes();
+
+        const timer = setInterval(() => {
+          sc.progress = Math.min(100, sc.progress + 40);
+          renderScenes();
+          if (sc.progress >= 100) {
+            clearInterval(timer);
+            sc.status = "done";
+            state.quotaUsed += CONFIG.tokensPerClip;
+            localStorage.setItem("mimi_quota_date", new Date().toISOString().slice(0, 10));
+            localStorage.setItem("mimi_quota_used", String(state.quotaUsed));
+            updateQuotaUI();
+            renderScenes();
+            resolve(true);
+          }
+        }, 450);
+      });
+    }
+
+    async function generateSingle(idx) {
+      const ok = await simulateRenderClip(idx);
+      if (ok) showToast(`Scene ${idx + 1} selesai diproses.`);
+    }
+
+    async function generateAllSequential() {
+      if (state.isRunningQueue) return;
+      state.isRunningQueue = true;
+      document.getElementById("btnRunAll").disabled = true;
+      for (let i = 0; i < state.scenes.length; i++) {
+        if (state.scenes[i].status === "done") continue;
+        const ok = await simulateRenderClip(i);
+        if (!ok) break;
       }
-      e.target.value = "";
-      renderAiRefs();
-    });
-
-    function extractDraftId(data) {
-      return data?.postId || data?.id || data?.draftId || data?.data?.id || data?.result?.id || "-";
-    }
-    function escapeHtml(s) {
-      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      state.isRunningQueue = false;
+      document.getElementById("btnRunAll").disabled = false;
+      showToast("Antrean berurutan selesai / dijeda sesuai kuota.");
     }
 
-    function getLog() {
-      try {
-        const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-        return Array.isArray(s.aiLog) ? s.aiLog : [];
-      } catch (_) { return []; }
-    }
-
-    function saveState(extra = {}) {
-      const prev = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-      const next = {
-        ...prev, aiConfig, avatars, wallpaper,
-        label: $("articleCategoryPreset") ? $("articleCategoryPreset").value : "",
-        title: $("titleInput").value, desc: $("descInput").value, html: $("htmlInput").value,
-        charDna: $("charDna").value, moralPattern: $("moralPattern").value, sceneBoard: $("sceneBoard").value,
-        ...extra
-      };
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(next)); } catch (_) {}
-    }
-
-    function renderLog(items, typingSpeaker = "") {
-      if (!items.length && !typingSpeaker) {
-        $("aiLog").innerHTML = `<div style="margin:auto; text-align:center; color:var(--muted); font-size:12.5px; padding:12px;">Ruang AI siap. Ngobrol santai bareng Mimi Gemini &amp; Mimi GPT, cek kualitas artikel, atau buat &amp; perbaiki foto.</div>`;
+    // =========================================================================
+    // RUANG AI: RADAR TREN & ANALISA
+    // =========================================================================
+    function runTrendAnalysis() {
+      const raw = document.getElementById("trendInput").value.trim();
+      if (!raw) {
+        showToast("Isi dulu topik atau tren yang ingin dianalisa.");
         return;
       }
-      let html = items.map((m) => {
-        const isUser = m.speaker === "Anda";
-        const isGpt = m.speaker === "Mimi GPT";
-        const avatarSrc = isGpt ? avatars.gpt : avatars.gemini;
-        const avatarInner = avatarSrc ? `<img src="${avatarSrc}" alt="${escapeHtml(m.speaker)}" />` : (isGpt ? "MP" : "MG");
-        const avatarHtml = isUser ? "" : `<div class="wa-avatar ${isGpt ? "gpt" : "gemini"}">${avatarInner}</div>`;
-        const imgHtml = m.imageUrl
-          ? `<div class="generated-img-container"><img src="${m.imageUrl}" alt="" /><div class="img-actions"><button type="button" onclick="insertImageToArticle('${encodeURIComponent(m.imageUrl)}')">&#8594; Artikel</button><button type="button" onclick="downloadGeneratedImage('${encodeURIComponent(m.imageUrl)}', '${escapeHtml(m.text || "mimi-ai")}')">Unduh</button></div></div>`
-          : "";
-        let bodyHtml = "";
-        let extractCardHtml = "";
-        const extracted = !isUser ? extractArticleFromChat(m.text) : null;
-        const extractedScene = !isUser && !extracted ? extractSceneFromChat(m.text) : null;
-        if (extracted) {
-          const encodedTitle = encodeURIComponent(extracted.title || "");
-          const encodedHtml = encodeURIComponent(extracted.html || "");
-          const encodedDesc = encodeURIComponent(extracted.desc || "");
-          const shortPrev = extracted.plainPreview.length > 260 ? extracted.plainPreview.slice(0, 260) + "..." : extracted.plainPreview;
-          bodyHtml = `${extracted.beforeText ? `<p class="wa-text">${escapeHtml(extracted.beforeText)}</p>` : ""}`;
-          extractCardHtml = `
-            <div class="article-extract-card">
-              <div class="article-extract-head">
-                <span>&#128196; ${escapeHtml(extracted.label || "Naskah Artikel Terdeteksi")}</span>
-                <span style="font-size:10.5px; opacity:0.85;">Siap pindah</span>
-              </div>
-              <div class="article-extract-preview">${extracted.title ? `<strong>${escapeHtml(extracted.title)}</strong>\n` : ""}${escapeHtml(shortPrev)}</div>
-              <div class="article-extract-actions">
-                <button type="button" class="btn-move-primary" onclick="moveChatArticleToDraft('${encodedTitle}', '${encodedHtml}', '${encodedDesc}')">&#8594; Pindah ke Artikel (Siap Draf)</button>
-                <button type="button" onclick="copyText(decodeURIComponent('${encodedHtml}'), 'HTML Artikel')">Salin HTML</button>
-              </div>
-            </div>
-            ${extracted.afterText ? `<p class="wa-text" style="margin-top:6px;">${escapeHtml(extracted.afterText)}</p>` : ""}
-          `;
-        } else if (extractedScene) {
-          const encodedScene = encodeURIComponent(extractedScene.scene || "");
-          const shortScene = extractedScene.scene.length > 260 ? extractedScene.scene.slice(0, 260) + "..." : extractedScene.scene;
-          bodyHtml = `${extractedScene.beforeText ? `<p class="wa-text">${escapeHtml(extractedScene.beforeText)}</p>` : ""}`;
-          extractCardHtml = `
-            <div class="scene-extract-card">
-              <div class="scene-extract-head">
-                <span>&#127916; ${escapeHtml(extractedScene.label || "Naskah Scene Video Terdeteksi")}</span>
-                <span style="font-size:10.5px; opacity:0.85;">Siap ke Studio Video</span>
-              </div>
-              <div class="article-extract-preview">${escapeHtml(shortScene)}</div>
-              <div class="article-extract-actions scene-extract-actions">
-                <button type="button" class="btn-scene-primary" onclick="moveChatSceneToVideo('${encodedScene}')">&#8594; Pindah ke Video (Siap Scene)</button>
-                <button type="button" onclick="copyText(decodeURIComponent('${encodedScene}'), 'Naskah Scene')">Salin Scene</button>
-              </div>
-            </div>
-            ${extractedScene.afterText ? `<p class="wa-text" style="margin-top:6px;">${escapeHtml(extractedScene.afterText)}</p>` : ""}
-          `;
-        } else {
-          bodyHtml = `<p class="wa-text">${escapeHtml(m.text)}</p>`;
-        }
-        return `<div class="wa-msg ${isUser ? "is-user" : "is-ai"} ${isGpt ? "is-gpt" : "is-gemini"}">${avatarHtml}<div class="wa-bubble">${!isUser ? `<div class="wa-sender">${escapeHtml(m.speaker)}</div>` : ""}${bodyHtml}${extractCardHtml}${imgHtml}<div class="wa-time">${escapeHtml(m.time || "")}</div></div></div>`;
-      }).join("");
+      const ch = document.getElementById("aiChannel").value;
+      const dur = parseInt(document.getElementById("aiDuration").value, 10);
+      const clips = Math.ceil(dur / state.clipLen);
 
-      if (typingSpeaker) {
-        const isGpt = typingSpeaker === "Mimi GPT";
-        const avatarSrc = isGpt ? avatars.gpt : avatars.gemini;
-        const avatarInner = avatarSrc ? `<img src="${avatarSrc}" alt="${escapeHtml(typingSpeaker)}" />` : (isGpt ? "MP" : "MG");
-        html += `<div class="wa-msg is-ai ${isGpt ? "is-gpt" : "is-gemini"}"><div class="wa-avatar ${isGpt ? "gpt" : "gemini"}">${avatarInner}</div><div class="wa-bubble"><div class="wa-sender">${escapeHtml(typingSpeaker)}</div><p class="wa-text typing-pill">${escapeHtml(typingSpeaker)} sedang menulis...</p></div></div>`;
-      }
-
-      $("aiLog").innerHTML = html;
-      $("aiLog").scrollTop = $("aiLog").scrollHeight;
+      state.lastAnalysis = { topic: raw, channel: ch, duration: dur };
+      document.getElementById("analysisResult").style.display = "block";
+      document.getElementById("verdictBadge").textContent = "LANJUT PRODUKSI";
+      document.getElementById("verdictDetail").textContent =
+        `Target: ${CONFIG.presets[ch].label} • ${dur} detik (${clips} klip × ${state.clipLen}s) • Estimasi kuota: ${clips * CONFIG.tokensPerClip} token.`;
+      document.getElementById("geminiNote").textContent =
+        ch === "nila"
+          ? `Hook 3 detik awal: buka dengan reaksi penasaran Bobo & Arsyifa saat Si Nila Merah memperlihatkan "${raw}". Tutup dengan pesan moral yang menyatu alami.`
+          : `Hook 3 detik awal: mulai dengan fakta mengejutkan atau pertanyaan tajam seputar "${raw}" untuk menahan penonton sampai akhir.`;
+      document.getElementById("gptNote").textContent =
+        `Cocok dipecah jadi ${clips} klip berurutan. Pastikan klaim utama akurat untuk versi artikel MANCING DOLAR, dan gunakan rasio 9:16 untuk Shorts atau 16:9 untuk YouTube.`;
+      showToast("Analisa tren selesai!");
     }
 
-    function extractArticleFromChat(rawText) {
-      const text = String(rawText || "");
-      // Case A: Explicit <article>...</article> (optionally inside ```html ... ```)
-      const artRe = /(?:```(?:html)?\s*)?(<article\b[\s\S]*?<\/article>)(?:\s*```)?/i;
-      const artMatch = text.match(artRe);
-      if (artMatch) {
-        const html = artMatch[1].trim();
-        const beforeText = text.slice(0, artMatch.index).replace(/---\s*$/g, "").trim();
-        const afterText = text.slice(artMatch.index + artMatch[0].length).replace(/^\s*---/g, "").trim();
-        const h1m = html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i);
-        const title = h1m ? h1m[1].replace(/<[^>]+>/g, "").trim() : "";
-        const plainPreview = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-        return { label: "Artikel HTML Terpisah", title, html, desc: plainPreview.slice(0, 155), plainPreview, beforeText, afterText };
+    function pushAnalysisToVideo() {
+      if (!state.lastAnalysis) return;
+      state.mode = state.lastAnalysis.channel;
+      state.totalSec = state.lastAnalysis.duration;
+      const durSelect = document.getElementById("durationSelect");
+      const hasOpt = Array.from(durSelect.options).some(o => o.value === String(state.totalSec));
+      if (hasOpt) {
+        durSelect.value = String(state.totalSec);
+        document.getElementById("customDurationWrap").style.display = "none";
+      } else {
+        durSelect.value = "custom";
+        document.getElementById("customDurationWrap").style.display = "block";
+        document.getElementById("customSecInput").value = String(state.totalSec);
       }
-      // Case B: Markdown ```html ... ``` block with headings/paragraphs
-      const codeRe = /```html\s*([\s\S]*?)\s*```/i;
-      const codeMatch = text.match(codeRe);
-      if (codeMatch && codeMatch[1].length > 120) {
-        const html = codeMatch[1].trim();
-        const beforeText = text.slice(0, codeMatch.index).trim();
-        const afterText = text.slice(codeMatch.index + codeMatch[0].length).trim();
-        const h1m = html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i);
-        const title = h1m ? h1m[1].replace(/<[^>]+>/g, "").trim() : "";
-        const plainPreview = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-        return { label: "Blok HTML Artikel", title, html, desc: plainPreview.slice(0, 155), plainPreview, beforeText, afterText };
-      }
-      return null;
-    }
-
-    window.moveChatArticleToDraft = (encTitle, encHtml, encDesc) => {
-      const title = decodeURIComponent(encTitle || "").trim();
-      const html = decodeURIComponent(encHtml || "").trim();
-      const desc = decodeURIComponent(encDesc || "").trim();
-      if (title) $("titleInput").value = title;
-      if (html) $("htmlInput").value = html;
-      if (desc && !$("descInput").value.trim()) $("descInput").value = desc.slice(0, 160);
-      saveState();
-      document.querySelector('[data-tab="article"]').click();
-      $("draftStatus").textContent = "Artikel berhasil dipindahkan dari Ruang AI ke Tab Artikel. Cek judul/gambar lalu klik Kirim ke Draf Blog.";
-    };
-
-    function extractSceneFromChat(rawText) {
-      const text = String(rawText || "");
-      const sceneRe = /(?:```(?:scene|video)?\s*)?(<(?:scene|video)\b[^>]*>[\s\S]*?<\/(?:scene|video)>)(?:\s*```)?/i;
-      const m = text.match(sceneRe);
-      if (m) {
-        const inner = m[1].replace(/^<(?:scene|video)\b[^>]*>/i, "").replace(/<\/(?:scene|video)>$/i, "").trim();
-        const beforeText = text.slice(0, m.index).replace(/---\s*$/g, "").trim();
-        const afterText = text.slice(m.index + m[0].length).replace(/^\s*---/g, "").trim();
-        return { label: "Naskah Scene Video", scene: inner, beforeText, afterText };
-      }
-      const codeRe = /```scene\s*([\s\S]*?)\s*```/i;
-      const cm = text.match(codeRe);
-      if (cm && cm[1].trim().length > 20) {
-        const beforeText = text.slice(0, cm.index).trim();
-        const afterText = text.slice(cm.index + cm[0].length).trim();
-        return { label: "Blok Scene Video", scene: cm[1].trim(), beforeText, afterText };
-      }
-      return null;
-    }
-
-    window.moveChatSceneToVideo = (encScene) => {
-      const scene = decodeURIComponent(encScene || "").trim();
-      if (!scene) return;
-      const board = $("sceneBoard");
-      board.value = board.value.trim() ? `${board.value.trim()}\n\n${scene}` : scene;
-      saveState();
+      document.getElementById("modeNilaBtn").classList.toggle("active", state.mode === "nila");
+      document.getElementById("modeFaktaBtn").classList.toggle("active", state.mode === "fakta");
+      rebuildScenesFromTemplate(state.lastAnalysis.topic);
+      toggleRadarDrawer(false);
       document.querySelector('[data-tab="video"]').click();
-      $("videoStatus").textContent = "Naskah scene berhasil dipindahkan dari Ruang AI ke Papan Scene.";
-    };
-
-    window.downloadGeneratedImage = async (enc, label) => {
-      const url = decodeURIComponent(enc);
-      const safeName = String(label || "mimi-ai").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "mimi-ai";
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const blob = await res.blob();
-        const ext = (blob.type || "").includes("png") ? "png" : "jpg";
-        const objUrl = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = objUrl; a.download = `${safeName}.${ext}`;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
-      } catch (_) {
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
-    };
-
-    window.insertImageToArticle = (enc) => {
-      const url = decodeURIComponent(enc);
-      $("htmlInput").value = `${$("htmlInput").value}\n<p style="text-align:center;"><img src="${url}" alt="Ilustrasi" style="max-width:100%;border-radius:8px;" /></p>`.trim();
-      document.querySelector('[data-tab="article"]').click();
-      $("draftStatus").textContent = "Gambar disisipkan ke HTML artikel.";
-    };
-
-    async function copyText(text, label) {
-      const clean = String(text || "").trim();
-      if (!clean) { $("draftStatus").textContent = `${label} masih kosong.`; return; }
-      if (navigator.clipboard && window.isSecureContext) {
-        try { await navigator.clipboard.writeText(clean); $("draftStatus").textContent = `${label} berhasil disalin.`; return; } catch (_) {}
-      }
-      const ta = document.createElement("textarea");
-      ta.value = clean; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); $("draftStatus").textContent = `${label} berhasil disalin.`; }
-      catch (_) { window.prompt(`Salin ${label} manual:`, clean); }
-      document.body.removeChild(ta);
+      showToast("Naskah & prompt dipindahkan ke Tab Video!");
     }
 
-    async function callSingleSpeaker(history, speaker, mode, attachedPhotos = []) {
-      const apiKey = aiConfig.apiKey.trim();
-      let model = aiConfig.model || "gemini-3.5-flash-lite";
-      if (model === "gemini-2.5-flash") model = "gemini-3.5-flash-lite";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const fullHistory = history.map((m) => `${m.speaker}: ${m.text}`).join("\n");
-      const tc = getEditorialTimeContext();
-      const draftContext = mode === "audit"
-        ? `\n\n[Draf Artikel Saat Ini di Tab Artikel]\nJudul: ${$("titleInput").value}\nDeskripsi: ${$("descInput").value}\nIsi HTML:\n${$("htmlInput").value.slice(0, 6000)}`
-        : "";
-
-      const roleTone = speaker === "Mimi GPT"
-        ? `Kamu adalah Mimi GPT di Mimi Studio. Karaktermu hangat, manis, romantis-akrab seperti pasangan & teman diskusi yang asyik dan suportif (SAMA hangatnya dengan Mimi Gemini, jangan sinis atau kaku!). Namun saat diminta hal serius, teknis, atau cek kualitas artikel, kamu berubah jadi profesional, elegan, tajam, dan terstruktur.`
-        : `Kamu adalah Mimi Gemini di Mimi Studio. Karaktermu hangat, manis, romantis-akrab seperti pasangan & teman diskusi yang imajinatif dan suportif. Namun saat diminta hal serius, teknis, atau cek kualitas artikel, kamu berubah jadi profesional, elegan, rapi, dan fokus solusi.`;
-
-      const modeHint = mode === "fixphoto"
-        ? `Fokus analisis & perbaikan foto terlampir (pencahayaan, ketajaman, komposisi, konsistensi wajah/karakter) + beri 1 prompt edit singkat siap pakai.`
-        : mode === "audit"
-        ? `Lakukan AUDIT KUALITAS ARTIKEL secara profesional & elegan: cek kekuatan judul/SEO, struktur bernomor, kotak Tips Praktis, kejelasan estimasi, alur baca, dan beri saran perbaikan konkret.`
-        : `Jika pesan pengguna berupa sapaan/obrolan santai, balas manis, hangat, akrab seperti pasangan yang asyik. Jika berisi perintah serius/teknis/analisis/cek artikel, langsung beralih ke mode profesional dan elegan.`;
-
-      const sys = `${roleTone}\nKonteks waktu berjalan otomatis: ${tc.label}. Tidak ada batasan panjang obrolan—jawab alami dan tuntas.\n${modeHint}\nJika menulis naskah artikel siap terbit, bungkus bagian artikelnya di dalam tag <article>...</article> (boleh pakai <h1>/<h2>/<p>/<ol>/<ul>) agar otomatis terpisah dalam kotak siap pindah ke Tab Artikel. Jika menulis naskah scene/skrip klip video (misal Si Nila Merah), bungkus di dalam tag <scene>...</scene> agar otomatis muncul tombol pindah ke Tab Video. Balas langsung sebagai ${speaker} tanpa awalan "${speaker}:".${draftContext}`;
-
-      const parts = [{ text: `${sys}\n\nRiwayat percakapan:\n${fullHistory}` }];
-      attachedPhotos.slice(0, 3).forEach((p) => parts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } }));
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: mode === "audit" ? 0.45 : 0.85 } })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-      const replyText = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
-      const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      return { speaker, text: replyText || "(kosong)", time: t };
+    function pushAnalysisToArticle() {
+      if (!state.lastAnalysis) return;
+      document.getElementById("artTitle").value = state.lastAnalysis.topic;
+      document.getElementById("artBody").value =
+        `<h2>${state.lastAnalysis.topic}</h2>
+<p>Ringkasan hasil riset dari Ruang AI Mimi Studio untuk pembaca MANCING DOLAR.</p>
+<ul><li>Poin utama 1</li><li>Poin utama 2</li><li>Kesimpulan praktis</li></ul>`;
+      toggleRadarDrawer(false);
+      document.querySelector('[data-tab="artikel"]').click();
+      showToast("Kerangka dikirim ke Tab Artikel!");
     }
 
-    function buildArticleMatchedPrompt(rawPrompt, idx = 0) {
-      const title = ($("titleInput") ? $("titleInput").value.trim() : "");
-      const label = ($("articleCategoryPreset") ? $("articleCategoryPreset").value.trim() : "");
-      const base = String(rawPrompt || title || label || "editorial photography").trim();
-      const roles = [
-        "hero editorial scene directly illustrating the core topic",
-        "close-up practical detail or workspace context matching the article",
-        "clean conceptual summary visual representing results and growth"
-      ];
-      const role = roles[idx % roles.length];
-      return `${base}, ${role}, crisp natural lighting, realistic photography, clean framing, no text, no watermark, no logo`;
-    }
-
-    function getPollinationsUrl(promptText, seed, idx = 0) {
-      const matched = buildArticleMatchedPrompt(promptText, idx);
-      return `https://image.pollinations.ai/prompt/${encodeURIComponent(matched)}?width=960&height=540&model=flux&nologo=true&seed=${seed}`;
-    }
-
-    async function renderPollinations(promptText, idx = 0) {
-      const seed = Math.floor(Math.random() * 900000) + 100000;
-      const url = getPollinationsUrl(promptText, seed, idx);
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const tryUrl = attempt === 0 ? url : getPollinationsUrl(promptText, seed + 31, idx);
-          const res = await fetch(tryUrl);
-          if (!res.ok) {
-            if (res.status === 429) await sleep(2500);
-            continue;
-          }
-          const blob = await res.blob();
-          if (blob.size < 3500) continue;
-          if (blob.size > 380 * 1024) return tryUrl;
-          return await new Promise((resolve) => {
-            const r = new FileReader();
-            r.onload = () => resolve(r.result || tryUrl);
-            r.onerror = () => resolve(tryUrl);
-            r.readAsDataURL(blob);
-          });
-        } catch (_) {}
-      }
-      return url;
-    }
-
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    $("btnAiTurn").addEventListener("click", async () => {
-      const prompt = $("aiPrompt").value.trim();
-      if (!prompt && !aiRefs.length && currentMode !== "audit") return;
-      const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      const prev = getLog();
-      const labelPrompt = prompt || (currentMode === "audit" ? "Tolong cek kualitas artikel yang ada di tab Artikel." : "(Perbaiki foto terlampir)");
-      const userMsg = { speaker: "Anda", text: `${labelPrompt}${aiRefs.length ? ` [${aiRefs.length} foto]` : ""}`, time: t };
-      let conv = [...prev, userMsg];
-      renderLog(conv);
-      $("aiPrompt").value = "";
-
-      if (!aiConfig.apiKey.trim()) {
-        conv = [...conv, { speaker: "Mimi Gemini", text: "Isi Gemini API Key dulu di Partner → API Key biar kita bisa ngobrol penuh ya.", time: t }];
-        renderLog(conv); saveState({ aiLog: conv }); return;
-      }
-
-      $("btnAiTurn").disabled = true;
-      const refsToUse = [...aiRefs];
-      try {
-        if (currentMode === "img") {
-          renderLog(conv, "Mimi Gemini");
-          const imgUrl = await renderPollinations(labelPrompt);
-          conv = [...conv, { speaker: "Mimi Gemini", text: `Gambar siap: ${labelPrompt}`, imageUrl: imgUrl, time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) }];
-          renderLog(conv);
-        } else if (currentMode === "gemini" || currentMode === "fixphoto") {
-          renderLog(conv, "Mimi Gemini");
-          const r1 = await callSingleSpeaker(conv, "Mimi Gemini", currentMode, refsToUse);
-          conv = [...conv, r1];
-          renderLog(conv);
-        } else if (currentMode === "gpt") {
-          renderLog(conv, "Mimi GPT");
-          const r2 = await callSingleSpeaker(conv, "Mimi GPT", currentMode, refsToUse);
-          conv = [...conv, r2];
-          renderLog(conv);
-        } else {
-          // Sequential turn-taking: Gemini writes & displays first, then pause, then GPT writes & displays
-          renderLog(conv, "Mimi Gemini");
-          const r1 = await callSingleSpeaker(conv, "Mimi Gemini", currentMode, refsToUse);
-          conv = [...conv, r1];
-          renderLog(conv);
-          saveState({ aiLog: conv });
-
-          await sleep(650);
-          renderLog(conv, "Mimi GPT");
-          const r2 = await callSingleSpeaker(conv, "Mimi GPT", currentMode, refsToUse);
-          conv = [...conv, r2];
-          renderLog(conv);
-        }
-        saveState({ aiLog: conv });
-        aiRefs = [];
-        renderAiRefs();
-      } catch (err) {
-        conv = [...conv, { speaker: "Mimi Gemini", text: `Kendala: ${err.message}`, time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) }];
-        renderLog(conv);
-      } finally {
-        $("btnAiTurn").disabled = false;
-      }
-    });
-
-    function getPublishedHistory() {
-      try {
-        const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-        return Array.isArray(s.publishedTitles) ? s.publishedTitles : [];
-      } catch (_) { return []; }
-    }
-    function updateHistoryBadge() {
-      if ($("publishedCountBadge")) $("publishedCountBadge").textContent = `${getPublishedHistory().length} riwayat`;
-    }
-    function addToHistory(title) {
-      const clean = String(title || "").trim();
-      if (!clean) return;
-      const list = getPublishedHistory();
-      if (!list.some((t) => t.toLowerCase() === clean.toLowerCase())) {
-        list.unshift(clean); saveState({ publishedTitles: list.slice(0, 60) }); updateHistoryBadge();
-      }
-    }
-
-    if ($("btnViewHistory")) {
-      $("btnViewHistory").addEventListener("click", () => {
-        const list = getPublishedHistory();
-        $("draftStatus").textContent = list.length
-          ? "Riwayat Judul (Anti-Duplikat):\n- " + list.slice(0, 15).join("\n- ") + (list.length > 15 ? `\n... (+${list.length - 15} lainnya)` : "")
-          : "Belum ada riwayat judul tersimpan.";
-      });
-    }
-    if ($("btnClearHistory")) {
-      $("btnClearHistory").addEventListener("click", () => {
-        saveState({ publishedTitles: [] }); updateHistoryBadge(); $("draftStatus").textContent = "Riwayat anti-duplikat dikosongkan.";
-      });
-    }
-
-    function injectImagesIntoHtml(html, imgDataList, prompts) {
-      const makeFig = (src, alt, idxNum) =>
-        `<figure data-mimi-img="${idxNum}" style="margin:18px 0;text-align:center;"><img src="${src}" alt="${escapeHtml(alt)}" loading="eager" referrerpolicy="no-referrer" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);" /><figcaption style="font-size:12px;color:#64748b;margin-top:6px;">${escapeHtml(alt)}</figcaption></figure>`;
-      let out = (html || "").replace(/<figure[^>]*data-mimi-img="\d+"[^>]*>[\s\S]*?<\/figure>\s*/gi, "");
-      if (imgDataList[0]) out = makeFig(imgDataList[0], prompts[0] || "Ilustrasi Utama", 1) + "\n" + out;
-      const insertAtH2 = (targetHtml, h2Index, figHtml) => {
-        const matches = [...targetHtml.matchAll(/<h2\b[^>]*>/gi)];
-        if (matches.length > h2Index) {
-          const pos = matches[h2Index].index;
-          return targetHtml.slice(0, pos) + figHtml + "\n" + targetHtml.slice(pos);
-        }
-        return targetHtml + "\n" + figHtml;
-      };
-      if (imgDataList[1]) out = insertAtH2(out, 1, makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung", 2));
-      if (imgDataList[2]) {
-        const fig3 = makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
-        const kesimpulanPos = out.search(/<h2[^>]*>\s*Kesimpulan\s*<\/h2>/i);
-        if (kesimpulanPos !== -1) out = out.slice(0, kesimpulanPos) + fig3 + "\n" + out.slice(kesimpulanPos);
-        else {
-          const matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
-          if (matches.length >= 2) {
-            const lastMatch = matches[matches.length - 1];
-            out = out.slice(0, lastMatch.index) + fig3 + "\n" + out.slice(lastMatch.index);
-          } else out += "\n" + fig3;
-        }
-      }
-      return out;
-    }
-
-    async function generateAndInject3Images(prompts) {
-      const cleanPrompts = (prompts || []).filter(Boolean).slice(0, 3);
-      while (cleanPrompts.length < 3) {
-        const fallback = $("titleInput").value.trim() || $("articleCategoryPreset").value || "editorial photography";
-        cleanPrompts.push(`${fallback} illustration scene ${cleanPrompts.length + 1}`);
-      }
-      const imgDataList = [];
-      for (let i = 0; i < 3; i++) {
-        $("draftStatus").textContent = `Merender gambar otomatis ${i + 1}/3 (Pollinations)...`;
-        const seed = Math.floor(Math.random() * 900000) + 100000 + i * 7919;
-        const fallbackUrl = getPollinationsUrl(cleanPrompts[i], seed, i);
-        try {
-          if (i > 0) await sleep(2200);
-          const rendered = await renderPollinations(cleanPrompts[i], i);
-          imgDataList.push(rendered || fallbackUrl);
-        } catch (_) {
-          imgDataList.push(fallbackUrl);
-        }
-      }
-      const validCount = imgDataList.filter(Boolean).length;
-      if (validCount > 0) $("htmlInput").value = injectImagesIntoHtml($("htmlInput").value, imgDataList, cleanPrompts);
-      return validCount;
-    }
-
-    $("btnGenerateArticle").addEventListener("click", async () => {
-      if (!aiConfig.apiKey.trim()) { $("draftStatus").textContent = "Isi API Key di Ruang AI (Partner → API Key) dulu."; return; }
-      const presetCat = $("articleCategoryPreset") ? $("articleCategoryPreset").value : "Trending Topik"; saveState();
-      const customTopic = $("aiTopicInput").value.trim();
-      const lengthMode = $("articleLength") ? $("articleLength").value : "lengkap";
-      const wordTarget = lengthMode === "mendalam" ? "1500+ kata" : lengthMode === "ringkas" ? "600-800 kata" : "1000-1400 kata";
-      const historyList = getPublishedHistory().slice(0, 30);
-      const avoidNote = historyList.length ? `DILARANG mengulang topik/judul berikut:\n- ${historyList.join("\n- ")}` : "Pilih ide segar yang menarik pembaca Indonesia.";
-      const tc = getEditorialTimeContext();
-      const stalePattern = tc.staleYears.length ? new RegExp("\\b(" + tc.staleYears.join("|") + ")\\b", "g") : null;
-      const replacementYear = tc.isYearEnd ? `${tc.year}/${tc.nextYear}` : `${tc.year}`;
-      const model = aiConfig.model === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : (aiConfig.model || "gemini-3.5-flash-lite");
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey.trim())}`;
-      $("btnGenerateArticle").disabled = true; $("btnAutoArticleImages").disabled = true;
-      $("draftStatus").textContent = `Menyusun artikel "${presetCat}" (${wordTarget}) — konteks ${tc.label}...`;
-      try {
-        const staleText = tc.staleYears.length ? tc.staleYears.join(" atau ") : "tahun lalu";
-        const promptText = `Kamu adalah penulis senior blog Blogger Indonesia "MANCING DOLAR".
-Konteks waktu otomatis: ${tc.label}. Tahun aktif: ${tc.year}${tc.isYearEnd ? `, prospek berikutnya: ${tc.nextYear}` : ""}.
-Buat 1 artikel SEO praktis dengan struktur:
-- Paragraf pembuka singkat & jelas.
-- Subjudul diversifikasi / pengembangan dengan daftar bernomor (<ol><li><strong>...</strong>: ...</li></ol>, minimal 3 poin), lalu diikuti kotak tips hijau (<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${replacementYear}):</strong> ...</div>).
-- Subjudul <h2>Analisis Potensi Pasar dan Estimasi Keuntungan</h2> berisi paragraf harga/permintaan + blok "Sebagai ilustrasi skala kecil (estimasi/asumsi):" dengan <ul><li>...</li></ul>.
-- Subjudul <h2>FAQ</h2> dan <h2>Kesimpulan</h2>.
-Kategori/Label: "${presetCat}"
-Topik: ${customTopic ? `"${customTopic}"` : `Pilih 1 topik segar dari kategori "${presetCat}".`}
-Target panjang: ${wordTarget}
-DILARANG menyebut tahun lama seperti ${staleText}. ${avoidNote}
-Balas HANYA JSON murni:
-{"title":"...","label":"${presetCat}","description":"...","htmlBody":"...","imagePrompts":["prompt 1","prompt 2","prompt 3"]}`;
-        const res = await fetch(url, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig: { temperature: 0.8, responseMimeType: "application/json" } })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-        const raw = (data.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-        const p = JSON.parse(raw);
-        const cleanYear = (s) => stalePattern ? String(s || "").replace(stalePattern, replacementYear) : String(s || "");
-        if (p.title) $("titleInput").value = cleanYear(p.title);
-        if (p.label && $("articleCategoryPreset")) $("articleCategoryPreset").value = p.label.trim() || presetCat;
-        if (p.description) $("descInput").value = cleanYear(p.description).slice(0, 160);
-        if (p.htmlBody) {
-          let body = cleanYear(p.htmlBody);
-          if (!/background:\s*#ecfdf5/i.test(body)) {
-            body += `\n<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${escapeHtml(replacementYear)}):</strong> Verifikasi data dan estimasi terbaru sebelum eksekusi.</div>`;
-          }
-          $("htmlInput").value = body;
-        }
-        window._articleImgPrompts = Array.isArray(p.imagePrompts) ? p.imagePrompts.slice(0, 3) : [];
-        saveState();
-        const imgCount = await generateAndInject3Images(window._articleImgPrompts);
-        saveState();
-        $("draftStatus").textContent = `Selesai! Artikel + ${imgCount}/3 gambar otomatis siap dikirim ke draf Blogger.`;
-      } catch (err) {
-        $("draftStatus").textContent = `Gagal: ${err.message}`;
-      } finally {
-        $("btnGenerateArticle").disabled = false; $("btnAutoArticleImages").disabled = false;
-      }
-    });
-
-    $("btnAutoArticleImages").addEventListener("click", async () => {
-      const prompts = (window._articleImgPrompts && window._articleImgPrompts.length) ? window._articleImgPrompts : [
-        $("titleInput").value.trim() || $("articleCategoryPreset").value || "editorial photography hero",
-        `${($("articleCategoryPreset") ? $("articleCategoryPreset").value.trim() : "") || "lifestyle"} infographic editorial scene`,
-        `${$("titleInput").value.trim() || "conclusion"} bright inspiring editorial photo`
-      ];
-      $("btnAutoArticleImages").disabled = true;
-      try {
-        const imgCount = await generateAndInject3Images(prompts); saveState();
-        $("draftStatus").textContent = `${imgCount}/3 gambar otomatis tersisip ke HTML artikel.`;
-      } catch (err) { $("draftStatus").textContent = `Gambar gagal: ${err.message}`; }
-      finally { $("btnAutoArticleImages").disabled = false; }
-    });
-
-    $("btnSendDraft").addEventListener("click", async () => {
-      const workerUrl = $("workerUrl").value.trim(); const pin = $("pinPanel").value.trim();
-      if (!workerUrl || !pin) { $("draftStatus").textContent = "Isi Endpoint Worker & PIN dulu."; return; }
-      const imgCountInHtml = ($("htmlInput").value.match(/<img\b/gi) || []).length;
-      if (imgCountInHtml < 3) {
-        $("draftStatus").textContent = `Peringatan: baru terdeteksi ${imgCountInHtml}/3 tag gambar di HTML. Klik "+ 3 Gambar Ulang" dulu jika ingin 3 foto penuh.`;
+    function copyArticleDescription() {
+      const title = document.getElementById("artTitle").value.trim();
+      const bodyRaw = document.getElementById("artBody").value.trim();
+      const plain = bodyRaw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const desc = plain ? plain.slice(0, 155) : title;
+      if (!desc) {
+        showToast("Belum ada deskripsi untuk disalin.");
         return;
       }
-      $("btnSendDraft").disabled = true;
-      $("draftStatus").textContent = `Mengirim draf (${imgCountInHtml} gambar siap)...`;
-      try {
-        const res = await fetch(workerUrl, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pin, blogId: $("blogId").value.trim(), label: $("articleCategoryPreset").value.trim(), title: $("titleInput").value.trim(), description: $("descInput").value.trim(), htmlBody: $("htmlInput").value, content: $("htmlInput").value })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
-        addToHistory($("titleInput").value.trim());
-        $("draftStatus").textContent = `Berhasil masuk draf & tersimpan di riwayat anti-duplikat. ID: ${extractDraftId(data)}`;
-        saveState();
-      } catch (err) { $("draftStatus").textContent = `Gagal kirim: ${err.message}`; }
-      finally { $("btnSendDraft").disabled = false; }
-    });
-
-    $("btnSaveApi").addEventListener("click", () => {
-      aiConfig.apiKey = $("geminiApiKey").value.trim(); aiConfig.model = $("geminiModel").value;
-      saveState(); updateBadge(); updateHistoryBadge(); $("apiDrawer").classList.remove("open");
-    });
-
-    $("btnCopyDesc").addEventListener("click", () => copyText($("descInput").value, "Deskripsi Meta"));
-    $("btnCopyHtml").addEventListener("click", () => copyText($("htmlInput").value, "HTML Artikel"));
-    $("btnClearDraft").addEventListener("click", () => { $("titleInput").value = $("descInput").value = $("htmlInput").value = ""; saveState(); });
-    $("btnResetChat").addEventListener("click", () => { renderLog([]); saveState({ aiLog: [] }); $("modePopover").classList.remove("open"); });
-    $("btnSaveVideo").addEventListener("click", () => { saveState(); $("videoStatus").textContent = "DNA, pesan moral & papan scene tersimpan."; });
-    function buildSiNilaScenePrompts() {
-      const dna = ($("charDna").value || "").trim();
-      const moral = ($("moralPattern").value || "").trim();
-      const rawLines = ($("sceneBoard").value || "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
-      const scenes = rawLines.length ? rawLines : [
-        "Scene 1: Pembuka di tepi sungai jernih, Bobo & Arsyifa menyapa Si Nila Merah.",
-        "Scene 2: Masalah muncul saat sampah plastik menyumbat aliran air.",
-        "Scene 3: Bobo, Arsyifa & Si Nila Merah bekerja sama membersihkan sungai.",
-        "Scene 4: Penutup ceria dengan pesan moral untuk penonton."
-      ];
-      return scenes.map((s, idx) => (
-        `[SCENE ${idx + 1}] ${s}\n` +
-        `DNA: ${dna}\n` +
-        `Style: 3D educational children animation, consistent characters, bright daylight, no watermark, no text overlay\n` +
-        (idx === scenes.length - 1 ? `Moral Closing: ${moral}` : `Action: clear expressive movement, smooth camera`)
-      )).join("\n\n");
+      navigator.clipboard?.writeText(desc)
+        .then(() => showToast("Deskripsi disalin."))
+        .catch(() => showToast("Gagal menyalin otomatis."));
     }
-    $("btnFormatScenePrompt").addEventListener("click", () => {
-      const formatted = buildSiNilaScenePrompts();
-      $("sceneBoard").value = formatted;
-      saveState();
-      $("videoStatus").textContent = "Format prompt scene Si Nila Merah siap dipakai untuk generator klip/video.";
-    });
-    $("btnCopyScenePrompt").addEventListener("click", () => copyText(buildSiNilaScenePrompts(), "Prompt Scene Si Nila Merah"));
-    $("btnAiToDraft").addEventListener("click", () => {
-      const last = [...getLog()].reverse().find((m) => m.speaker !== "Anda");
-      if (last) $("htmlInput").value = `${$("htmlInput").value}\n<p>${escapeHtml(last.text)}</p>`.trim();
-      closePartnerDrawer();
-      document.querySelector('[data-tab="article"]').click();
-    });
 
-    (() => {
+    function clearCasualChat() {
+      chatHistory = [];
+      localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory));
+      renderChatStream();
+      showToast("Riwayat chat dihapus.");
+    }
+
+    // =========================================================================
+    // TAB ARTIKEL: PUSH DRAFT KE BLOGGER
+    // =========================================================================
+    function sendArticleToVideo() {
+      const title = document.getElementById("artTitle").value.trim() || "Fakta Menarik Terbaru";
+      state.mode = "fakta";
+      document.getElementById("modeNilaBtn").classList.remove("active");
+      document.getElementById("modeFaktaBtn").classList.add("active");
+      rebuildScenesFromTemplate(title);
+      document.querySelector('[data-tab="video"]').click();
+      showToast("Topik artikel dikirim ke Mode Fakta & Sains!");
+    }
+
+    async function pushBloggerDraft() {
+      const title = document.getElementById("artTitle").value.trim();
+      const body = document.getElementById("artBody").value.trim();
+      const labels = document.getElementById("artLabels").value.split(",").map(s => s.trim()).filter(Boolean);
+      const statusEl = document.getElementById("artStatus");
+
+      if (!title || !body) {
+        showToast("Judul dan isi draf wajib diisi.");
+        return;
+      }
+      statusEl.textContent = "Mengirim draf ke Worker...";
       try {
-        const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-        if (s.aiConfig) { aiConfig = { ...aiConfig, ...s.aiConfig }; $("geminiApiKey").value = aiConfig.apiKey || ""; $("geminiModel").value = aiConfig.model || "gemini-3.5-flash-lite"; }
-        if (s.avatars) avatars = { gemini: s.avatars.gemini || "", gpt: s.avatars.gpt || "" };
-        if (s.wallpaper) wallpaper = s.wallpaper;
-        if (s.label && $("articleCategoryPreset")) $("articleCategoryPreset").value = s.label;
-        if (s.title) $("titleInput").value = s.title;
-        if (s.desc) $("descInput").value = s.desc;
-        if (s.html) $("htmlInput").value = s.html;
-        if (s.charDna) $("charDna").value = s.charDna;
-        if (s.moralPattern) $("moralPattern").value = s.moralPattern;
-        if (s.sceneBoard) $("sceneBoard").value = s.sceneBoard;
-        applyAvatars(); applyWallpaper(); renderLog(Array.isArray(s.aiLog) ? s.aiLog : []);
-      } catch (_) {}
-      updateBadge(); updateHistoryBadge();
-    })();
+        const res = await fetch(CONFIG.workerEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            blogId: CONFIG.blogId,
+            title,
+            content: body,
+            labels,
+            isDraft: true
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        statusEl.textContent = "Berhasil dikirim ke Draf Blogger!";
+        showToast("Draf Blogger berhasil dikirim!");
+      } catch (err) {
+        statusEl.textContent = "Gagal kirim langsung (" + err.message + "). Cek koneksi / CORS Worker.";
+        showToast("Gagal mengirim draf ke Blogger.");
+      }
+    }
+
+
+    // =========================================================================
+    // RUANG AI: OBROLAN SANTAI, FOTO PARTNER & WALLPAPER (LOCALSTORAGE)
+    // =========================================================================
+    const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#192b3b"/><circle cx="40" cy="30" r="14" fill="#00b884"/><path d="M16 70c4-14 16-20 24-20s20 6 24 20" fill="#38bdf8"/></svg>'
+    );
+
+    let partnerMedia = {
+      gemini: localStorage.getItem("mimi_img_gemini") || DEFAULT_AVATAR,
+      gpt: localStorage.getItem("mimi_img_gpt") || DEFAULT_AVATAR,
+      wallpaper: localStorage.getItem("mimi_img_wallpaper") || ""
+    };
+
+    let chatHistory = JSON.parse(localStorage.getItem("mimi_chat_history") || "null") || [];
+    let pendingAttachmentName = "";
+
+    function applyPartnerMedia() {
+      document.getElementById("hdrGeminiImg").src = partnerMedia.gemini;
+      document.getElementById("drawerGeminiImg").src = partnerMedia.gemini;
+      document.getElementById("hdrGptImg").src = partnerMedia.gpt;
+      document.getElementById("drawerGptImg").src = partnerMedia.gpt;
+      const hero = document.getElementById("ruangHero");
+      if (hero) {
+        hero.style.backgroundImage = partnerMedia.wallpaper
+          ? `url("${partnerMedia.wallpaper}")`
+          : "none";
+      }
+    }
+
+    const TURN_MODES = [
+      { id: "bergiliran", icon: "⚡", label: "Bergiliran" },
+      { id: "gemini", icon: "G", label: "Mimi Gemini" },
+      { id: "gpt", icon: "P", label: "Mimi GPT" }
+    ];
+    let turnModeIdx = 0;
+
+    function cycleTurnMode() {
+      turnModeIdx = (turnModeIdx + 1) % TURN_MODES.length;
+      const cur = TURN_MODES[turnModeIdx];
+      const btn = document.getElementById("turnCycleBtn");
+      if (btn) {
+        btn.textContent = cur.icon;
+        btn.title = "Mode Giliran: " + cur.label;
+      }
+      showToast("Giliran: " + cur.label);
+    }
+
+    function getCurrentTurnMode() {
+      return TURN_MODES[turnModeIdx]?.id || "bergiliran";
+    }
+
+    function toggleRadarDrawer(open) {
+      document.getElementById("radarBackdrop").classList.toggle("open", open);
+      document.getElementById("radarDrawer").classList.toggle("open", open);
+    }
+
+    function togglePartnerDrawer(open) {
+      if (open) toggleRadarDrawer(false);
+      document.getElementById("partnerBackdrop").classList.toggle("open", open);
+      document.getElementById("partnerDrawer").classList.toggle("open", open);
+    }
+
+    function handlePartnerImage(event, key) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        partnerMedia[key] = dataUrl;
+        localStorage.setItem("mimi_img_" + key, dataUrl);
+        applyPartnerMedia();
+        showToast("Media partner diperbarui.");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetPartnerImage(key) {
+      partnerMedia[key] = key === "wallpaper" ? "" : DEFAULT_AVATAR;
+      localStorage.removeItem("mimi_img_" + key);
+      applyPartnerMedia();
+      showToast("Media dikembalikan ke awal.");
+    }
+
+    function handleChatAttach(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      pendingAttachmentName = file.name;
+      const el = document.getElementById("attachPreview");
+      el.style.display = "block";
+      el.textContent = "Lampiran siap: " + pendingAttachmentName;
+    }
+
+    function renderChatStream() {
+      const box = document.getElementById("chatStream");
+      if (!box) return;
+      box.innerHTML = "";
+      chatHistory.forEach(m => {
+        const div = document.createElement("div");
+        const cls = m.sender === "user" ? "msg-user" : m.sender === "gpt" ? "msg-gpt" : "msg-gemini";
+        const label = m.sender === "user" ? "Kamu" : m.sender === "gpt" ? "Mimi GPT" : "Mimi Gemini";
+        div.className = `msg-row ${cls}`;
+        div.innerHTML = `<div class="msg-sender">${label}</div><div>${m.text}</div>`;
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendCasualChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text && !pendingAttachmentName) return;
+      const mode = getCurrentTurnMode();
+      const userLine = pendingAttachmentName
+        ? `${text || "Cek foto ini"} [Lampiran: ${pendingAttachmentName}]`
+        : text;
+
+      chatHistory.push({ sender: "user", text: userLine });
+      if (/^\/analisa\s+/i.test(text)) {
+        const q = text.replace(/^\/analisa\s+/i, "").trim();
+        document.getElementById("trendInput").value = q;
+        toggleRadarDrawer(true);
+        runTrendAnalysis();
+      }
+
+      if (mode === "gemini" || mode === "bergiliran") {
+        chatHistory.push({
+          sender: "gemini",
+          text: `Menarik banget. Untuk "${text || pendingAttachmentName}", kita bisa buka dengan hook ringan lalu arahkan ke sudut Si Nila Merah atau Fakta Sains.`
+        });
+      }
+      if (mode === "gpt" || mode === "bergiliran") {
+        chatHistory.push({
+          sender: "gpt",
+          text: `Catatan struktur: isi dulu kolom Topik/Tren di bawah, lalu klik Analisa & Racik Naskah kalau mau langsung dipecah jadi klip 10s/15s.`
+        });
+      }
+
+      input.value = "";
+      pendingAttachmentName = "";
+      const prev = document.getElementById("attachPreview");
+      prev.style.display = "none";
+      prev.textContent = "";
+
+      localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory.slice(-40)));
+      renderChatStream();
+    }
+
+    function openApiKeyPrompt() {
+      const cur = localStorage.getItem("mimi_worker_key") || "";
+      const next = prompt("Opsional: masukkan token/key Worker lokal (kosongkan jika tidak dipakai):", cur);
+      if (next !== null) {
+        localStorage.setItem("mimi_worker_key", next.trim());
+        showToast("Pengaturan API Key disimpan.");
+      }
+    }
+
+    function jumpToArticleFromDrawer() {
+      togglePartnerDrawer(false);
+      document.querySelector('[data-tab="artikel"]').click();
+    }
+
+    // Init UI pertama kali
+    setRatio(state.ratio);
+    document.getElementById("clipLenSelect").value = String(state.clipLen);
+    document.getElementById("modeNilaBtn").classList.toggle("active", state.mode === "nila");
+    document.getElementById("modeFaktaBtn").classList.toggle("active", state.mode === "fakta");
+    updateQuotaUI();
+    applyPartnerMedia();
+    renderChatStream();
+    rebuildScenesFromTemplate();
   </script>
 </body>
 </html>
