@@ -76,7 +76,7 @@
     .ref-thumb img { width: 100%; height: 100%; object-fit: cover; }
     .ref-thumb button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; font-size: 11px; border-radius: 999px; background: rgba(0,0,0,0.75); }
 
-    .wa-feed { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+    .wa-feed { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #0b141a; }
     .wa-msg { display: flex; align-items: flex-end; gap: 6px; max-width: 94%; }
     .wa-msg.is-user { align-self: flex-end; flex-direction: row-reverse; }
     .wa-msg.is-ai { align-self: flex-start; }
@@ -111,6 +111,15 @@
     .generated-img-container img { width: 100%; height: auto; display: block; }
     .img-actions { display: flex; gap: 6px; padding: 6px; flex-wrap: wrap; }
     .img-actions button { padding: 5px 9px; font-size: 11.5px; }
+    .article-extract-card { margin-top: 8px; background: #142027; border: 1px solid var(--acc); border-radius: 10px; overflow: hidden; }
+    .article-extract-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; background: #16332c; color: #d1fae5; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid rgba(0,168,132,0.35); }
+    .article-extract-preview { padding: 8px 10px; font-size: 12px; color: #cbd5e1; max-height: 150px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+    .article-extract-actions { display: flex; gap: 6px; padding: 7px 10px; border-top: 1px solid var(--line); background: #0f172a; flex-wrap: wrap; }
+    .article-extract-actions button { padding: 6px 10px; font-size: 11.5px; border-radius: 7px; }
+    .article-extract-actions .btn-move-primary { background: var(--acc); color: #052e16; border-color: var(--acc); font-weight: 700; }
+    .scene-extract-card { margin-top: 8px; background: #1e1b2e; border: 1px solid #818cf8; border-radius: 10px; overflow: hidden; }
+    .scene-extract-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; background: #2e2652; color: #e0e7ff; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid rgba(129,140,248,0.35); }
+    .scene-extract-actions .btn-scene-primary { background: #818cf8; color: #0f172a; border-color: #818cf8; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -228,6 +237,19 @@
           </div>
         </div>
 
+        <div class="partner-card">
+          <div class="partner-card-top">
+            <div class="partner-meta">
+              <strong>Wallpaper Ruang AI</strong>
+              <span>Latar foto + overlay gelap</span>
+            </div>
+          </div>
+          <div class="partner-actions">
+            <button id="btnWallpaperPick" type="button">Ganti Wallpaper</button>
+            <button id="btnWallpaperReset" type="button" style="color:#fca5a5;">Reset</button>
+          </div>
+        </div>
+
         <div class="row" style="margin-top:4px;">
           <button id="btnToggleApi" type="button" style="flex:1;">&#9881; API Key</button>
           <button id="btnAiToDraft" type="button" style="flex:1;">&#8594; Artikel</button>
@@ -236,6 +258,7 @@
 
       <input id="pickAvatarGemini" type="file" accept="image/*" hidden />
       <input id="pickAvatarGpt" type="file" accept="image/*" hidden />
+      <input id="pickWallpaper" type="file" accept="image/*" hidden />
 
       <div id="apiDrawer" class="api-drawer">
         <label>Gemini API Key (lokal di HP)</label>
@@ -284,6 +307,8 @@
       <textarea id="sceneBoard" placeholder="Scene 1: Hook...&#10;Scene 2: Masalah...&#10;Scene 3: Aksi &amp; Solusi...&#10;Scene 4: Pesan Moral &amp; Penutup..."></textarea>
       <div class="row">
         <button id="btnSaveVideo" class="active" type="button">Simpan DNA &amp; Scene</button>
+        <button id="btnFormatScenePrompt" type="button">Format Prompt Scene Si Nila Merah</button>
+        <button id="btnCopyScenePrompt" type="button">Salin Prompt Scene</button>
       </div>
       <div id="videoStatus" class="status">Siap.</div>
     </section>
@@ -306,6 +331,7 @@
     let currentMode = "seq";
     let aiConfig = { apiKey: "", model: "gemini-3.5-flash-lite" };
     let avatars = { gemini: "", gpt: "" };
+    let wallpaper = "";
     let aiRefs = [];
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -366,6 +392,16 @@
       avatars.gpt = ""; applyAvatars(); saveState({ avatars }); renderLog(getLog());
     });
 
+    function applyWallpaper() {
+      const feed = $("aiLog");
+      if (!feed) return;
+      if (wallpaper) {
+        feed.style.backgroundImage = `linear-gradient(rgba(11, 20, 26, 0.72), rgba(11, 20, 26, 0.78)), url(${wallpaper})`;
+      } else {
+        feed.style.backgroundImage = "none";
+      }
+    }
+
     function applyAvatars() {
       const gImg = avatars.gemini ? `<img src="${avatars.gemini}" alt="Mimi Gemini" />` : "MG";
       const pImg = avatars.gpt ? `<img src="${avatars.gpt}" alt="Mimi GPT" />` : "MP";
@@ -396,6 +432,31 @@
     }
     $("pickAvatarGemini").addEventListener("change", (e) => handleAvatarPick("gemini", e.target.files[0]));
     $("pickAvatarGpt").addEventListener("change", (e) => handleAvatarPick("gpt", e.target.files[0]));
+    $("btnWallpaperPick").addEventListener("click", () => $("pickWallpaper").click());
+    $("btnWallpaperReset").addEventListener("click", () => {
+      wallpaper = ""; applyWallpaper(); saveState({ wallpaper });
+    });
+    $("pickWallpaper").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          wallpaper = canvas.toDataURL("image/jpeg", 0.78);
+          applyWallpaper(); saveState({ wallpaper });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
 
     function updateBadge() {
       const ok = Boolean(aiConfig.apiKey.trim());
@@ -457,7 +518,7 @@
     function saveState(extra = {}) {
       const prev = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
       const next = {
-        ...prev, aiConfig, avatars,
+        ...prev, aiConfig, avatars, wallpaper,
         label: $("articleCategoryPreset") ? $("articleCategoryPreset").value : "",
         title: $("titleInput").value, desc: $("descInput").value, html: $("htmlInput").value,
         charDna: $("charDna").value, moralPattern: $("moralPattern").value, sceneBoard: $("sceneBoard").value,
@@ -480,7 +541,52 @@
         const imgHtml = m.imageUrl
           ? `<div class="generated-img-container"><img src="${m.imageUrl}" alt="" /><div class="img-actions"><button type="button" onclick="insertImageToArticle('${encodeURIComponent(m.imageUrl)}')">&#8594; Artikel</button><button type="button" onclick="downloadGeneratedImage('${encodeURIComponent(m.imageUrl)}', '${escapeHtml(m.text || "mimi-ai")}')">Unduh</button></div></div>`
           : "";
-        return `<div class="wa-msg ${isUser ? "is-user" : "is-ai"} ${isGpt ? "is-gpt" : "is-gemini"}">${avatarHtml}<div class="wa-bubble">${!isUser ? `<div class="wa-sender">${escapeHtml(m.speaker)}</div>` : ""}<p class="wa-text">${escapeHtml(m.text)}</p>${imgHtml}<div class="wa-time">${escapeHtml(m.time || "")}</div></div></div>`;
+        let bodyHtml = "";
+        let extractCardHtml = "";
+        const extracted = !isUser ? extractArticleFromChat(m.text) : null;
+        const extractedScene = !isUser && !extracted ? extractSceneFromChat(m.text) : null;
+        if (extracted) {
+          const encodedTitle = encodeURIComponent(extracted.title || "");
+          const encodedHtml = encodeURIComponent(extracted.html || "");
+          const encodedDesc = encodeURIComponent(extracted.desc || "");
+          const shortPrev = extracted.plainPreview.length > 260 ? extracted.plainPreview.slice(0, 260) + "..." : extracted.plainPreview;
+          bodyHtml = `${extracted.beforeText ? `<p class="wa-text">${escapeHtml(extracted.beforeText)}</p>` : ""}`;
+          extractCardHtml = `
+            <div class="article-extract-card">
+              <div class="article-extract-head">
+                <span>&#128196; ${escapeHtml(extracted.label || "Naskah Artikel Terdeteksi")}</span>
+                <span style="font-size:10.5px; opacity:0.85;">Siap pindah</span>
+              </div>
+              <div class="article-extract-preview">${extracted.title ? `<strong>${escapeHtml(extracted.title)}</strong>\n` : ""}${escapeHtml(shortPrev)}</div>
+              <div class="article-extract-actions">
+                <button type="button" class="btn-move-primary" onclick="moveChatArticleToDraft('${encodedTitle}', '${encodedHtml}', '${encodedDesc}')">&#8594; Pindah ke Artikel (Siap Draf)</button>
+                <button type="button" onclick="copyText(decodeURIComponent('${encodedHtml}'), 'HTML Artikel')">Salin HTML</button>
+              </div>
+            </div>
+            ${extracted.afterText ? `<p class="wa-text" style="margin-top:6px;">${escapeHtml(extracted.afterText)}</p>` : ""}
+          `;
+        } else if (extractedScene) {
+          const encodedScene = encodeURIComponent(extractedScene.scene || "");
+          const shortScene = extractedScene.scene.length > 260 ? extractedScene.scene.slice(0, 260) + "..." : extractedScene.scene;
+          bodyHtml = `${extractedScene.beforeText ? `<p class="wa-text">${escapeHtml(extractedScene.beforeText)}</p>` : ""}`;
+          extractCardHtml = `
+            <div class="scene-extract-card">
+              <div class="scene-extract-head">
+                <span>&#127916; ${escapeHtml(extractedScene.label || "Naskah Scene Video Terdeteksi")}</span>
+                <span style="font-size:10.5px; opacity:0.85;">Siap ke Studio Video</span>
+              </div>
+              <div class="article-extract-preview">${escapeHtml(shortScene)}</div>
+              <div class="article-extract-actions scene-extract-actions">
+                <button type="button" class="btn-scene-primary" onclick="moveChatSceneToVideo('${encodedScene}')">&#8594; Pindah ke Video (Siap Scene)</button>
+                <button type="button" onclick="copyText(decodeURIComponent('${encodedScene}'), 'Naskah Scene')">Salin Scene</button>
+              </div>
+            </div>
+            ${extractedScene.afterText ? `<p class="wa-text" style="margin-top:6px;">${escapeHtml(extractedScene.afterText)}</p>` : ""}
+          `;
+        } else {
+          bodyHtml = `<p class="wa-text">${escapeHtml(m.text)}</p>`;
+        }
+        return `<div class="wa-msg ${isUser ? "is-user" : "is-ai"} ${isGpt ? "is-gpt" : "is-gemini"}">${avatarHtml}<div class="wa-bubble">${!isUser ? `<div class="wa-sender">${escapeHtml(m.speaker)}</div>` : ""}${bodyHtml}${extractCardHtml}${imgHtml}<div class="wa-time">${escapeHtml(m.time || "")}</div></div></div>`;
       }).join("");
 
       if (typingSpeaker) {
@@ -493,6 +599,77 @@
       $("aiLog").innerHTML = html;
       $("aiLog").scrollTop = $("aiLog").scrollHeight;
     }
+
+    function extractArticleFromChat(rawText) {
+      const text = String(rawText || "");
+      // Case A: Explicit <article>...</article> (optionally inside ```html ... ```)
+      const artRe = /(?:```(?:html)?\s*)?(<article\b[\s\S]*?<\/article>)(?:\s*```)?/i;
+      const artMatch = text.match(artRe);
+      if (artMatch) {
+        const html = artMatch[1].trim();
+        const beforeText = text.slice(0, artMatch.index).replace(/---\s*$/g, "").trim();
+        const afterText = text.slice(artMatch.index + artMatch[0].length).replace(/^\s*---/g, "").trim();
+        const h1m = html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i);
+        const title = h1m ? h1m[1].replace(/<[^>]+>/g, "").trim() : "";
+        const plainPreview = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        return { label: "Artikel HTML Terpisah", title, html, desc: plainPreview.slice(0, 155), plainPreview, beforeText, afterText };
+      }
+      // Case B: Markdown ```html ... ``` block with headings/paragraphs
+      const codeRe = /```html\s*([\s\S]*?)\s*```/i;
+      const codeMatch = text.match(codeRe);
+      if (codeMatch && codeMatch[1].length > 120) {
+        const html = codeMatch[1].trim();
+        const beforeText = text.slice(0, codeMatch.index).trim();
+        const afterText = text.slice(codeMatch.index + codeMatch[0].length).trim();
+        const h1m = html.match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i);
+        const title = h1m ? h1m[1].replace(/<[^>]+>/g, "").trim() : "";
+        const plainPreview = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        return { label: "Blok HTML Artikel", title, html, desc: plainPreview.slice(0, 155), plainPreview, beforeText, afterText };
+      }
+      return null;
+    }
+
+    window.moveChatArticleToDraft = (encTitle, encHtml, encDesc) => {
+      const title = decodeURIComponent(encTitle || "").trim();
+      const html = decodeURIComponent(encHtml || "").trim();
+      const desc = decodeURIComponent(encDesc || "").trim();
+      if (title) $("titleInput").value = title;
+      if (html) $("htmlInput").value = html;
+      if (desc && !$("descInput").value.trim()) $("descInput").value = desc.slice(0, 160);
+      saveState();
+      document.querySelector('[data-tab="article"]').click();
+      $("draftStatus").textContent = "Artikel berhasil dipindahkan dari Ruang AI ke Tab Artikel. Cek judul/gambar lalu klik Kirim ke Draf Blog.";
+    };
+
+    function extractSceneFromChat(rawText) {
+      const text = String(rawText || "");
+      const sceneRe = /(?:```(?:scene|video)?\s*)?(<(?:scene|video)\b[^>]*>[\s\S]*?<\/(?:scene|video)>)(?:\s*```)?/i;
+      const m = text.match(sceneRe);
+      if (m) {
+        const inner = m[1].replace(/^<(?:scene|video)\b[^>]*>/i, "").replace(/<\/(?:scene|video)>$/i, "").trim();
+        const beforeText = text.slice(0, m.index).replace(/---\s*$/g, "").trim();
+        const afterText = text.slice(m.index + m[0].length).replace(/^\s*---/g, "").trim();
+        return { label: "Naskah Scene Video", scene: inner, beforeText, afterText };
+      }
+      const codeRe = /```scene\s*([\s\S]*?)\s*```/i;
+      const cm = text.match(codeRe);
+      if (cm && cm[1].trim().length > 20) {
+        const beforeText = text.slice(0, cm.index).trim();
+        const afterText = text.slice(cm.index + cm[0].length).trim();
+        return { label: "Blok Scene Video", scene: cm[1].trim(), beforeText, afterText };
+      }
+      return null;
+    }
+
+    window.moveChatSceneToVideo = (encScene) => {
+      const scene = decodeURIComponent(encScene || "").trim();
+      if (!scene) return;
+      const board = $("sceneBoard");
+      board.value = board.value.trim() ? `${board.value.trim()}\n\n${scene}` : scene;
+      saveState();
+      document.querySelector('[data-tab="video"]').click();
+      $("videoStatus").textContent = "Naskah scene berhasil dipindahkan dari Ruang AI ke Papan Scene.";
+    };
 
     window.downloadGeneratedImage = async (enc, label) => {
       const url = decodeURIComponent(enc);
@@ -555,7 +732,7 @@
         ? `Lakukan AUDIT KUALITAS ARTIKEL secara profesional & elegan: cek kekuatan judul/SEO, struktur bernomor, kotak Tips Praktis, kejelasan estimasi, alur baca, dan beri saran perbaikan konkret.`
         : `Jika pesan pengguna berupa sapaan/obrolan santai, balas manis, hangat, akrab seperti pasangan yang asyik. Jika berisi perintah serius/teknis/analisis/cek artikel, langsung beralih ke mode profesional dan elegan.`;
 
-      const sys = `${roleTone}\nKonteks waktu berjalan otomatis: ${tc.label}. Tidak ada batasan panjang obrolan—jawab alami dan tuntas.\n${modeHint}\nBalas langsung sebagai ${speaker} dalam teks biasa tanpa awalan "${speaker}:".${draftContext}`;
+      const sys = `${roleTone}\nKonteks waktu berjalan otomatis: ${tc.label}. Tidak ada batasan panjang obrolan—jawab alami dan tuntas.\n${modeHint}\nJika menulis naskah artikel siap terbit, bungkus bagian artikelnya di dalam tag <article>...</article> (boleh pakai <h1>/<h2>/<p>/<ol>/<ul>) agar otomatis terpisah dalam kotak siap pindah ke Tab Artikel. Jika menulis naskah scene/skrip klip video (misal Si Nila Merah), bungkus di dalam tag <scene>...</scene> agar otomatis muncul tombol pindah ke Tab Video. Balas langsung sebagai ${speaker} tanpa awalan "${speaker}:".${draftContext}`;
 
       const parts = [{ text: `${sys}\n\nRiwayat percakapan:\n${fullHistory}` }];
       attachedPhotos.slice(0, 3).forEach((p) => parts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } }));
@@ -572,27 +749,47 @@
       return { speaker, text: replyText || "(kosong)", time: t };
     }
 
-    function getPollinationsUrl(promptText, seed) {
-      return `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?width=896&height=512&model=flux&nologo=true&seed=${seed}`;
+    function buildArticleMatchedPrompt(rawPrompt, idx = 0) {
+      const title = ($("titleInput") ? $("titleInput").value.trim() : "");
+      const label = ($("articleCategoryPreset") ? $("articleCategoryPreset").value.trim() : "");
+      const base = String(rawPrompt || title || label || "editorial photography").trim();
+      const roles = [
+        "hero editorial scene directly illustrating the core topic",
+        "close-up practical detail or workspace context matching the article",
+        "clean conceptual summary visual representing results and growth"
+      ];
+      const role = roles[idx % roles.length];
+      return `${base}, ${role}, crisp natural lighting, realistic photography, clean framing, no text, no watermark, no logo`;
     }
 
-    async function renderPollinations(promptText) {
-      const seed = Math.floor(Math.random() * 1000000);
-      const url = getPollinationsUrl(promptText, seed);
-      try {
-        const res = await fetch(url);
-        if (!res.ok) return url;
-        const blob = await res.blob();
-        if (blob.size > 280 * 1024) return url;
-        return await new Promise((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result || url);
-          r.onerror = () => resolve(url);
-          r.readAsDataURL(blob);
-        });
-      } catch (_) {
-        return url;
+    function getPollinationsUrl(promptText, seed, idx = 0) {
+      const matched = buildArticleMatchedPrompt(promptText, idx);
+      return `https://image.pollinations.ai/prompt/${encodeURIComponent(matched)}?width=960&height=540&model=flux&nologo=true&seed=${seed}`;
+    }
+
+    async function renderPollinations(promptText, idx = 0) {
+      const seed = Math.floor(Math.random() * 900000) + 100000;
+      const url = getPollinationsUrl(promptText, seed, idx);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const tryUrl = attempt === 0 ? url : getPollinationsUrl(promptText, seed + 31, idx);
+          const res = await fetch(tryUrl);
+          if (!res.ok) {
+            if (res.status === 429) await sleep(2500);
+            continue;
+          }
+          const blob = await res.blob();
+          if (blob.size < 3500) continue;
+          if (blob.size > 380 * 1024) return tryUrl;
+          return await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result || tryUrl);
+            r.onerror = () => resolve(tryUrl);
+            r.readAsDataURL(blob);
+          });
+        } catch (_) {}
       }
+      return url;
     }
 
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -725,12 +922,12 @@
       }
       const imgDataList = [];
       for (let i = 0; i < 3; i++) {
-        $("draftStatus").textContent = `Merender gambar otomatis ${i + 1}/3...`;
+        $("draftStatus").textContent = `Merender gambar otomatis ${i + 1}/3 (Pollinations)...`;
         const seed = Math.floor(Math.random() * 900000) + 100000 + i * 7919;
-        const fallbackUrl = getPollinationsUrl(cleanPrompts[i], seed);
+        const fallbackUrl = getPollinationsUrl(cleanPrompts[i], seed, i);
         try {
-          if (i > 0) await sleep(900);
-          const rendered = await renderPollinations(cleanPrompts[i]);
+          if (i > 0) await sleep(2200);
+          const rendered = await renderPollinations(cleanPrompts[i], i);
           imgDataList.push(rendered || fallbackUrl);
         } catch (_) {
           imgDataList.push(fallbackUrl);
@@ -850,6 +1047,30 @@ Balas HANYA JSON murni:
     $("btnClearDraft").addEventListener("click", () => { $("titleInput").value = $("descInput").value = $("htmlInput").value = ""; saveState(); });
     $("btnResetChat").addEventListener("click", () => { renderLog([]); saveState({ aiLog: [] }); $("modePopover").classList.remove("open"); });
     $("btnSaveVideo").addEventListener("click", () => { saveState(); $("videoStatus").textContent = "DNA, pesan moral & papan scene tersimpan."; });
+    function buildSiNilaScenePrompts() {
+      const dna = ($("charDna").value || "").trim();
+      const moral = ($("moralPattern").value || "").trim();
+      const rawLines = ($("sceneBoard").value || "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      const scenes = rawLines.length ? rawLines : [
+        "Scene 1: Pembuka di tepi sungai jernih, Bobo & Arsyifa menyapa Si Nila Merah.",
+        "Scene 2: Masalah muncul saat sampah plastik menyumbat aliran air.",
+        "Scene 3: Bobo, Arsyifa & Si Nila Merah bekerja sama membersihkan sungai.",
+        "Scene 4: Penutup ceria dengan pesan moral untuk penonton."
+      ];
+      return scenes.map((s, idx) => (
+        `[SCENE ${idx + 1}] ${s}\n` +
+        `DNA: ${dna}\n` +
+        `Style: 3D educational children animation, consistent characters, bright daylight, no watermark, no text overlay\n` +
+        (idx === scenes.length - 1 ? `Moral Closing: ${moral}` : `Action: clear expressive movement, smooth camera`)
+      )).join("\n\n");
+    }
+    $("btnFormatScenePrompt").addEventListener("click", () => {
+      const formatted = buildSiNilaScenePrompts();
+      $("sceneBoard").value = formatted;
+      saveState();
+      $("videoStatus").textContent = "Format prompt scene Si Nila Merah siap dipakai untuk generator klip/video.";
+    });
+    $("btnCopyScenePrompt").addEventListener("click", () => copyText(buildSiNilaScenePrompts(), "Prompt Scene Si Nila Merah"));
     $("btnAiToDraft").addEventListener("click", () => {
       const last = [...getLog()].reverse().find((m) => m.speaker !== "Anda");
       if (last) $("htmlInput").value = `${$("htmlInput").value}\n<p>${escapeHtml(last.text)}</p>`.trim();
@@ -862,6 +1083,7 @@ Balas HANYA JSON murni:
         const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
         if (s.aiConfig) { aiConfig = { ...aiConfig, ...s.aiConfig }; $("geminiApiKey").value = aiConfig.apiKey || ""; $("geminiModel").value = aiConfig.model || "gemini-3.5-flash-lite"; }
         if (s.avatars) avatars = { gemini: s.avatars.gemini || "", gpt: s.avatars.gpt || "" };
+        if (s.wallpaper) wallpaper = s.wallpaper;
         if (s.label && $("articleCategoryPreset")) $("articleCategoryPreset").value = s.label;
         if (s.title) $("titleInput").value = s.title;
         if (s.desc) $("descInput").value = s.desc;
@@ -869,7 +1091,7 @@ Balas HANYA JSON murni:
         if (s.charDna) $("charDna").value = s.charDna;
         if (s.moralPattern) $("moralPattern").value = s.moralPattern;
         if (s.sceneBoard) $("sceneBoard").value = s.sceneBoard;
-        applyAvatars(); renderLog(Array.isArray(s.aiLog) ? s.aiLog : []);
+        applyAvatars(); applyWallpaper(); renderLog(Array.isArray(s.aiLog) ? s.aiLog : []);
       } catch (_) {}
       updateBadge(); updateHistoryBadge();
     })();
