@@ -1,5 +1,5 @@
-const CACHE_NAME = "mimi-studio-v8";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const CACHE_NAME = "mimi-studio-v12";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -24,7 +24,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first untuk HTML/manifest agar update V8 cepat masuk, fallback ke cache jika offline
   if (event.request.mode === "navigate" || url.pathname.endsWith(".json")) {
     event.respondWith(
       fetch(event.request)
