@@ -384,7 +384,7 @@
       position: relative;
       z-index: 2;
       padding: 9px 10px;
-      background: rgba(9, 17, 25, 0.74);
+      background: linear-gradient(180deg, rgba(9, 17, 25, 0.78), rgba(9, 17, 25, 0.86));
       backdrop-filter: blur(2px);
       display: flex;
       flex-direction: column;
@@ -1350,18 +1350,57 @@ ${sc.audio}
       document.getElementById("partnerDrawer").classList.toggle("open", open);
     }
 
-    function handlePartnerImage(event, key) {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    function compressImageToDataUrl(file, key, callback) {
+      const isWallpaper = key === "wallpaper";
+      const maxSide = isWallpaper ? 1080 : 320;
+      const quality = isWallpaper ? 0.68 : 0.78;
       const reader = new FileReader();
       reader.onload = () => {
-        const dataUrl = String(reader.result || "");
-        partnerMedia[key] = dataUrl;
-        localStorage.setItem("mimi_img_" + key, dataUrl);
-        applyPartnerMedia();
-        showToast("Media partner diperbarui.");
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || maxSide;
+          let h = img.height || maxSide;
+          if (w > h && w > maxSide) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else if (h >= w && h > maxSide) {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            callback(canvas.toDataURL("image/jpeg", quality));
+          } catch (_) {
+            callback(String(reader.result || ""));
+          }
+        };
+        img.onerror = () => callback(String(reader.result || ""));
+        img.src = String(reader.result || "");
       };
+      reader.onerror = () => showToast("Gagal membaca file gambar.");
       reader.readAsDataURL(file);
+    }
+
+    function handlePartnerImage(event, key) {
+      const file = event.target.files?.[0];
+      const inputEl = event.target;
+      if (!file) return;
+      compressImageToDataUrl(file, key, (dataUrl) => {
+        partnerMedia[key] = dataUrl;
+        try {
+          localStorage.setItem("mimi_img_" + key, dataUrl);
+          applyPartnerMedia();
+          showToast("Media partner diperbarui.");
+        } catch (err) {
+          applyPartnerMedia();
+          showToast("Terpasang sementara (memori browser penuh, pakai foto lebih kecil).");
+        }
+        if (inputEl) inputEl.value = "";
+      });
     }
 
     function resetPartnerImage(key) {
