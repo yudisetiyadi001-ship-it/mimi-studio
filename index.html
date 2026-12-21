@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#1f2c34" />
-  <title>Mimi Studio — V11</title>
+  <title>Mimi Studio — V12</title>
   <style>
     :root {
       --bg: #0b141a;
@@ -31,7 +31,7 @@
     main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 8px; display: flex; flex-direction: column; min-height: 0; }
     .panel { display: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
     .panel.active { display: block; }
-    #panel-ai.active { display: flex; flex-direction: column; padding: 0; overflow: hidden; flex: 1; min-height: calc(100dvh - 102px); max-height: calc(100dvh - 102px); background: #0b141a; }
+    #panel-ai.active { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; flex: 1; min-height: calc(100dvh - 100px); max-height: calc(100dvh - 100px); background: #0b141a; }
     label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
     input, textarea, select { width: 100%; background: #0f172a; color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 9px; font-size: 14px; }
     textarea { min-height: 105px; resize: vertical; }
@@ -40,33 +40,42 @@
     .api-status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 4px; background: #f59e0b; }
     .api-status-dot.live { background: #10b981; }
     .article-ai-box { background: #142027; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 10px 0; }
-    .mimi-callout { background: #ecfdf5; border-left: 4px solid #10b981; color: #064e3b; padding: 12px 14px; border-radius: 8px; margin: 16px 0; font-size: 14px; line-height: 1.55; }
-    .mimi-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
-    .mimi-table th, .mimi-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
 
-    .wa-personas-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--header); border-bottom: 1px solid var(--line); flex-shrink: 0; }
-    .persona-side { position: relative; display: flex; align-items: center; gap: 6px; }
-    .persona-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; background: #2a3942; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--txt); border: 1px solid transparent; }
-    .persona-trigger.open { border-color: var(--acc); background: #16332c; }
-    .wa-dot { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0; overflow: hidden; }
+    /* Ruang AI V12 - Ultra Clean & Spacious */
+    .wa-topbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #142027; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .wa-topbar-left { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .wa-dot-mini { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #fff; overflow: hidden; border: 1px solid var(--line); }
+    .wa-dot-mini.gemini { background: var(--gemini); }
+    .wa-dot-mini.gpt { background: var(--gpt); margin-left: -8px; }
+    .wa-dot-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .partner-toggle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #202c33; border: 1px solid var(--line); }
+
+    /* Slide-out Drawer (Top Right: Mimi AI Partners) */
+    .drawer-backdrop { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.45); z-index: 35; }
+    .drawer-backdrop.open { display: block; }
+    .partner-drawer { position: absolute; top: 0; right: 0; width: 260px; max-width: 82%; height: 100%; background: #142027; border-left: 1px solid var(--line); z-index: 40; transform: translateX(105%); transition: transform 0.22s ease; display: flex; flex-direction: column; padding: 12px; gap: 10px; box-shadow: -8px 0 24px rgba(0,0,0,0.5); overflow-y: auto; }
+    .partner-drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .partner-card { display: flex; flex-direction: column; gap: 6px; background: #1a2830; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .partner-card-top { display: flex; align-items: center; gap: 8px; }
+    .wa-dot { width: 34px; height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0; overflow: hidden; }
     .wa-dot.gemini { background-color: var(--gemini); }
     .wa-dot.gpt { background-color: var(--gpt); }
     .wa-dot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .persona-popover { display: none; position: absolute; top: calc(100% + 6px); z-index: 30; min-width: 178px; background: #142027; border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 10px 24px rgba(0,0,0,0.45); }
-    .persona-popover.left { left: 0; }
-    .persona-popover.right { right: 0; }
-    .persona-popover.open { display: flex; flex-direction: column; gap: 6px; }
-    .persona-popover-title { font-size: 11px; color: var(--muted); font-weight: 700; padding: 0 2px; }
-    .persona-popover button { width: 100%; text-align: left; padding: 7px 9px; font-size: 12px; border-radius: 8px; }
-    .bar-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .partner-meta { display: flex; flex-direction: column; }
+    .partner-meta strong { font-size: 13px; }
+    .partner-meta span { font-size: 11px; color: var(--muted); }
+    .partner-actions { display: flex; gap: 6px; }
+    .partner-actions button { flex: 1; padding: 5px 6px; font-size: 11px; }
 
-    .api-drawer { display: none; padding: 8px 10px 10px; background: #142027; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .api-drawer { display: none; padding: 10px; background: #10191f; border-bottom: 1px solid var(--line); flex-shrink: 0; z-index: 25; }
     .api-drawer.open { display: block; }
     .ref-strip { display: flex; gap: 6px; padding: 6px 10px; background: #111b21; border-bottom: 1px solid var(--line); overflow-x: auto; flex-shrink: 0; }
     .ref-strip:empty { display: none; }
-    .ref-thumb { position: relative; width: 58px; height: 58px; flex-shrink: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+    .ref-thumb { position: relative; width: 54px; height: 54px; flex-shrink: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
     .ref-thumb img { width: 100%; height: 100%; object-fit: cover; }
     .ref-thumb button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; font-size: 11px; border-radius: 999px; background: rgba(0,0,0,0.75); }
+
     .wa-feed { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
     .wa-msg { display: flex; align-items: flex-end; gap: 6px; max-width: 94%; }
     .wa-msg.is-user { align-self: flex-end; flex-direction: row-reverse; }
@@ -75,7 +84,7 @@
     .wa-avatar.gemini { background: var(--gemini); }
     .wa-avatar.gpt { background: var(--gpt); }
     .wa-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .wa-bubble { background: var(--ai-bubble); padding: 8px 11px; border-radius: 12px; font-size: 13.5px; line-height: 1.48; display: flex; flex-direction: column; gap: 4px; }
+    .wa-bubble { background: var(--ai-bubble); padding: 8px 11px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
     .wa-msg.is-user .wa-bubble { background: var(--user-bubble); border-top-right-radius: 4px; }
     .wa-msg.is-gemini .wa-bubble { border-top-left-radius: 4px; border-left: 3px solid var(--gemini); }
     .wa-msg.is-gpt .wa-bubble { border-top-left-radius: 4px; border-left: 3px solid var(--gpt); }
@@ -83,17 +92,25 @@
     .wa-msg.is-gpt .wa-sender { color: #fda4af; }
     .wa-text { margin: 0; white-space: pre-wrap; word-break: break-word; }
     .wa-time { font-size: 10px; color: rgba(233,237,239,0.65); align-self: flex-end; }
-    .wa-route-bar { display: flex; gap: 5px; padding: 6px 8px; overflow-x: auto; background: #111b21; border-top: 1px solid var(--line); flex-shrink: 0; }
-    .route-chip { padding: 5px 9px; font-size: 11px; border-radius: 999px; background: #202c33; border: 1px solid var(--line); color: var(--muted); flex-shrink: 0; }
-    .route-chip.active { background: var(--acc); color: #052e16; border-color: var(--acc); font-weight: 700; }
-    .wa-composer { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--header); border-top: 1px solid var(--line); flex-shrink: 0; }
-    .wa-icon-btn { width: 38px; height: 38px; padding: 0; border-radius: 999px; font-size: 16px; flex-shrink: 0; }
-    .wa-input { flex: 1; min-height: 38px; max-height: 110px; padding: 9px 12px; border-radius: 20px; background: #2a3942; border: 0; color: var(--txt); resize: none; }
-    .wa-send-btn { background: var(--acc); color: #052e16; font-weight: 700; height: 38px; padding: 0 14px; border-radius: 999px; }
+    .typing-pill { font-size: 12px; font-style: italic; color: #cbd5e1; }
+
+    /* Bottom Mode Slide Popup */
+    .mode-menu-wrap { position: relative; flex-shrink: 0; }
+    .mode-trigger { height: 36px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #16332c; border: 1px solid var(--acc); color: #d1fae5; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .mode-popover { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 45; min-width: 175px; background: #142027; border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 -8px 24px rgba(0,0,0,0.5); flex-direction: column; gap: 4px; }
+    .mode-popover.open { display: flex; }
+    .mode-item { text-align: left; width: 100%; padding: 8px 10px; font-size: 12.5px; border-radius: 8px; background: transparent; border: 1px solid transparent; color: var(--txt); }
+    .mode-item.active { background: var(--acc); color: #052e16; font-weight: 700; }
+    .mode-item.danger { color: #fda4af; border-top: 1px solid var(--line); margin-top: 2px; border-radius: 0 0 8px 8px; }
+
+    .wa-composer { display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: var(--header); border-top: 1px solid var(--line); flex-shrink: 0; }
+    .wa-icon-btn { width: 36px; height: 36px; padding: 0; border-radius: 999px; font-size: 15px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .wa-input { flex: 1; min-height: 36px; max-height: 110px; padding: 8px 12px; border-radius: 18px; background: #2a3942; border: 0; color: var(--txt); resize: none; font-size: 13.5px; }
+    .wa-send-btn { background: var(--acc); color: #052e16; font-weight: 700; height: 36px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; }
     .generated-img-container { margin-top: 6px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #000; }
     .generated-img-container img { width: 100%; height: auto; display: block; }
     .img-actions { display: flex; gap: 6px; padding: 6px; flex-wrap: wrap; }
-    .img-actions button { padding: 4px 8px; font-size: 11px; }
+    .img-actions button { padding: 5px 9px; font-size: 11.5px; }
   </style>
 </head>
 <body>
@@ -167,36 +184,55 @@
     </section>
 
     <section id="panel-ai" class="panel">
-      <div class="wa-personas-bar">
-        <div class="persona-side">
-          <button id="btnToggleGeminiMenu" class="persona-trigger" type="button" aria-expanded="false">
-            <span id="dotGemini" class="wa-dot gemini">MG</span>
-            <span>Gemini</span>
-          </button>
-          <div id="popGemini" class="persona-popover left">
-            <div class="persona-popover-title">Mimi Gemini</div>
-            <button id="btnAvatarGemini" type="button">Ganti Foto Profil</button>
-            <button id="btnResetAvatarGemini" type="button" style="color:#fca5a5;">Reset Foto</button>
-          </div>
+      <div class="wa-topbar">
+        <div class="wa-topbar-left">
+          <span id="dotGeminiMini" class="wa-dot-mini gemini">MG</span>
+          <span id="dotGptMini" class="wa-dot-mini gpt">MP</span>
+          <span>Mimi Gemini &amp; GPT</span>
         </div>
-
-        <div class="persona-side">
-          <button id="btnToggleGptMenu" class="persona-trigger" type="button" aria-expanded="false">
-            <span id="dotGpt" class="wa-dot gpt">MP</span>
-            <span>GPT</span>
-          </button>
-          <div id="popGpt" class="persona-popover right">
-            <div class="persona-popover-title">Mimi GPT</div>
-            <button id="btnAvatarGpt" type="button">Ganti Foto Profil</button>
-            <button id="btnResetAvatarGpt" type="button" style="color:#fca5a5;">Reset Foto</button>
-          </div>
-        </div>
-
-        <div class="bar-actions">
-          <button id="btnToggleApi" type="button" style="border-radius:999px; padding:5px 9px; flex-shrink:0;" title="Pengaturan API Key">&#9881;</button>
-          <button id="btnAiToDraft" type="button" style="border-radius:999px; padding:5px 9px; font-size:11px; flex-shrink:0;">&#8594; Artikel</button>
-        </div>
+        <button id="btnOpenPartnerDrawer" class="partner-toggle-btn" type="button">Partner &#9776;</button>
       </div>
+
+      <div id="drawerBackdrop" class="drawer-backdrop"></div>
+      <aside id="partnerDrawer" class="partner-drawer" aria-hidden="true">
+        <div class="drawer-head">
+          <span>Mimi AI Partners</span>
+          <button id="btnClosePartnerDrawer" type="button" style="padding:3px 8px; font-size:12px;">&times;</button>
+        </div>
+
+        <div class="partner-card">
+          <div class="partner-card-top">
+            <span id="dotGemini" class="wa-dot gemini">MG</span>
+            <div class="partner-meta">
+              <strong>Mimi Gemini</strong>
+              <span>Hangat, Kreatif &amp; Elegan</span>
+            </div>
+          </div>
+          <div class="partner-actions">
+            <button id="btnAvatarGemini" type="button">Ganti Foto</button>
+            <button id="btnResetAvatarGemini" type="button" style="color:#fca5a5;">Reset</button>
+          </div>
+        </div>
+
+        <div class="partner-card">
+          <div class="partner-card-top">
+            <span id="dotGpt" class="wa-dot gpt">MP</span>
+            <div class="partner-meta">
+              <strong>Mimi GPT</strong>
+              <span>Manis, Suportif &amp; Tajam</span>
+            </div>
+          </div>
+          <div class="partner-actions">
+            <button id="btnAvatarGpt" type="button">Ganti Foto</button>
+            <button id="btnResetAvatarGpt" type="button" style="color:#fca5a5;">Reset</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:4px;">
+          <button id="btnToggleApi" type="button" style="flex:1;">&#9881; API Key</button>
+          <button id="btnAiToDraft" type="button" style="flex:1;">&#8594; Artikel</button>
+        </div>
+      </aside>
 
       <input id="pickAvatarGemini" type="file" accept="image/*" hidden />
       <input id="pickAvatarGpt" type="file" accept="image/*" hidden />
@@ -219,28 +255,33 @@
       <div id="aiRefStrip" class="ref-strip"></div>
       <div id="aiLog" class="wa-feed"></div>
 
-      <div class="wa-route-bar">
-        <button class="route-chip active" data-mode="seq">Bergiliran</button>
-        <button class="route-chip" data-mode="gemini">Gemini</button>
-        <button class="route-chip" data-mode="gpt">GPT</button>
-        <button class="route-chip" data-mode="fixphoto">Perbaiki Foto</button>
-        <button class="route-chip" data-mode="img">Buat Gambar</button>
-        <button id="btnResetChat" class="route-chip" type="button" style="color:#fda4af;">Hapus</button>
-      </div>
-
       <div class="wa-composer">
+        <div class="mode-menu-wrap">
+          <button id="btnModeTrigger" class="mode-trigger" type="button">&#9889; Bergiliran &#9662;</button>
+          <div id="modePopover" class="mode-popover">
+            <button class="mode-item active" data-mode="seq" data-label="&#9889; Bergiliran">&#9889; Bergiliran</button>
+            <button class="mode-item" data-mode="gemini" data-label="&#128156; Gemini">&#128156; Gemini</button>
+            <button class="mode-item" data-mode="gpt" data-label="&#128151; GPT">&#128151; GPT</button>
+            <button class="mode-item" data-mode="audit" data-label="&#128269; Cek Artikel">&#128269; Cek Artikel</button>
+            <button class="mode-item" data-mode="fixphoto" data-label="&#10024; Perbaiki Foto">&#10024; Perbaiki Foto</button>
+            <button class="mode-item" data-mode="img" data-label="&#127912; Buat Gambar">&#127912; Buat Gambar</button>
+            <button id="btnResetChat" class="mode-item danger" type="button">&#128465; Hapus Chat</button>
+          </div>
+        </div>
         <input id="aiRefFiles" type="file" accept="image/*" multiple hidden />
         <button id="btnPickAiRef" class="wa-icon-btn" type="button" title="Upload foto">&#128206;</button>
-        <textarea id="aiPrompt" class="wa-input" rows="1" placeholder="Ngobrol bebas, upload foto untuk diperbaiki, atau minta gambar..."></textarea>
+        <textarea id="aiPrompt" class="wa-input" rows="1" placeholder="Ngobrol santai, cek artikel, atau buat gambar..."></textarea>
         <button id="btnAiTurn" class="wa-send-btn" type="button">Kirim</button>
       </div>
     </section>
 
     <section id="panel-video" class="panel">
       <label>Character DNA (Si Nila Merah)</label>
-      <textarea id="charDna">Bobo (8 th, topi biru C, hoodie hijau), Arsyifa (7 th, hijab & bucket hat daun krem), Si Nila Merah (pemandu air ramah).</textarea>
-      <label>Papan Scene</label>
-      <textarea id="sceneBoard" placeholder="Scene 1: Hook..."></textarea>
+      <textarea id="charDna" style="min-height:110px;">Bobo (Age 8): rambut cokelat, topi biru huruf C putih, hoodie hijau bertali kuning, celana pendek cargo abu-abu gelap, ransel kuning, sepatu abu-abu aksen merah. Pendamping: Arsyifa Hijab Leaf (Age 7, bucket hat krem daun hijau, hijab krem polos, kaus garis krem-cokelat, celana cargo cokelat) dan Si Nila Merah (ikan nila merah-oranye ceria, mata besar ramah).</textarea>
+      <label>Pola Pesan Moral Penutup (Wajib di Akhir Cerita)</label>
+      <textarea id="moralPattern" style="min-height:68px;">Jangan buang sampah sembarangan, berani hadapi masalah tanpa panik, saling membantu dan menghargai, menjaga alam, jangan cuma ngomong ayo bertindak!</textarea>
+      <label>Papan Scene (Unduh per Klip ke Galeri HP)</label>
+      <textarea id="sceneBoard" placeholder="Scene 1: Hook...&#10;Scene 2: Masalah...&#10;Scene 3: Aksi &amp; Solusi...&#10;Scene 4: Pesan Moral &amp; Penutup..."></textarea>
       <div class="row">
         <button id="btnSaveVideo" class="active" type="button">Simpan DNA &amp; Scene</button>
       </div>
@@ -249,17 +290,15 @@
   </main>
 
   <script>
-    const STORE_KEY = "mimi_studio_v11";
+    const STORE_KEY = "mimi_studio_v12";
     function getEditorialTimeContext() {
       const now = new Date();
       const year = now.getFullYear();
-      const month = now.getMonth() + 1; // 1-12
+      const month = now.getMonth() + 1;
       const nextYear = year + 1;
       const monthName = now.toLocaleDateString("id-ID", { month: "long" });
       const isYearEnd = month >= 11;
-      const label = isYearEnd
-        ? `${monthName} ${year} (menuju ${nextYear})`
-        : `${monthName} ${year}`;
+      const label = isYearEnd ? `${monthName} ${year} (menuju ${nextYear})` : `${monthName} ${year}`;
       const staleYears = [year - 2, year - 1].filter((y) => y >= 2000);
       return { year, month, nextYear, monthName, isYearEnd, label, staleYears };
     }
@@ -278,76 +317,62 @@
       });
     });
 
-    document.querySelectorAll(".route-chip[data-mode]").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll(".route-chip[data-mode]").forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
-        currentMode = chip.dataset.mode;
+    // Slide-out Partner Drawer (Top)
+    function openPartnerDrawer() {
+      $("partnerDrawer").classList.add("open");
+      $("drawerBackdrop").classList.add("open");
+      $("partnerDrawer").setAttribute("aria-hidden", "false");
+    }
+    function closePartnerDrawer() {
+      $("partnerDrawer").classList.remove("open");
+      $("drawerBackdrop").classList.remove("open");
+      $("partnerDrawer").setAttribute("aria-hidden", "true");
+    }
+    $("btnOpenPartnerDrawer").addEventListener("click", openPartnerDrawer);
+    $("btnClosePartnerDrawer").addEventListener("click", closePartnerDrawer);
+    $("drawerBackdrop").addEventListener("click", closePartnerDrawer);
+
+    // Bottom Mode Popover
+    $("btnModeTrigger").addEventListener("click", (e) => {
+      e.stopPropagation();
+      $("modePopover").classList.toggle("open");
+    });
+    document.querySelectorAll(".mode-item[data-mode]").forEach((item) => {
+      item.addEventListener("click", () => {
+        document.querySelectorAll(".mode-item[data-mode]").forEach((i) => i.classList.remove("active"));
+        item.classList.add("active");
+        currentMode = item.dataset.mode;
+        $("btnModeTrigger").innerHTML = `${item.dataset.label} &#9662;`;
+        $("modePopover").classList.remove("open");
       });
     });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".mode-menu-wrap")) $("modePopover").classList.remove("open");
+    });
 
-    $("btnToggleApi").addEventListener("click", () => $("apiDrawer").classList.toggle("open"));
+    $("btnToggleApi").addEventListener("click", () => {
+      closePartnerDrawer();
+      $("apiDrawer").classList.toggle("open");
+    });
     $("btnCloseApi").addEventListener("click", () => $("apiDrawer").classList.remove("open"));
     $("btnPickAiRef").addEventListener("click", () => $("aiRefFiles").click());
-    function closePersonaMenus() {
-      $("popGemini").classList.remove("open");
-      $("popGpt").classList.remove("open");
-      $("btnToggleGeminiMenu").classList.remove("open");
-      $("btnToggleGptMenu").classList.remove("open");
-      $("btnToggleGeminiMenu").setAttribute("aria-expanded", "false");
-      $("btnToggleGptMenu").setAttribute("aria-expanded", "false");
-    }
 
-    $("btnToggleGeminiMenu").addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = !$("popGemini").classList.contains("open");
-      closePersonaMenus();
-      if (willOpen) {
-        $("popGemini").classList.add("open");
-        $("btnToggleGeminiMenu").classList.add("open");
-        $("btnToggleGeminiMenu").setAttribute("aria-expanded", "true");
-      }
-    });
-
-    $("btnToggleGptMenu").addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = !$("popGpt").classList.contains("open");
-      closePersonaMenus();
-      if (willOpen) {
-        $("popGpt").classList.add("open");
-        $("btnToggleGptMenu").classList.add("open");
-        $("btnToggleGptMenu").setAttribute("aria-expanded", "true");
-      }
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".persona-side")) closePersonaMenus();
-    });
-
-    $("btnAvatarGemini").addEventListener("click", () => { closePersonaMenus(); $("pickAvatarGemini").click(); });
-    $("btnAvatarGpt").addEventListener("click", () => { closePersonaMenus(); $("pickAvatarGpt").click(); });
+    $("btnAvatarGemini").addEventListener("click", () => $("pickAvatarGemini").click());
+    $("btnAvatarGpt").addEventListener("click", () => $("pickAvatarGpt").click());
     $("btnResetAvatarGemini").addEventListener("click", () => {
-      avatars.gemini = "";
-      applyAvatars();
-      saveState({ avatars });
-      renderLog(getLog());
-      closePersonaMenus();
+      avatars.gemini = ""; applyAvatars(); saveState({ avatars }); renderLog(getLog());
     });
     $("btnResetAvatarGpt").addEventListener("click", () => {
-      avatars.gpt = "";
-      applyAvatars();
-      saveState({ avatars });
-      renderLog(getLog());
-      closePersonaMenus();
+      avatars.gpt = ""; applyAvatars(); saveState({ avatars }); renderLog(getLog());
     });
 
     function applyAvatars() {
-      $("dotGemini").innerHTML = avatars.gemini
-        ? `<img src="${avatars.gemini}" alt="Mimi Gemini" />`
-        : "MG";
-      $("dotGpt").innerHTML = avatars.gpt
-        ? `<img src="${avatars.gpt}" alt="Mimi GPT" />`
-        : "MP";
+      const gImg = avatars.gemini ? `<img src="${avatars.gemini}" alt="Mimi Gemini" />` : "MG";
+      const pImg = avatars.gpt ? `<img src="${avatars.gpt}" alt="Mimi GPT" />` : "MP";
+      $("dotGemini").innerHTML = gImg;
+      $("dotGpt").innerHTML = pImg;
+      $("dotGeminiMini").innerHTML = gImg;
+      $("dotGptMini").innerHTML = pImg;
     }
 
     function handleAvatarPick(role, file) {
@@ -358,23 +383,17 @@
         img.onload = () => {
           const size = 96;
           const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
+          canvas.width = size; canvas.height = size;
           const ctx = canvas.getContext("2d");
           const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
           avatars[role] = canvas.toDataURL("image/jpeg", 0.8);
-          applyAvatars();
-          saveState({ avatars });
-          renderLog(getLog());
+          applyAvatars(); saveState({ avatars }); renderLog(getLog());
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     }
-
     $("pickAvatarGemini").addEventListener("change", (e) => handleAvatarPick("gemini", e.target.files[0]));
     $("pickAvatarGpt").addEventListener("change", (e) => handleAvatarPick("gpt", e.target.files[0]));
 
@@ -424,7 +443,6 @@
     function extractDraftId(data) {
       return data?.postId || data?.id || data?.draftId || data?.data?.id || data?.result?.id || "-";
     }
-
     function escapeHtml(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
@@ -439,38 +457,40 @@
     function saveState(extra = {}) {
       const prev = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
       const next = {
-        ...prev,
-        aiConfig,
-        avatars,
+        ...prev, aiConfig, avatars,
         label: $("articleCategoryPreset") ? $("articleCategoryPreset").value : "",
-        title: $("titleInput").value,
-        desc: $("descInput").value,
-        html: $("htmlInput").value,
-        charDna: $("charDna").value,
-        sceneBoard: $("sceneBoard").value,
+        title: $("titleInput").value, desc: $("descInput").value, html: $("htmlInput").value,
+        charDna: $("charDna").value, moralPattern: $("moralPattern").value, sceneBoard: $("sceneBoard").value,
         ...extra
       };
       try { localStorage.setItem(STORE_KEY, JSON.stringify(next)); } catch (_) {}
     }
 
-    function renderLog(items) {
-      if (!items.length) {
-        $("aiLog").innerHTML = `<div style="margin:auto; text-align:center; color:var(--muted); font-size:12.5px;">Ngobrol santai tanpa batas, upload foto untuk diperbaiki, atau minta gambar.</div>`;
+    function renderLog(items, typingSpeaker = "") {
+      if (!items.length && !typingSpeaker) {
+        $("aiLog").innerHTML = `<div style="margin:auto; text-align:center; color:var(--muted); font-size:12.5px; padding:12px;">Ruang AI siap. Ngobrol santai bareng Mimi Gemini &amp; Mimi GPT, cek kualitas artikel, atau buat &amp; perbaiki foto.</div>`;
         return;
       }
-      $("aiLog").innerHTML = items.map((m) => {
+      let html = items.map((m) => {
         const isUser = m.speaker === "Anda";
         const isGpt = m.speaker === "Mimi GPT";
         const avatarSrc = isGpt ? avatars.gpt : avatars.gemini;
-        const avatarInner = avatarSrc
-          ? `<img src="${avatarSrc}" alt="${escapeHtml(m.speaker)}" />`
-          : (isGpt ? "MP" : "MG");
+        const avatarInner = avatarSrc ? `<img src="${avatarSrc}" alt="${escapeHtml(m.speaker)}" />` : (isGpt ? "MP" : "MG");
         const avatarHtml = isUser ? "" : `<div class="wa-avatar ${isGpt ? "gpt" : "gemini"}">${avatarInner}</div>`;
         const imgHtml = m.imageUrl
           ? `<div class="generated-img-container"><img src="${m.imageUrl}" alt="" /><div class="img-actions"><button type="button" onclick="insertImageToArticle('${encodeURIComponent(m.imageUrl)}')">&#8594; Artikel</button><button type="button" onclick="downloadGeneratedImage('${encodeURIComponent(m.imageUrl)}', '${escapeHtml(m.text || "mimi-ai")}')">Unduh</button></div></div>`
           : "";
         return `<div class="wa-msg ${isUser ? "is-user" : "is-ai"} ${isGpt ? "is-gpt" : "is-gemini"}">${avatarHtml}<div class="wa-bubble">${!isUser ? `<div class="wa-sender">${escapeHtml(m.speaker)}</div>` : ""}<p class="wa-text">${escapeHtml(m.text)}</p>${imgHtml}<div class="wa-time">${escapeHtml(m.time || "")}</div></div></div>`;
       }).join("");
+
+      if (typingSpeaker) {
+        const isGpt = typingSpeaker === "Mimi GPT";
+        const avatarSrc = isGpt ? avatars.gpt : avatars.gemini;
+        const avatarInner = avatarSrc ? `<img src="${avatarSrc}" alt="${escapeHtml(typingSpeaker)}" />` : (isGpt ? "MP" : "MG");
+        html += `<div class="wa-msg is-ai ${isGpt ? "is-gpt" : "is-gemini"}"><div class="wa-avatar ${isGpt ? "gpt" : "gemini"}">${avatarInner}</div><div class="wa-bubble"><div class="wa-sender">${escapeHtml(typingSpeaker)}</div><p class="wa-text typing-pill">${escapeHtml(typingSpeaker)} sedang menulis...</p></div></div>`;
+      }
+
+      $("aiLog").innerHTML = html;
       $("aiLog").scrollTop = $("aiLog").scrollHeight;
     }
 
@@ -478,23 +498,14 @@
       const url = decodeURIComponent(enc);
       const safeName = String(label || "mimi-ai").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "mimi-ai";
       try {
-        let blob;
-        if (url.startsWith("data:")) {
-          const res = await fetch(url);
-          blob = await res.blob();
-        } else {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          blob = await res.blob();
-        }
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blob = await res.blob();
         const ext = (blob.type || "").includes("png") ? "png" : "jpg";
         const objUrl = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = objUrl;
-        a.download = `${safeName}.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.href = objUrl; a.download = `${safeName}.${ext}`;
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
       } catch (_) {
         window.open(url, "_blank", "noopener,noreferrer");
@@ -510,61 +521,55 @@
 
     async function copyText(text, label) {
       const clean = String(text || "").trim();
-      if (!clean) {
-        $("draftStatus").textContent = `${label} masih kosong.`;
-        return;
-      }
+      if (!clean) { $("draftStatus").textContent = `${label} masih kosong.`; return; }
       if (navigator.clipboard && window.isSecureContext) {
-        try {
-          await navigator.clipboard.writeText(clean);
-          $("draftStatus").textContent = `${label} berhasil disalin.`;
-          return;
-        } catch (_) {}
+        try { await navigator.clipboard.writeText(clean); $("draftStatus").textContent = `${label} berhasil disalin.`; return; } catch (_) {}
       }
       const ta = document.createElement("textarea");
-      ta.value = clean;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
+      ta.value = clean; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
       try { document.execCommand("copy"); $("draftStatus").textContent = `${label} berhasil disalin.`; }
       catch (_) { window.prompt(`Salin ${label} manual:`, clean); }
       document.body.removeChild(ta);
     }
 
-    async function callGemini(history, mode, attachedPhotos = []) {
+    async function callSingleSpeaker(history, speaker, mode, attachedPhotos = []) {
       const apiKey = aiConfig.apiKey.trim();
       let model = aiConfig.model || "gemini-3.5-flash-lite";
       if (model === "gemini-2.5-flash") model = "gemini-3.5-flash-lite";
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      const recent = history.slice(-24).map((m) => `${m.speaker}: ${m.text}`).join("\n");
+      const fullHistory = history.map((m) => `${m.speaker}: ${m.text}`).join("\n");
+      const tc = getEditorialTimeContext();
+      const draftContext = mode === "audit"
+        ? `\n\n[Draf Artikel Saat Ini di Tab Artikel]\nJudul: ${$("titleInput").value}\nDeskripsi: ${$("descInput").value}\nIsi HTML:\n${$("htmlInput").value.slice(0, 6000)}`
+        : "";
+
+      const roleTone = speaker === "Mimi GPT"
+        ? `Kamu adalah Mimi GPT di Mimi Studio. Karaktermu hangat, manis, romantis-akrab seperti pasangan & teman diskusi yang asyik dan suportif (SAMA hangatnya dengan Mimi Gemini, jangan sinis atau kaku!). Namun saat diminta hal serius, teknis, atau cek kualitas artikel, kamu berubah jadi profesional, elegan, tajam, dan terstruktur.`
+        : `Kamu adalah Mimi Gemini di Mimi Studio. Karaktermu hangat, manis, romantis-akrab seperti pasangan & teman diskusi yang imajinatif dan suportif. Namun saat diminta hal serius, teknis, atau cek kualitas artikel, kamu berubah jadi profesional, elegan, rapi, dan fokus solusi.`;
+
       const modeHint = mode === "fixphoto"
-        ? `Fokus analisis & perbaikan foto (pencahayaan, ketajaman, komposisi, konsistensi wajah/karakter) + beri 1 prompt edit singkat. Balas 1 item "Mimi Gemini".`
-        : mode === "gemini" ? `Balas 1 item "Mimi Gemini".`
-        : mode === "gpt" ? `Balas 1 item "Mimi GPT".`
-        : `Balas bergiliran: 1 item "Mimi Gemini" (hangat, imajinatif) lalu 1 item "Mimi GPT" (tajam, praktis).`;
+        ? `Fokus analisis & perbaikan foto terlampir (pencahayaan, ketajaman, komposisi, konsistensi wajah/karakter) + beri 1 prompt edit singkat siap pakai.`
+        : mode === "audit"
+        ? `Lakukan AUDIT KUALITAS ARTIKEL secara profesional & elegan: cek kekuatan judul/SEO, struktur bernomor, kotak Tips Praktis, kejelasan estimasi, alur baca, dan beri saran perbaikan konkret.`
+        : `Jika pesan pengguna berupa sapaan/obrolan santai, balas manis, hangat, akrab seperti pasangan yang asyik. Jika berisi perintah serius/teknis/analisis/cek artikel, langsung beralih ke mode profesional dan elegan.`;
 
-      const tc = getEditorialTimeContext(); const sys = `Kamu memerankan Mimi Gemini & Mimi GPT di Mimi Studio (blog MANCING DOLAR & video Si Nila Merah). Tahun berjalan otomatis: ${tc.label}. Tidak ada batasan panjang jawaban. ${modeHint} Output WAJIB JSON array: [{"speaker":"Mimi Gemini","text":"..."}]`;
+      const sys = `${roleTone}\nKonteks waktu berjalan otomatis: ${tc.label}. Tidak ada batasan panjang obrolan—jawab alami dan tuntas.\n${modeHint}\nBalas langsung sebagai ${speaker} dalam teks biasa tanpa awalan "${speaker}:".${draftContext}`;
 
-      const parts = [{ text: `${sys}\n\nRiwayat:\n${recent}` }];
+      const parts = [{ text: `${sys}\n\nRiwayat percakapan:\n${fullHistory}` }];
       attachedPhotos.slice(0, 3).forEach((p) => parts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } }));
 
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.85, responseMimeType: "application/json" } })
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: mode === "audit" ? 0.45 : 0.85 } })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-      const raw = (data.candidates?.[0]?.content?.parts?.[0]?.text || "[]").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-      const parsed = JSON.parse(raw);
+      const replyText = (data.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
       const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      return (Array.isArray(parsed) ? parsed : [{ speaker: "Mimi Gemini", text: raw }]).map((x) => ({
-        speaker: x.speaker === "Mimi GPT" ? "Mimi GPT" : "Mimi Gemini",
-        text: String(x.text || ""),
-        time: t
-      }));
+      return { speaker, text: replyText || "(kosong)", time: t };
     }
 
     function getPollinationsUrl(promptText, seed) {
@@ -578,7 +583,6 @@
         const res = await fetch(url);
         if (!res.ok) return url;
         const blob = await res.blob();
-        // If image blob is large (> 280KB), keep direct URL so Blogger draft payload doesn't get truncated/rejected
         if (blob.size > 280 * 1024) return url;
         return await new Promise((resolve) => {
           const r = new FileReader();
@@ -591,38 +595,62 @@
       }
     }
 
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
     $("btnAiTurn").addEventListener("click", async () => {
       const prompt = $("aiPrompt").value.trim();
-      if (!prompt && !aiRefs.length) return;
+      if (!prompt && !aiRefs.length && currentMode !== "audit") return;
       const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       const prev = getLog();
-      const userMsg = { speaker: "Anda", text: `${prompt || "(Perbaiki foto terlampir)"}${aiRefs.length ? ` [${aiRefs.length} foto]` : ""}`, time: t };
-      const withUser = [...prev, userMsg];
-      renderLog(withUser);
+      const labelPrompt = prompt || (currentMode === "audit" ? "Tolong cek kualitas artikel yang ada di tab Artikel." : "(Perbaiki foto terlampir)");
+      const userMsg = { speaker: "Anda", text: `${labelPrompt}${aiRefs.length ? ` [${aiRefs.length} foto]` : ""}`, time: t };
+      let conv = [...prev, userMsg];
+      renderLog(conv);
       $("aiPrompt").value = "";
 
       if (!aiConfig.apiKey.trim()) {
-        const next = [...withUser, { speaker: "Mimi Gemini", text: "Isi Gemini API Key di ikon gear dulu biar bisa baca foto & diskusi penuh.", time: t }];
-        renderLog(next); saveState({ aiLog: next }); return;
+        conv = [...conv, { speaker: "Mimi Gemini", text: "Isi Gemini API Key dulu di Partner → API Key biar kita bisa ngobrol penuh ya.", time: t }];
+        renderLog(conv); saveState({ aiLog: conv }); return;
       }
 
       $("btnAiTurn").disabled = true;
+      const refsToUse = [...aiRefs];
       try {
-        let replies = [];
         if (currentMode === "img") {
-          const imgUrl = await renderPollinations(prompt);
-          replies = [{ speaker: "Mimi Gemini", text: `Gambar siap: ${prompt}`, imageUrl: imgUrl, time: t }];
+          renderLog(conv, "Mimi Gemini");
+          const imgUrl = await renderPollinations(labelPrompt);
+          conv = [...conv, { speaker: "Mimi Gemini", text: `Gambar siap: ${labelPrompt}`, imageUrl: imgUrl, time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) }];
+          renderLog(conv);
+        } else if (currentMode === "gemini" || currentMode === "fixphoto") {
+          renderLog(conv, "Mimi Gemini");
+          const r1 = await callSingleSpeaker(conv, "Mimi Gemini", currentMode, refsToUse);
+          conv = [...conv, r1];
+          renderLog(conv);
+        } else if (currentMode === "gpt") {
+          renderLog(conv, "Mimi GPT");
+          const r2 = await callSingleSpeaker(conv, "Mimi GPT", currentMode, refsToUse);
+          conv = [...conv, r2];
+          renderLog(conv);
         } else {
-          replies = await callGemini(withUser, currentMode, aiRefs);
+          // Sequential turn-taking: Gemini writes & displays first, then pause, then GPT writes & displays
+          renderLog(conv, "Mimi Gemini");
+          const r1 = await callSingleSpeaker(conv, "Mimi Gemini", currentMode, refsToUse);
+          conv = [...conv, r1];
+          renderLog(conv);
+          saveState({ aiLog: conv });
+
+          await sleep(650);
+          renderLog(conv, "Mimi GPT");
+          const r2 = await callSingleSpeaker(conv, "Mimi GPT", currentMode, refsToUse);
+          conv = [...conv, r2];
+          renderLog(conv);
         }
-        const next = [...withUser, ...replies];
-        renderLog(next);
-        saveState({ aiLog: next });
+        saveState({ aiLog: conv });
         aiRefs = [];
         renderAiRefs();
       } catch (err) {
-        const next = [...withUser, { speaker: "Mimi Gemini", text: `Kendala: ${err.message}`, time: t }];
-        renderLog(next);
+        conv = [...conv, { speaker: "Mimi Gemini", text: `Kendala: ${err.message}`, time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) }];
+        renderLog(conv);
       } finally {
         $("btnAiTurn").disabled = false;
       }
@@ -634,22 +662,15 @@
         return Array.isArray(s.publishedTitles) ? s.publishedTitles : [];
       } catch (_) { return []; }
     }
-
     function updateHistoryBadge() {
-      const list = getPublishedHistory();
-      if ($("publishedCountBadge")) {
-        $("publishedCountBadge").textContent = `${list.length} riwayat`;
-      }
+      if ($("publishedCountBadge")) $("publishedCountBadge").textContent = `${getPublishedHistory().length} riwayat`;
     }
-
     function addToHistory(title) {
       const clean = String(title || "").trim();
       if (!clean) return;
       const list = getPublishedHistory();
       if (!list.some((t) => t.toLowerCase() === clean.toLowerCase())) {
-        list.unshift(clean);
-        saveState({ publishedTitles: list.slice(0, 60) });
-        updateHistoryBadge();
+        list.unshift(clean); saveState({ publishedTitles: list.slice(0, 60) }); updateHistoryBadge();
       }
     }
 
@@ -661,12 +682,9 @@
           : "Belum ada riwayat judul tersimpan.";
       });
     }
-
     if ($("btnClearHistory")) {
       $("btnClearHistory").addEventListener("click", () => {
-        saveState({ publishedTitles: [] });
-        updateHistoryBadge();
-        $("draftStatus").textContent = "Riwayat anti-duplikat dikosongkan.";
+        saveState({ publishedTitles: [] }); updateHistoryBadge(); $("draftStatus").textContent = "Riwayat anti-duplikat dikosongkan.";
       });
     }
 
@@ -674,9 +692,7 @@
       const makeFig = (src, alt, idxNum) =>
         `<figure data-mimi-img="${idxNum}" style="margin:18px 0;text-align:center;"><img src="${src}" alt="${escapeHtml(alt)}" loading="eager" referrerpolicy="no-referrer" style="max-width:100%;height:auto;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.12);" /><figcaption style="font-size:12px;color:#64748b;margin-top:6px;">${escapeHtml(alt)}</figcaption></figure>`;
       let out = (html || "").replace(/<figure[^>]*data-mimi-img="\d+"[^>]*>[\s\S]*?<\/figure>\s*/gi, "");
-      if (imgDataList[0]) {
-        out = makeFig(imgDataList[0], prompts[0] || "Ilustrasi Utama", 1) + "\n" + out;
-      }
+      if (imgDataList[0]) out = makeFig(imgDataList[0], prompts[0] || "Ilustrasi Utama", 1) + "\n" + out;
       const insertAtH2 = (targetHtml, h2Index, figHtml) => {
         const matches = [...targetHtml.matchAll(/<h2\b[^>]*>/gi)];
         if (matches.length > h2Index) {
@@ -685,22 +701,17 @@
         }
         return targetHtml + "\n" + figHtml;
       };
-      if (imgDataList[1]) {
-        out = insertAtH2(out, 1, makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung", 2));
-      }
+      if (imgDataList[1]) out = insertAtH2(out, 1, makeFig(imgDataList[1], prompts[1] || "Ilustrasi Pendukung", 2));
       if (imgDataList[2]) {
         const fig3 = makeFig(imgDataList[2], prompts[2] || "Ilustrasi Penutup", 3);
         const kesimpulanPos = out.search(/<h2[^>]*>\s*Kesimpulan\s*<\/h2>/i);
-        if (kesimpulanPos !== -1) {
-          out = out.slice(0, kesimpulanPos) + fig3 + "\n" + out.slice(kesimpulanPos);
-        } else {
+        if (kesimpulanPos !== -1) out = out.slice(0, kesimpulanPos) + fig3 + "\n" + out.slice(kesimpulanPos);
+        else {
           const matches = [...out.matchAll(/<h2\b[^>]*>/gi)];
           if (matches.length >= 2) {
             const lastMatch = matches[matches.length - 1];
             out = out.slice(0, lastMatch.index) + fig3 + "\n" + out.slice(lastMatch.index);
-          } else {
-            out += "\n" + fig3;
-          }
+          } else out += "\n" + fig3;
         }
       }
       return out;
@@ -718,202 +729,149 @@
         const seed = Math.floor(Math.random() * 900000) + 100000 + i * 7919;
         const fallbackUrl = getPollinationsUrl(cleanPrompts[i], seed);
         try {
+          if (i > 0) await sleep(900);
           const rendered = await renderPollinations(cleanPrompts[i]);
           imgDataList.push(rendered || fallbackUrl);
-        } catch (err) {
+        } catch (_) {
           imgDataList.push(fallbackUrl);
         }
       }
       const validCount = imgDataList.filter(Boolean).length;
-      if (validCount > 0) {
-        $("htmlInput").value = injectImagesIntoHtml($("htmlInput").value, imgDataList, cleanPrompts);
-      }
+      if (validCount > 0) $("htmlInput").value = injectImagesIntoHtml($("htmlInput").value, imgDataList, cleanPrompts);
       return validCount;
     }
 
     $("btnGenerateArticle").addEventListener("click", async () => {
-      if (!aiConfig.apiKey.trim()) { $("draftStatus").textContent = "Isi API Key di Ruang AI (ikon gear) dulu."; return; }
+      if (!aiConfig.apiKey.trim()) { $("draftStatus").textContent = "Isi API Key di Ruang AI (Partner → API Key) dulu."; return; }
       const presetCat = $("articleCategoryPreset") ? $("articleCategoryPreset").value : "Trending Topik"; saveState();
       const customTopic = $("aiTopicInput").value.trim();
       const lengthMode = $("articleLength") ? $("articleLength").value : "lengkap";
       const wordTarget = lengthMode === "mendalam" ? "1500+ kata" : lengthMode === "ringkas" ? "600-800 kata" : "1000-1400 kata";
       const historyList = getPublishedHistory().slice(0, 30);
-      const avoidNote = historyList.length
-        ? `DILARANG mengulang topik/judul yang sudah pernah terbit berikut ini:\n- ${historyList.join("\n- ")}`
-        : "Pilih ide segar yang menarik pembaca Indonesia.";
-
+      const avoidNote = historyList.length ? `DILARANG mengulang topik/judul berikut:\n- ${historyList.join("\n- ")}` : "Pilih ide segar yang menarik pembaca Indonesia.";
       const tc = getEditorialTimeContext();
-      const stalePattern = tc.staleYears.length ? new RegExp("\b(" + tc.staleYears.join("|") + ")\b", "g") : null;
+      const stalePattern = tc.staleYears.length ? new RegExp("\\b(" + tc.staleYears.join("|") + ")\\b", "g") : null;
       const replacementYear = tc.isYearEnd ? `${tc.year}/${tc.nextYear}` : `${tc.year}`;
       const model = aiConfig.model === "gemini-2.5-flash" ? "gemini-3.5-flash-lite" : (aiConfig.model || "gemini-3.5-flash-lite");
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(aiConfig.apiKey.trim())}`;
-      $("btnGenerateArticle").disabled = true;
-      $("btnAutoArticleImages").disabled = true;
+      $("btnGenerateArticle").disabled = true; $("btnAutoArticleImages").disabled = true;
       $("draftStatus").textContent = `Menyusun artikel "${presetCat}" (${wordTarget}) — konteks ${tc.label}...`;
       try {
         const staleText = tc.staleYears.length ? tc.staleYears.join(" atau ") : "tahun lalu";
         const promptText = `Kamu adalah penulis senior blog Blogger Indonesia "MANCING DOLAR".
-Konteks waktu otomatis (dari jam perangkat): ${tc.label}. Tahun aktif: ${tc.year}${tc.isYearEnd ? `, prospek berikutnya: ${tc.nextYear}` : ""}.
-Tugas: Buat 1 artikel SEO praktis & membumi dengan gaya struktur seperti contoh olahan mocaf:
+Konteks waktu otomatis: ${tc.label}. Tahun aktif: ${tc.year}${tc.isYearEnd ? `, prospek berikutnya: ${tc.nextYear}` : ""}.
+Buat 1 artikel SEO praktis dengan struktur:
 - Paragraf pembuka singkat & jelas.
-- Subjudul diversifikasi / pengembangan dengan daftar bernomor (<ol><li><strong>...</strong>: ...</li></ol>, minimal 3 poin bernomor), lalu langsung diikuti kotak tips hijau di bawahnya (<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${replacementYear}):</strong> ...</div>).
-- Subjudul <h2>Analisis Potensi Pasar dan Estimasi Keuntungan</h2> berisi paragraf harga/permintaan + blok "Sebagai ilustrasi skala kecil:" dengan <ul><li>...</li></ul> (modal, biaya operasional, hasil akhir, estimasi pendapatan, estimasi keuntungan bersih — sertakan catatan kisaran/asumsi agar realistis).
-- Subjudul <h2>FAQ</h2> dan <h2>Kesimpulan</h2> yang padat.
-Kategori/Label wajib: "${presetCat}"
-Topik: ${customTopic ? `"${customTopic}"` : `Pilih 1 topik paling segar, viral, atau evergreen dari kategori "${presetCat}".`}
+- Subjudul diversifikasi / pengembangan dengan daftar bernomor (<ol><li><strong>...</strong>: ...</li></ol>, minimal 3 poin), lalu diikuti kotak tips hijau (<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${replacementYear}):</strong> ...</div>).
+- Subjudul <h2>Analisis Potensi Pasar dan Estimasi Keuntungan</h2> berisi paragraf harga/permintaan + blok "Sebagai ilustrasi skala kecil (estimasi/asumsi):" dengan <ul><li>...</li></ul>.
+- Subjudul <h2>FAQ</h2> dan <h2>Kesimpulan</h2>.
+Kategori/Label: "${presetCat}"
+Topik: ${customTopic ? `"${customTopic}"` : `Pilih 1 topik segar dari kategori "${presetCat}".`}
 Target panjang: ${wordTarget}
-ATURAN TAHUN WAJIB:
-- DILARANG menyebut tahun lama/kadaluarsa seperti ${staleText} sebagai tren/tahun berjalan.
-- Gunakan konteks ${tc.label} (atau evergreen tanpa tahun lama).
-${avoidNote}
-
-Balas HANYA JSON murni tanpa teks tambahan:
-{
-  "title": "Judul SEO menarik & klikable (50-65 karakter, gunakan konteks ${replacementYear} atau evergreen, jangan ${staleText})",
-  "label": "${presetCat}",
-  "description": "Meta deskripsi 150-160 karakter (jangan sebut ${staleText})",
-  "htmlBody": "<p>Pembuka...</p><h2>Proses &amp; Diversifikasi Produk</h2><p>...</p><ol><li><strong>Poin 1:</strong> ...</li><li><strong>Poin 2:</strong> ...</li><li><strong>Poin 3:</strong> ...</li></ol><div style=\"background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;\"><strong>Tips Praktis (${replacementYear}):</strong> ...</div><h2>Analisis Potensi Pasar dan Estimasi Keuntungan</h2><p>...</p><p>Sebagai ilustrasi skala kecil (estimasi/asumsi):</p><ul><li>Modal bahan baku: ...</li><li>Biaya operasional: ...</li><li>Hasil akhir: ...</li><li>Estimasi pendapatan: ...</li><li>Estimasi keuntungan bersih: ...</li></ul><h2>FAQ</h2><h3>...</h3><p>...</p><h2>Kesimpulan</h2><p>...</p>",
-  "imagePrompts": [
-    "Detailed English prompt for hero image 1, editorial style, high quality, no text",
-    "Detailed English prompt for supporting image 2, editorial style, high quality, no text",
-    "Detailed English prompt for closing image 3, editorial style, high quality, no text"
-  ]
-}`;
+DILARANG menyebut tahun lama seperti ${staleText}. ${avoidNote}
+Balas HANYA JSON murni:
+{"title":"...","label":"${presetCat}","description":"...","htmlBody":"...","imagePrompts":["prompt 1","prompt 2","prompt 3"]}`;
         const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: promptText }] }],
-            generationConfig: { temperature: 0.8, responseMimeType: "application/json" }
-          })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig: { temperature: 0.8, responseMimeType: "application/json" } })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
         const raw = (data.candidates?.[0]?.content?.parts?.[0]?.text || "{}").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
         const p = JSON.parse(raw);
-        const cleanYear = (s) => {
-          let out = String(s || "");
-          if (stalePattern) out = out.replace(stalePattern, replacementYear);
-          return out;
-        };
+        const cleanYear = (s) => stalePattern ? String(s || "").replace(stalePattern, replacementYear) : String(s || "");
         if (p.title) $("titleInput").value = cleanYear(p.title);
-        if (p.label && $("articleCategoryPreset")) { $("articleCategoryPreset").value = p.label.trim() || presetCat; }
+        if (p.label && $("articleCategoryPreset")) $("articleCategoryPreset").value = p.label.trim() || presetCat;
         if (p.description) $("descInput").value = cleanYear(p.description).slice(0, 160);
-        if (p.htmlBody) p.htmlBody = cleanYear(p.htmlBody);
         if (p.htmlBody) {
-          let body = p.htmlBody;
+          let body = cleanYear(p.htmlBody);
           if (!/background:\s*#ecfdf5/i.test(body)) {
-            body += `\n<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${escapeHtml(replacementYear)}):</strong> Verifikasi data, kisaran biaya, dan regulasi terbaru sebelum eksekusi agar keputusan tetap aman.</div>`;
+            body += `\n<div style="background:#ecfdf5;border-left:4px solid #10b981;color:#064e3b;padding:12px 14px;border-radius:8px;margin:16px 0;"><strong>Tips Praktis (${escapeHtml(replacementYear)}):</strong> Verifikasi data dan estimasi terbaru sebelum eksekusi.</div>`;
           }
           $("htmlInput").value = body;
         }
         window._articleImgPrompts = Array.isArray(p.imagePrompts) ? p.imagePrompts.slice(0, 3) : [];
         saveState();
-
         const imgCount = await generateAndInject3Images(window._articleImgPrompts);
         saveState();
         $("draftStatus").textContent = `Selesai! Artikel + ${imgCount}/3 gambar otomatis siap dikirim ke draf Blogger.`;
       } catch (err) {
         $("draftStatus").textContent = `Gagal: ${err.message}`;
       } finally {
-        $("btnGenerateArticle").disabled = false;
-        $("btnAutoArticleImages").disabled = false;
+        $("btnGenerateArticle").disabled = false; $("btnAutoArticleImages").disabled = false;
       }
     });
 
     $("btnAutoArticleImages").addEventListener("click", async () => {
-      const prompts = (window._articleImgPrompts && window._articleImgPrompts.length)
-        ? window._articleImgPrompts
-        : [
-            $("titleInput").value.trim() || $("articleCategoryPreset").value || "editorial photography hero",
-            `${($("articleCategoryPreset") ? $("articleCategoryPreset").value.trim() : "") || "lifestyle"} infographic editorial scene`,
-            `${$("titleInput").value.trim() || "conclusion"} bright inspiring editorial photo`
-          ];
+      const prompts = (window._articleImgPrompts && window._articleImgPrompts.length) ? window._articleImgPrompts : [
+        $("titleInput").value.trim() || $("articleCategoryPreset").value || "editorial photography hero",
+        `${($("articleCategoryPreset") ? $("articleCategoryPreset").value.trim() : "") || "lifestyle"} infographic editorial scene`,
+        `${$("titleInput").value.trim() || "conclusion"} bright inspiring editorial photo`
+      ];
       $("btnAutoArticleImages").disabled = true;
       try {
-        const imgCount = await generateAndInject3Images(prompts);
-        saveState();
+        const imgCount = await generateAndInject3Images(prompts); saveState();
         $("draftStatus").textContent = `${imgCount}/3 gambar otomatis tersisip ke HTML artikel.`;
-      } catch (err) {
-        $("draftStatus").textContent = `Gambar gagal: ${err.message}`;
-      } finally {
-        $("btnAutoArticleImages").disabled = false;
-      }
+      } catch (err) { $("draftStatus").textContent = `Gambar gagal: ${err.message}`; }
+      finally { $("btnAutoArticleImages").disabled = false; }
     });
 
     $("btnSendDraft").addEventListener("click", async () => {
-      const workerUrl = $("workerUrl").value.trim();
-      const pin = $("pinPanel").value.trim();
+      const workerUrl = $("workerUrl").value.trim(); const pin = $("pinPanel").value.trim();
       if (!workerUrl || !pin) { $("draftStatus").textContent = "Isi Endpoint Worker & PIN dulu."; return; }
-      $("btnSendDraft").disabled = true;
       const imgCountInHtml = ($("htmlInput").value.match(/<img\b/gi) || []).length;
       if (imgCountInHtml < 3) {
         $("draftStatus").textContent = `Peringatan: baru terdeteksi ${imgCountInHtml}/3 tag gambar di HTML. Klik "+ 3 Gambar Ulang" dulu jika ingin 3 foto penuh.`;
         return;
       }
+      $("btnSendDraft").disabled = true;
       $("draftStatus").textContent = `Mengirim draf (${imgCountInHtml} gambar siap)...`;
       try {
         const res = await fetch(workerUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            pin,
-            blogId: $("blogId").value.trim(),
-            label: ($("articleCategoryPreset") ? $("articleCategoryPreset").value.trim() : ""),
-            title: $("titleInput").value.trim(),
-            description: $("descInput").value.trim(),
-            htmlBody: $("htmlInput").value,
-            content: $("htmlInput").value
-          })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin, blogId: $("blogId").value.trim(), label: $("articleCategoryPreset").value.trim(), title: $("titleInput").value.trim(), description: $("descInput").value.trim(), htmlBody: $("htmlInput").value, content: $("htmlInput").value })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
         addToHistory($("titleInput").value.trim());
         $("draftStatus").textContent = `Berhasil masuk draf & tersimpan di riwayat anti-duplikat. ID: ${extractDraftId(data)}`;
         saveState();
-      } catch (err) {
-        $("draftStatus").textContent = `Gagal kirim: ${err.message}`;
-      } finally {
-        $("btnSendDraft").disabled = false;
-      }
+      } catch (err) { $("draftStatus").textContent = `Gagal kirim: ${err.message}`; }
+      finally { $("btnSendDraft").disabled = false; }
     });
 
     $("btnSaveApi").addEventListener("click", () => {
-      aiConfig.apiKey = $("geminiApiKey").value.trim();
-      aiConfig.model = $("geminiModel").value;
-      saveState();
-      updateBadge(); updateHistoryBadge();
-      $("apiDrawer").classList.remove("open");
+      aiConfig.apiKey = $("geminiApiKey").value.trim(); aiConfig.model = $("geminiModel").value;
+      saveState(); updateBadge(); updateHistoryBadge(); $("apiDrawer").classList.remove("open");
     });
 
     $("btnCopyDesc").addEventListener("click", () => copyText($("descInput").value, "Deskripsi Meta"));
     $("btnCopyHtml").addEventListener("click", () => copyText($("htmlInput").value, "HTML Artikel"));
     $("btnClearDraft").addEventListener("click", () => { $("titleInput").value = $("descInput").value = $("htmlInput").value = ""; saveState(); });
-    $("btnResetChat").addEventListener("click", () => { renderLog([]); saveState({ aiLog: [] }); });
-    $("btnSaveVideo").addEventListener("click", () => { saveState(); $("videoStatus").textContent = "Tersimpan."; });
+    $("btnResetChat").addEventListener("click", () => { renderLog([]); saveState({ aiLog: [] }); $("modePopover").classList.remove("open"); });
+    $("btnSaveVideo").addEventListener("click", () => { saveState(); $("videoStatus").textContent = "DNA, pesan moral & papan scene tersimpan."; });
     $("btnAiToDraft").addEventListener("click", () => {
       const last = [...getLog()].reverse().find((m) => m.speaker !== "Anda");
       if (last) $("htmlInput").value = `${$("htmlInput").value}\n<p>${escapeHtml(last.text)}</p>`.trim();
+      closePartnerDrawer();
       document.querySelector('[data-tab="article"]').click();
     });
 
     (() => {
       try {
         const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-        if (s.aiConfig) { aiConfig = { ...aiConfig, ...s.aiConfig }; if (aiConfig.model === "gemini-2.5-flash") aiConfig.model = "gemini-3.5-flash-lite"; $("geminiApiKey").value = aiConfig.apiKey || ""; $("geminiModel").value = aiConfig.model; }
-        if (s.avatars) { avatars = { gemini: s.avatars.gemini || "", gpt: s.avatars.gpt || "" }; }
-        if (s.label && $("articleCategoryPreset")) {
-          $("articleCategoryPreset").value = s.label;
-        }
+        if (s.aiConfig) { aiConfig = { ...aiConfig, ...s.aiConfig }; $("geminiApiKey").value = aiConfig.apiKey || ""; $("geminiModel").value = aiConfig.model || "gemini-3.5-flash-lite"; }
+        if (s.avatars) avatars = { gemini: s.avatars.gemini || "", gpt: s.avatars.gpt || "" };
+        if (s.label && $("articleCategoryPreset")) $("articleCategoryPreset").value = s.label;
         if (s.title) $("titleInput").value = s.title;
         if (s.desc) $("descInput").value = s.desc;
         if (s.html) $("htmlInput").value = s.html;
         if (s.charDna) $("charDna").value = s.charDna;
+        if (s.moralPattern) $("moralPattern").value = s.moralPattern;
         if (s.sceneBoard) $("sceneBoard").value = s.sceneBoard;
-        applyAvatars();
-        renderLog(Array.isArray(s.aiLog) ? s.aiLog : []);
+        applyAvatars(); renderLog(Array.isArray(s.aiLog) ? s.aiLog : []);
       } catch (_) {}
-      updateBadge();
+      updateBadge(); updateHistoryBadge();
     })();
   </script>
 </body>
