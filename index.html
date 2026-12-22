@@ -1415,11 +1415,13 @@ ${sc.audio}
           method: "POST",
           headers,
           body: JSON.stringify({
-            persona: "Penulis Artikel SEO profesional blog MANCING DOLAR",
-            message: promptMsg,
-            attachName: "",
-            history: []
-          }),
+                  persona: sender === "gpt" ? "Mimi GPT (manis, suportif, santai, tajam)" : "Mimi Gemini (hangat, kreatif, elegan, manja sewajarnya)",
+                  intent,
+                  message: text,
+                  attachName,
+                  imageDataUrl: attachedImageUrl ? attachedImageUrl.slice(0, 220000) : "",
+                  history: recentHistory
+                }),
           signal: ctrl.signal
         });
         clearTimeout(timer);
@@ -1512,6 +1514,8 @@ ${sc.audio}
 
     let chatHistory = JSON.parse(localStorage.getItem("mimi_chat_history") || "null") || [];
     let pendingAttachmentName = "";
+    let pendingAttachmentDataUrl = "";
+    let lastStoryboardDraft = "";
 
     function applyPartnerMedia() {
       document.getElementById("hdrGeminiImg").src = partnerMedia.gemini;
@@ -1621,11 +1625,42 @@ ${sc.audio}
 
     function handleChatAttach(event) {
       const file = event.target.files?.[0];
-      if (!file) return;
-      pendingAttachmentName = file.name;
       const el = document.getElementById("attachPreview");
-      el.style.display = "block";
-      el.textContent = "Lampiran siap: " + pendingAttachmentName;
+      if (!file) {
+        pendingAttachmentName = "";
+      pendingAttachmentDataUrl = "";
+        pendingAttachmentDataUrl = "";
+        el.style.display = "none";
+        return;
+      }
+      pendingAttachmentName = file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 768;
+          let w = img.width || maxSide;
+          let h = img.height || maxSide;
+          if (w > h && w > maxSide) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else if (h >= w && h > maxSide) { w = Math.round(w * maxSide / h); h = maxSide; }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          pendingAttachmentDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      el.style.display = "inline-flex";
+      el.textContent = "Lampiran: " + file.name + " (×)";
+      el.onclick = () => {
+        pendingAttachmentName = "";
+        pendingAttachmentDataUrl = "";
+        event.target.value = "";
+        el.style.display = "none";
+      };
     }
 
     let chatStyle = "adaptive"; // Selalu elegan, anggun, ramah, lemah lembut, dan otomatis jenius saat diperintah
@@ -1651,6 +1686,74 @@ ${sc.audio}
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function saveChatHistory() {
+      localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory.slice(-40)));
+    }
+
+    function formatRoomMarkdown(str) {
+      const safe = escapeHtml(str || "");
+      return safe
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\n/g, "<br>");
+    }
+
+    function detectRoomIntent(text, hasAttachment) {
+      const t = String(text || "").toLowerCase();
+      if (/storyboard|adegan|shot list|naskah video|alur cerita/i.test(t)) return "storyboard";
+      if (hasAttachment && /renovasi|perbaiki|restore|jernih|bersih|edit foto|ubah foto|ganti latar|wajah|karakter/i.test(t)) return "restore_photo";
+      if (hasAttachment) return "analyze_photo";
+      if (/analisa|analisis|riset|tren|youtube|google|seo|keyword|bandingkan/i.test(t)) return "analytics";
+      if (/^(?:\/gambar|buatin gambar|buatkan gambar|gambar(?:kan)?|bikin gambar|lukis(?:kan)?)/i.test(t)) return "image_gen";
+      if (detectWorkCommand(t)) return "work";
+      return "chat";
+    }
+
+    function buildStoryboardReply(promptText, sender, hasAttachment) {
+      const topic = (promptText || "").replace(/storyboard|buatkan|buatin|bikin/gi, "").trim() || "Si Nila Merah & Edukasi";
+      const isSiNila = /nila|bobo|arsyifa|dongeng|kartun/i.test(topic);
+      const castNote = isSiNila
+        ? "Kunci karakter: Bobo, Arsyifa, dan Si Nila Merah (identitas wajah & warna konsisten di tiap shot)."
+        : "Kunci visual: subjek utama, pencahayaan, dan palet warna konsisten antar-shot.";
+      const prefix = sender === "gpt" ? "Struktur eksekusi & pacing siap pakai:" : "Rancangan storyboard mandiri:";
+      return [
+        `${prefix} **${topic}**${hasAttachment ? " (mengacu pada foto terlampir)" : ""}`,
+        castNote,
+        "1. **Shot 1 (0–5 dtk | Hook):** Wide/medium shot pembuka, perkenalkan latar & konflik singkat.",
+        "2. **Shot 2 (5–12 dtk | Konflik):** Close-up ekspresi tokoh + sudut kamera sedikit miring.",
+        "3. **Shot 3 (12–20 dtk | Solusi/Fakta):** Over-the-shoulder / insert visual pendukung, narasi jelas.",
+        "4. **Shot 4 (20–25 dtk | Penutup):** Pull-back hangat + pesan moral / CTA singkat."
+      ].join("\n");
+    }
+
+    function buildPhotoRenovationCanvas(sourceDataUrl, promptText, sender) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width || 768;
+          canvas.height = img.height || 512;
+          const ctx = canvas.getContext("2d");
+          ctx.filter = sender === "gpt"
+            ? "contrast(1.08) saturate(1.12) brightness(1.03)"
+            : "contrast(1.05) saturate(1.08)";
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          ctx.filter = "none";
+          const grad = ctx.createLinearGradient(0, canvas.height - 64, 0, canvas.height);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(1, "rgba(9,16,31,0.72)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, canvas.height - 64, canvas.width, 64);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "600 14px system-ui, sans-serif";
+          ctx.fillText("Renovasi Mandiri • " + (promptText || "Kunci Wajah & Detail").slice(0, 56), 14, canvas.height - 20);
+          resolve(canvas.toDataURL("image/jpeg", 0.84));
+        };
+        img.onerror = () => resolve(buildLocalStudioFallbackImage(promptText || "Renovasi Foto"));
+        img.src = sourceDataUrl;
+      });
     }
 
     function extractImagePrompt(text) {
@@ -1983,7 +2086,7 @@ ${sc.audio}
           <img class="msg-avatar" src="${avatar}" alt="${label}" />
           <div class="msg-card">
             <div class="msg-sender">${label}</div>
-            <div>${escapeHtml(m.text)}</div>
+            <div>${formatRoomMarkdown(m.text)}</div>
             ${imgHtml}
           </div>
         `;
@@ -2045,8 +2148,62 @@ ${sc.audio}
       renderChatStream();
 
       updateChatStyleChip(detectWorkCommand(text));
+      const intent = detectRoomIntent(text, Boolean(attachName || pendingAttachmentDataUrl));
       const imgPrompt = extractImagePrompt(text);
       const botSender = mode === "gpt" ? "gpt" : "gemini";
+      const attachedImageUrl = pendingAttachmentDataUrl;
+      pendingAttachmentName = "";
+      pendingAttachmentDataUrl = "";
+      const attachInputEl = document.querySelector('label input[type="file"][accept="image/*"]');
+      if (attachInputEl) attachInputEl.value = "";
+
+      if (intent === "restore_photo" && attachedImageUrl) {
+        const avatar = botSender === "gpt" ? (partnerMedia.gpt || DEFAULT_AVATAR) : (partnerMedia.gemini || DEFAULT_AVATAR);
+        setTypingIndicator(botSender === "gpt" ? "Mimi GPT" : "Mimi Gemini", avatar);
+        await sleep(550);
+        const renovatedUrl = await buildPhotoRenovationCanvas(attachedImageUrl, text, botSender);
+        removeTypingIndicator();
+        chatHistory.push({
+          sender: botSender,
+          text: `Foto **${attachName || "unggahan"}** sudah direnovasi dengan menjaga konsistensi wajah/subjek. Instruksi: **${text || "perjelas detail"}**.`,
+          imageUrl: renovatedUrl,
+          promptText: text || "Renovasi Foto",
+          ts: Date.now()
+        });
+        saveChatHistory();
+        renderChatStream();
+        isChatReplying = false;
+        return;
+      }
+
+      if (imgPrompt || intent === "image_gen") {
+        const finalPrompt = imgPrompt || text;
+        const seed = Date.now() % 100000;
+        const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt + ", high detail, crisp lighting, no watermark")}?width=768&height=512&seed=${seed}&nologo=true`;
+        const msgObj = {
+          sender: botSender,
+          text: detectWorkCommand(text)
+            ? `Mode kerja aktif — visual siap untuk **${finalPrompt}**.`
+            : `Siap, aku buatkan visualnya untuk **${finalPrompt}** (memuat gambar...).`,
+          imageUrl: buildLocalStudioFallbackImage(finalPrompt),
+          promptText: finalPrompt,
+          ts: Date.now()
+        };
+        chatHistory.push(msgObj);
+        const msgIdx = chatHistory.length - 1;
+        saveChatHistory();
+        renderChatStream();
+        const probe = new Image();
+        probe.onload = () => {
+          chatHistory[msgIdx].imageUrl = pollinationsUrl;
+          chatHistory[msgIdx].text = `Ini hasil gambar untuk **${finalPrompt}**.`;
+          saveChatHistory();
+          renderChatStream();
+        };
+        probe.src = pollinationsUrl;
+        isChatReplying = false;
+        return;
+      }
 
       if (imgPrompt) {
         setTypingIndicator(
@@ -2128,7 +2285,9 @@ ${sc.audio}
 
           if (!replyText) {
             await sleep(i === 0 ? 550 : 750);
-            replyText = buildConversationalReply(sender, text, attachName);
+            replyText = intent === "storyboard"
+              ? buildStoryboardReply(text, sender, Boolean(attachName || attachedImageUrl))
+              : buildConversationalReply(sender, text, attachName);
           }
 
           removeTypingIndicator();
