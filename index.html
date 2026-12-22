@@ -1367,14 +1367,21 @@ ${sc.audio}
     function copyArticleDescription() {
       const title = document.getElementById("artTitle").value.trim();
       const bodyRaw = document.getElementById("artBody").value.trim();
-      const plain = bodyRaw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      const desc = plain ? plain.slice(0, 155) : title;
+      const container = document.createElement("div");
+      container.innerHTML = bodyRaw;
+      container.querySelectorAll("figure, figcaption, style, script").forEach(el => el.remove());
+      const plain = (container.textContent || "")
+        .replace(/dicari pembaca\s+mancing\s+dolar[^.]*\.?/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const base = plain || title;
+      const desc = base.length > 155 ? base.slice(0, 152).replace(/\s+\S*$/, "") + "..." : base;
       if (!desc) {
         showToast("Belum ada deskripsi untuk disalin.");
         return;
       }
       navigator.clipboard?.writeText(desc)
-        .then(() => showToast("Deskripsi disalin."))
+        .then(() => showToast("Deskripsi SEO disalin."))
         .catch(() => showToast("Gagal menyalin otomatis."));
     }
 
@@ -1437,6 +1444,7 @@ ${sc.audio}
         img.setAttribute("alt", cleanAlt);
         img.setAttribute("loading", idx === 0 ? "eager" : "lazy");
         img.setAttribute("data-watermark", "none");
+        img.setAttribute("onerror", "if(this.dataset.fallbackSrc&&this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;this.dataset.fallbackSrc='';}else if(this.dataset.svgFallback&&this.src!==this.dataset.svgFallback){this.src=this.dataset.svgFallback;this.dataset.svgFallback='';}");
         img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08);transform-origin:center;object-position:center;";
 
         const parentFig = img.closest("figure");
@@ -1467,34 +1475,66 @@ ${sc.audio}
       return container.innerHTML;
     }
 
+    function buildSeoTitleFromLabel(rawLabel) {
+      const label = String(rawLabel || "Trending Topik").split(",")[0].trim() || "Trending Topik";
+      const map = {
+        "olahan makanan": "Resep & Ide Olahan Makanan Praktis untuk Usaha Rumahan",
+        "trending topik": "Tren Terbaru yang Wajib Diketahui & Cara Memanfaatkannya",
+        "sains": "Penjelasan Ilmiah & Fakta Sains di Balik Fenomena Harian",
+        "fakta unik": "Fakta Unik & Fenomena Menarik yang Jarang Disadari",
+        "teknologi": "Panduan Praktis Teknologi & Otomatisasi Kerja Harian",
+        "bisnis": "Strategi Memulai Usaha & Mengoptimalkan Margin Keuntungan"
+      };
+      const key = label.toLowerCase();
+      if (map[key]) return map[key];
+      return `Panduan ${label}: Cara Memulai, Tips Praktis & Kesalahan Umum`;
+    }
+
     function buildRichFallbackArticleHtml(topic, labelsCsv) {
-      const safeTopic = escapeHtml(topic);
+      const cleanTopic = String(topic || "").replace(/^panduan lengkap\s+/i, "").trim() || "Olahan Makanan";
+      const safeTopic = escapeHtml(cleanTopic);
       const labelList = labelsCsv.split(",").map(s => s.trim()).filter(Boolean);
       const mainLabel = escapeHtml(labelList[0] || "Trending Topik");
-      const thumbUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(topic + ", hero thumbnail banner, modern editorial design, no text")}?width=1200&height=675&seed=101&nologo=true`;
-      const img1Url = `https://image.pollinations.ai/prompt/${encodeURIComponent(topic + ", editorial photography, clean lighting, no watermark")}?width=960&height=540&seed=202&nologo=true`;
-      const img2Url = `https://image.pollinations.ai/prompt/${encodeURIComponent(topic + ", practical workflow illustration, crisp detail, no watermark")}?width=960&height=540&seed=303&nologo=true`;
+      const enc = (q) => encodeURIComponent(q);
+
+      // Sumber gambar tanpa watermark (Wikimedia Commons / Unsplash / Pexels / Picsum + fallback SVG lokal)
+      const thumbCandidates = [
+        `https://source.unsplash.com/1200x675/?${enc(cleanTopic + ",food,kitchen")}`,
+        `https://loremflickr.com/1200/675/${enc(labelList[0] || "food")}?lock=101`
+      ];
+      const img1Candidates = [
+        `https://loremflickr.com/960/540/${enc(labelList[0] || "cooking")}?lock=202`,
+        `https://picsum.photos/seed/mimi-img1/960/540`
+      ];
+      const img2Candidates = [
+        `https://loremflickr.com/960/540/${enc("ingredients,recipe")}?lock=303`,
+        `https://picsum.photos/seed/mimi-img2/960/540`
+      ];
+
+      const svgThumb = "data:image/svg+xml;utf8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f3d2e"/><stop offset="100%" stop-color="#1e6b52"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><text x="72" y="300" fill="#ecfdf5" font-size="48" font-family="system-ui,sans-serif" font-weight="700">${safeTopic}</text><text x="72" y="370" fill="#a7f3d0" font-size="28" font-family="system-ui,sans-serif">${mainLabel} • Panduan Lengkap</text></svg>`
+      );
 
       return [
-        `<figure class="mimi-thumb"><img src="${thumbUrl}" alt="${safeTopic} - thumbnail utama" /><figcaption>Thumbnail utama: ${safeTopic}</figcaption></figure>`,
-        `<p><strong>${safeTopic}</strong> menjadi salah satu topik yang banyak dicari pembaca <strong>MANCING DOLAR</strong> dalam kategori <em>${mainLabel}</em>. Artikel ini merangkum konteks utama, langkah penerapan praktis, hingga strategi menghindari kesalahan umum agar hasilnya tetap relevan dan bernilai jangka panjang.</p>`,
-        `<h2>1. Gambaran Utama &amp; Peluang ${safeTopic}</h2>`,
-        `<p>Perubahan pola pencarian membuat pembaca tidak lagi puas dengan ringkasan dangkal. Pada topik <strong>${safeTopic}</strong>, nilai utama terletak pada kejelasan struktur, ketepatan data, serta keterkaitan langsung dengan kebutuhan harian di lapangan.</p>`,
-        `<div class="mimi-callout-note"><strong>Catatan Penting:</strong> Fokuslah pada satu atau dua sudut pembahasan yang paling kuat terlebih dahulu. Menguasai standar mutu, konteks aktual, dan konsistensi gaya jauh lebih efektif dibanding mengejar banyak topik tanpa kedalaman.</div>`,
-        `<h2>2. Langkah Strategis &amp; Implementasi</h2>`,
-        `<p>Menembus perhatian pembaca maupun algoritma menuntut struktur yang rapi dan verifikasi fakta. Berikut tahapan penting yang perlu disiapkan:</p>`,
+        `<figure class="mimi-thumb"><img src="${thumbCandidates[0]}" data-fallback-src="${thumbCandidates[1]}" data-svg-fallback="${svgThumb}" alt="${safeTopic} - gambar utama" /><figcaption>${safeTopic} — panduan praktis ${mainLabel.toLowerCase()}</figcaption></figure>`,
+        `<p><strong>${safeTopic}</strong> mencakup pemilihan bahan baku, teknik pengolahan yang tepat, hingga cara menjaga kualitas rasa maupun daya simpan. Pembahasan ini disusun agar mudah diikuti baik untuk kebutuhan harian di rumah maupun pengembangan produk.</p>`,
+        `<h2>1. Dasar Pemilihan Bahan &amp; Persiapan</h2>`,
+        `<p>Kualitas akhir dari <strong>${safeTopic}</strong> sangat ditentukan sejak tahap seleksi bahan. Pilih komponen yang segar, seragam, serta sesuai dengan metode pemasakan agar tekstur dan aroma tetap stabil.</p>`,
+        `<div class="mimi-callout-note"><strong>Catatan Penting:</strong> Utamakan konsistensi takaran, suhu, dan waktu proses sebelum menambah variasi rasa. Catatan kecil di tiap batch membantu menekan pemborosan bahan.</div>`,
+        `<h2>2. Tahapan Eksekusi yang Efisien</h2>`,
+        `<p>Gunakan alur kerja terukur agar waktu produksi lebih singkat tanpa mengorbankan hasil:</p>`,
         `<ul>`,
-        `  <li><strong>Standarisasi &amp; Riset Awal:</strong> pastikan topik ${safeTopic} didukung data yang relevan, jelas, dan bebas klaim berlebihan.</li>`,
-        `  <li><strong>Format &amp; Keterbacaan:</strong> pecah bagian panjang menjadi subjudul singkat, daftar poin, dan visual pendukung.</li>`,
-        `  <li><strong>Metadata &amp; Label:</strong> sesuaikan judul, ringkasan pembuka, dan label Blogger agar selaras dengan isi.</li>`,
+        `  <li><strong>Persiapan awal:</strong> siapkan seluruh bahan dan peralatan sebelum menyalakan api atau memulai proses utama.</li>`,
+        `  <li><strong>Kontrol proses:</strong> pantau perubahan warna, kekentalan, atau kematangan secara berkala.</li>`,
+        `  <li><strong>Penyelesaian &amp; pengemasan:</strong> dinginkan sesuai standar sebelum disimpan atau disajikan.</li>`,
         `</ul>`,
-        `<figure><img src="${img1Url}" alt="${safeTopic} - ilustrasi pendukung 1" /><figcaption>Ilustrasi pendukung 1: Gambaran situasi &amp; peluang utama</figcaption></figure>`,
-        `<h2>3. Optimasi Visual &amp; Retensi Pembaca</h2>`,
-        `<p>Gambar pendukung membantu pembaca memahami alur lebih cepat. Pastikan rasio gambar rapi, bebas teks menumpuk, dan memiliki keterangan yang menjelaskan konteksnya.</p>`,
-        `<figure><img src="${img2Url}" alt="${safeTopic} - ilustrasi pendukung 2" /><figcaption>Ilustrasi pendukung 2: Alur eksekusi &amp; optimasi</figcaption></figure>`,
-        `<div class="mimi-callout-tips"><strong>Tips Penting untuk Pembaca &amp; Kreator:</strong><br/>1. Buka artikel dengan konteks yang langsung menjawab inti pertanyaan.<br/>2. Sisipkan kotak ringkasan atau catatan di tengah agar pembaca mudah memindai poin penting.<br/>3. Tutup dengan kesimpulan yang jelas dan ajakan diskusi di kolom komentar.</div>`,
+        `<figure><img src="${img1Candidates[0]}" data-fallback-src="${img1Candidates[1]}" data-svg-fallback="${svgThumb}" alt="${safeTopic} - tahap persiapan" /><figcaption>Tahap persiapan dan penataan bahan ${safeTopic.toLowerCase()}</figcaption></figure>`,
+        `<h2>3. Cara Menghindari Kegagalan Umum</h2>`,
+        `<p>Kesalahan seperti terlalu lama memanaskan, salah rasio bumbu, atau pengemasan saat masih panas sering membuat hasil cepat turun mutunya. Lakukan uji coba skala kecil terlebih dahulu sebelum memperbesar kapasitas.</p>`,
+        `<figure><img src="${img2Candidates[0]}" data-fallback-src="${img2Candidates[1]}" data-svg-fallback="${svgThumb}" alt="${safeTopic} - hasil akhir" /><figcaption>Hasil akhir dan penyajian ${safeTopic.toLowerCase()}</figcaption></figure>`,
+        `<div class="mimi-callout-tips"><strong>Tips Penting:</strong><br/>1. Gunakan takaran gramasi agar hasil bisa diulang kapan saja.<br/>2. Simpan stok di wadah kedap udara dan beri tanggal produksi.<br/>3. Sesuaikan tingkat manis, gurih, atau pedas dengan target pasar.</div>`,
         `<h2>Kesimpulan</h2>`,
-        `<p>Penerapan <strong>${safeTopic}</strong> akan jauh lebih efektif bila dipadukan dengan riset audiens yang konsisten dan tata letak yang nyaman dibaca. Gunakan draf ini sebagai fondasi sebelum mempublikasikan versi final di <strong>MANCING DOLAR</strong>.</p>`
+        `<p>Dengan memahami alur kerja <strong>${safeTopic}</strong> dari hulu ke hilir, hasil yang diperoleh akan lebih konsisten, hemat waktu, dan siap dikembangkan lebih lanjut.</p>`
       ].join("\n");
     }
 
@@ -1507,7 +1547,7 @@ ${sc.audio}
 
       const rawTitle = titleEl.value.trim();
       const rawLabels = labelsEl.value.trim() || "Trending Topik";
-      const topic = rawTitle || ("Panduan Lengkap " + rawLabels.split(",")[0].trim());
+      const topic = rawTitle || buildSeoTitleFromLabel(rawLabels);
 
       if (btn) btn.disabled = true;
       statusEl.textContent = "Mimi AI sedang menyusun artikel lengkap + thumbnail & gambar pendukung...";
