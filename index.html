@@ -1444,7 +1444,7 @@ ${sc.audio}
         img.setAttribute("alt", cleanAlt);
         img.setAttribute("loading", idx === 0 ? "eager" : "lazy");
         img.setAttribute("data-watermark", "none");
-        img.setAttribute("onerror", "if(this.dataset.fallbackSrc&&this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;this.dataset.fallbackSrc='';}else if(this.dataset.svgFallback&&this.src!==this.dataset.svgFallback){this.src=this.dataset.svgFallback;this.dataset.svgFallback='';}");
+        img.setAttribute("onerror", "if(this.dataset.fallbackSrc&&this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;this.dataset.fallbackSrc='';}");
         img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08);transform-origin:center;object-position:center;";
 
         const parentFig = img.closest("figure");
@@ -1495,28 +1495,26 @@ ${sc.audio}
       const safeTopic = escapeHtml(cleanTopic);
       const labelList = labelsCsv.split(",").map(s => s.trim()).filter(Boolean);
       const mainLabel = escapeHtml(labelList[0] || "Trending Topik");
-      const enc = (q) => encodeURIComponent(q);
+      const labelKey = (labelList[0] || "food").toLowerCase();
 
-      // Sumber gambar tanpa watermark (Wikimedia Commons / Unsplash / Pexels / Picsum + fallback SVG lokal)
-      const thumbCandidates = [
-        `https://source.unsplash.com/1200x675/?${enc(cleanTopic + ",food,kitchen")}`,
-        `https://loremflickr.com/1200/675/${enc(labelList[0] || "food")}?lock=101`
-      ];
-      const img1Candidates = [
-        `https://loremflickr.com/960/540/${enc(labelList[0] || "cooking")}?lock=202`,
-        `https://picsum.photos/seed/mimi-img1/960/540`
-      ];
-      const img2Candidates = [
-        `https://loremflickr.com/960/540/${enc("ingredients,recipe")}?lock=303`,
-        `https://picsum.photos/seed/mimi-img2/960/540`
-      ];
+      // Pilih 3 foto bersih tanpa watermark & sesuai topik (tanpa SVG data-URI panjang di textarea)
+      const isFood = /makanan|resep|kuliner|usaha|umkm|olahan|masak|kue|minuman/i.test(cleanTopic + " " + labelKey);
+      const thumbSrc = isFood
+        ? "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80"
+        : "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80";
+      const img1Src = isFood
+        ? "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=960&q=80"
+        : "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=960&q=80";
+      const img2Src = isFood
+        ? "https://images.unsplash.com/photo-1495521821757-a1efb6729352?auto=format&fit=crop&w=960&q=80"
+        : "https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=960&q=80";
 
-      const svgThumb = "data:image/svg+xml;utf8," + encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f3d2e"/><stop offset="100%" stop-color="#1e6b52"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><text x="72" y="300" fill="#ecfdf5" font-size="48" font-family="system-ui,sans-serif" font-weight="700">${safeTopic}</text><text x="72" y="370" fill="#a7f3d0" font-size="28" font-family="system-ui,sans-serif">${mainLabel} • Panduan Lengkap</text></svg>`
-      );
+      const fallback1 = "https://picsum.photos/seed/mimi-thumb-1/1200/675";
+      const fallback2 = "https://picsum.photos/seed/mimi-step-2/960/540";
+      const fallback3 = "https://picsum.photos/seed/mimi-result-3/960/540";
 
       return [
-        `<figure class="mimi-thumb"><img src="${thumbCandidates[0]}" data-fallback-src="${thumbCandidates[1]}" data-svg-fallback="${svgThumb}" alt="${safeTopic} - gambar utama" /><figcaption>${safeTopic} — panduan praktis ${mainLabel.toLowerCase()}</figcaption></figure>`,
+        `<figure class="mimi-thumb"><img src="${thumbSrc}" data-fallback-src="${fallback1}" alt="${safeTopic} - gambar utama" /><figcaption>${safeTopic} — panduan praktis ${mainLabel.toLowerCase()}</figcaption></figure>`,
         `<p><strong>${safeTopic}</strong> mencakup pemilihan bahan baku, teknik pengolahan yang tepat, hingga cara menjaga kualitas rasa maupun daya simpan. Pembahasan ini disusun agar mudah diikuti baik untuk kebutuhan harian di rumah maupun pengembangan produk.</p>`,
         `<h2>1. Dasar Pemilihan Bahan &amp; Persiapan</h2>`,
         `<p>Kualitas akhir dari <strong>${safeTopic}</strong> sangat ditentukan sejak tahap seleksi bahan. Pilih komponen yang segar, seragam, serta sesuai dengan metode pemasakan agar tekstur dan aroma tetap stabil.</p>`,
@@ -1528,10 +1526,10 @@ ${sc.audio}
         `  <li><strong>Kontrol proses:</strong> pantau perubahan warna, kekentalan, atau kematangan secara berkala.</li>`,
         `  <li><strong>Penyelesaian &amp; pengemasan:</strong> dinginkan sesuai standar sebelum disimpan atau disajikan.</li>`,
         `</ul>`,
-        `<figure><img src="${img1Candidates[0]}" data-fallback-src="${img1Candidates[1]}" data-svg-fallback="${svgThumb}" alt="${safeTopic} - tahap persiapan" /><figcaption>Tahap persiapan dan penataan bahan ${safeTopic.toLowerCase()}</figcaption></figure>`,
+        `<figure><img src="${img1Src}" data-fallback-src="${fallback2}" alt="${safeTopic} - tahap persiapan" /><figcaption>Tahap persiapan dan penataan bahan ${safeTopic.toLowerCase()}</figcaption></figure>`,
         `<h2>3. Cara Menghindari Kegagalan Umum</h2>`,
         `<p>Kesalahan seperti terlalu lama memanaskan, salah rasio bumbu, atau pengemasan saat masih panas sering membuat hasil cepat turun mutunya. Lakukan uji coba skala kecil terlebih dahulu sebelum memperbesar kapasitas.</p>`,
-        `<figure><img src="${img2Candidates[0]}" data-fallback-src="${img2Candidates[1]}" data-svg-fallback="${svgThumb}" alt="${safeTopic} - hasil akhir" /><figcaption>Hasil akhir dan penyajian ${safeTopic.toLowerCase()}</figcaption></figure>`,
+        `<figure><img src="${img2Src}" data-fallback-src="${fallback3}" alt="${safeTopic} - hasil akhir" /><figcaption>Hasil akhir dan penyajian ${safeTopic.toLowerCase()}</figcaption></figure>`,
         `<div class="mimi-callout-tips"><strong>Tips Penting:</strong><br/>1. Gunakan takaran gramasi agar hasil bisa diulang kapan saja.<br/>2. Simpan stok di wadah kedap udara dan beri tanggal produksi.<br/>3. Sesuaikan tingkat manis, gurih, atau pedas dengan target pasar.</div>`,
         `<h2>Kesimpulan</h2>`,
         `<p>Dengan memahami alur kerja <strong>${safeTopic}</strong> dari hulu ke hilir, hasil yang diperoleh akan lebih konsisten, hemat waktu, dan siap dikembangkan lebih lanjut.</p>`
