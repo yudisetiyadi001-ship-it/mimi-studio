@@ -782,6 +782,11 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="sendCasualChat()">Kirim</button>
           </div>
           <div class="muted" id="attachPreview" style="margin-top:6px; display:none;"></div>
+          <div style="display:flex; gap:6px; margin-top:7px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" style="flex:1; padding:5px 8px; font-size:0.7rem;" onclick="generateRoomIdeaPack()">Racik Ide Artikel &amp; Video</button>
+            <button type="button" class="btn btn-info btn-sm" style="padding:5px 8px; font-size:0.7rem;" onclick="sendLastIdeaToArticle()">-&gt; Ruang Artikel</button>
+            <button type="button" class="btn btn-primary btn-sm" style="padding:5px 8px; font-size:0.7rem;" onclick="sendLastIdeaToVideo()">-&gt; Ruang Video</button>
+          </div>
         </div>
       </div>
 
@@ -1391,6 +1396,14 @@ ${sc.audio}
       const container = document.createElement("div");
       container.innerHTML = String(html || "");
 
+      // Rapikan kotak callout (Catatan Penting & Tips Penting) agar tetap utuh saat dikirim ke Blogger
+      container.querySelectorAll(".mimi-callout-note, .mimi-callout-tips").forEach((box) => {
+        const isTip = box.classList.contains("mimi-callout-tips");
+        box.style.cssText = isTip
+          ? "margin:18px 0;padding:14px 16px;border-radius:10px;border-left:4px solid #00b884;background:#ecfdf5;color:#064e3b;font-size:14px;line-height:1.55;"
+          : "margin:18px 0;padding:14px 16px;border-radius:10px;border-left:4px solid #0284c7;background:#f0f9ff;color:#0f172a;font-size:14px;line-height:1.55;";
+      });
+
       // Hapus blok FAQ ganda jika muncul berulang
       const headings = Array.from(container.querySelectorAll("h2, h3"));
       let faqSeen = false;
@@ -1423,6 +1436,7 @@ ${sc.audio}
         const cleanAlt = `${title} - ilustrasi ${idx + 1}`;
         img.setAttribute("alt", cleanAlt);
         img.setAttribute("loading", idx === 0 ? "eager" : "lazy");
+        img.setAttribute("data-watermark", "none");
         img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08);transform-origin:center;object-position:center;";
 
         const parentFig = img.closest("figure");
@@ -1453,6 +1467,37 @@ ${sc.audio}
       return container.innerHTML;
     }
 
+    function buildRichFallbackArticleHtml(topic, labelsCsv) {
+      const safeTopic = escapeHtml(topic);
+      const labelList = labelsCsv.split(",").map(s => s.trim()).filter(Boolean);
+      const mainLabel = escapeHtml(labelList[0] || "Trending Topik");
+      const thumbUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(topic + ", hero thumbnail banner, modern editorial design, no text")}?width=1200&height=675&seed=101&nologo=true`;
+      const img1Url = `https://image.pollinations.ai/prompt/${encodeURIComponent(topic + ", editorial photography, clean lighting, no watermark")}?width=960&height=540&seed=202&nologo=true`;
+      const img2Url = `https://image.pollinations.ai/prompt/${encodeURIComponent(topic + ", practical workflow illustration, crisp detail, no watermark")}?width=960&height=540&seed=303&nologo=true`;
+
+      return [
+        `<figure class="mimi-thumb"><img src="${thumbUrl}" alt="${safeTopic} - thumbnail utama" /><figcaption>Thumbnail utama: ${safeTopic}</figcaption></figure>`,
+        `<p><strong>${safeTopic}</strong> menjadi salah satu topik yang banyak dicari pembaca <strong>MANCING DOLAR</strong> dalam kategori <em>${mainLabel}</em>. Artikel ini merangkum konteks utama, langkah penerapan praktis, hingga strategi menghindari kesalahan umum agar hasilnya tetap relevan dan bernilai jangka panjang.</p>`,
+        `<h2>1. Gambaran Utama &amp; Peluang ${safeTopic}</h2>`,
+        `<p>Perubahan pola pencarian membuat pembaca tidak lagi puas dengan ringkasan dangkal. Pada topik <strong>${safeTopic}</strong>, nilai utama terletak pada kejelasan struktur, ketepatan data, serta keterkaitan langsung dengan kebutuhan harian di lapangan.</p>`,
+        `<div class="mimi-callout-note"><strong>Catatan Penting:</strong> Fokuslah pada satu atau dua sudut pembahasan yang paling kuat terlebih dahulu. Menguasai standar mutu, konteks aktual, dan konsistensi gaya jauh lebih efektif dibanding mengejar banyak topik tanpa kedalaman.</div>`,
+        `<h2>2. Langkah Strategis &amp; Implementasi</h2>`,
+        `<p>Menembus perhatian pembaca maupun algoritma menuntut struktur yang rapi dan verifikasi fakta. Berikut tahapan penting yang perlu disiapkan:</p>`,
+        `<ul>`,
+        `  <li><strong>Standarisasi &amp; Riset Awal:</strong> pastikan topik ${safeTopic} didukung data yang relevan, jelas, dan bebas klaim berlebihan.</li>`,
+        `  <li><strong>Format &amp; Keterbacaan:</strong> pecah bagian panjang menjadi subjudul singkat, daftar poin, dan visual pendukung.</li>`,
+        `  <li><strong>Metadata &amp; Label:</strong> sesuaikan judul, ringkasan pembuka, dan label Blogger agar selaras dengan isi.</li>`,
+        `</ul>`,
+        `<figure><img src="${img1Url}" alt="${safeTopic} - ilustrasi pendukung 1" /><figcaption>Ilustrasi pendukung 1: Gambaran situasi &amp; peluang utama</figcaption></figure>`,
+        `<h2>3. Optimasi Visual &amp; Retensi Pembaca</h2>`,
+        `<p>Gambar pendukung membantu pembaca memahami alur lebih cepat. Pastikan rasio gambar rapi, bebas teks menumpuk, dan memiliki keterangan yang menjelaskan konteksnya.</p>`,
+        `<figure><img src="${img2Url}" alt="${safeTopic} - ilustrasi pendukung 2" /><figcaption>Ilustrasi pendukung 2: Alur eksekusi &amp; optimasi</figcaption></figure>`,
+        `<div class="mimi-callout-tips"><strong>Tips Penting untuk Pembaca &amp; Kreator:</strong><br/>1. Buka artikel dengan konteks yang langsung menjawab inti pertanyaan.<br/>2. Sisipkan kotak ringkasan atau catatan di tengah agar pembaca mudah memindai poin penting.<br/>3. Tutup dengan kesimpulan yang jelas dan ajakan diskusi di kolom komentar.</div>`,
+        `<h2>Kesimpulan</h2>`,
+        `<p>Penerapan <strong>${safeTopic}</strong> akan jauh lebih efektif bila dipadukan dengan riset audiens yang konsisten dan tata letak yang nyaman dibaca. Gunakan draf ini sebagai fondasi sebelum mempublikasikan versi final di <strong>MANCING DOLAR</strong>.</p>`
+      ].join("\n");
+    }
+
     async function generateArticleStandalone() {
       const btn = document.getElementById("btnGenArtAI");
       const titleEl = document.getElementById("artTitle");
@@ -1462,26 +1507,29 @@ ${sc.audio}
 
       const rawTitle = titleEl.value.trim();
       const rawLabels = labelsEl.value.trim() || "Trending Topik";
-      const topic = rawTitle || ("Ide Artikel Populer seputar " + rawLabels);
+      const topic = rawTitle || ("Panduan Lengkap " + rawLabels.split(",")[0].trim());
 
       if (btn) btn.disabled = true;
-      statusEl.textContent = "Mimi AI sedang menyusun artikel otomatis...";
+      statusEl.textContent = "Mimi AI sedang menyusun artikel lengkap + thumbnail & gambar pendukung...";
 
-      const promptMsg = `Buatkan artikel blog SEO bahasa Indonesia yang rapi dalam format HTML (gunakan <h2>, <p>, <ul><li>) untuk blog MANCING DOLAR.\nTopik/Judul: ${topic}\nLabel: ${rawLabels}\nLangsung keluarkan HTML artikelnya tanpa basa-basi pembuka.`;
+      const promptMsg = `Buatkan artikel blog SEO bahasa Indonesia yang panjang, mendalam, dan rapi dalam format HTML (minimal 600 kata, gunakan <p>, <h2>, <ul><li>, dan sertakan tepat 3 gambar (1 thumbnail + 2 gambar pendukung, tanpa watermark) <figure><img src="..." alt="..." /><figcaption>...</figcaption></figure>) untuk blog MANCING DOLAR.\nTopik/Judul: ${topic}\nLabel: ${rawLabels}\nSertakan juga kotak <div class="mimi-callout-note"><strong>Catatan Penting:</strong> ...</div> dan <div class="mimi-callout-tips"><strong>Tips Penting:</strong> ...</div>. Langsung keluarkan HTML artikelnya tanpa pembuka atau penutup markdown.`;
 
       let generatedHtml = "";
       try {
-        const apiKey = localStorage.getItem("mimi_worker_key") || "";
+        const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
         const headers = { "Content-Type": "application/json" };
-        if (apiKey) headers["Authorization"] = "Bearer " + apiKey;
+        if (apiKey) {
+          headers["Authorization"] = "Bearer " + apiKey;
+          headers["X-Panel-Pin"] = apiKey;
+        }
 
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 14000);
+        const timer = setTimeout(() => ctrl.abort(), 16000);
         const res = await fetch(CONFIG.chatEndpoint, {
           method: "POST",
           headers,
           body: JSON.stringify({
-            persona: "Mimi Gemini (penulis artikel SEO MANCING DOLAR)",
+            persona: "Mimi Gemini (penulis artikel SEO panjang MANCING DOLAR)",
             intent: "article",
             message: promptMsg,
             attachName: "",
@@ -1491,34 +1539,21 @@ ${sc.audio}
         });
         clearTimeout(timer);
         if (res.ok) {
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
           const text = String(data?.reply || data?.text || data?.response || "").trim();
-          if (text) generatedHtml = text;
+          if (text && text.length > 250) generatedHtml = text;
         }
       } catch (_) {}
 
       if (!generatedHtml) {
-        const safeTopic = escapeHtml(topic);
-        const labelList = rawLabels.split(",").map(s => s.trim()).filter(Boolean);
-        generatedHtml = [
-          `<h2>${safeTopic}</h2>`,
-          `<p>Pembahasan lengkap mengenai <strong>${safeTopic}</strong> yang dikemas ringkas dan praktis untuk pembaca blog MANCING DOLAR. Topik ini sangat relevan untuk kategori ${escapeHtml(labelList.join(", "))}.</p>`,
-          `<h2>Poin Penting yang Perlu Diketahui</h2>`,
-          `<ul>`,
-          `  <li>Latar belakang utama mengapa ${safeTopic} sedang banyak dicari.</li>`,
-          `  <li>Langkah praktis atau fakta kunci yang mudah langsung diterapkan.</li>`,
-          `  <li>Tips lanjutan agar hasilnya lebih maksimal dan tahan lama.</li>`,
-          `</ul>`,
-          `<h2>Kesimpulan</h2>`,
-          `<p>Dengan memahami inti dari ${safeTopic}, Anda bisa memanfaatkannya secara optimal sesuai kebutuhan. Jangan lupa simpan atau bagikan artikel ini bila bermanfaat.</p>`
-        ].join("\n");
+        generatedHtml = buildRichFallbackArticleHtml(topic, rawLabels);
       }
 
       if (!rawTitle) titleEl.value = topic;
       bodyEl.value = polishArticleMediaHtml(generatedHtml, topic);
-      statusEl.textContent = "Artikel siap dicek lalu tekan Kirim Draf.";
+      statusEl.textContent = "Artikel lengkap + thumbnail & gambar pendukung siap. Tekan Kirim Draf.";
       if (btn) btn.disabled = false;
-      showToast("Artikel otomatis selesai dibuat!");
+      showToast("Artikel lengkap siap dikirim!");
     }
 
     function sendArticleToVideo() {
@@ -1544,12 +1579,14 @@ ${sc.audio}
 
       const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
       const cleanHtml = polishArticleMediaHtml(body, title);
+      const primaryLabel = labels[0] || "Trending Topik";
       const payload = JSON.stringify({
         blogId: CONFIG.blogId,
         title,
         content: cleanHtml,
         htmlBody: cleanHtml,
         labels,
+        label: primaryLabel,
         pin: apiKey,
         isDraft: true
       });
@@ -2411,6 +2448,72 @@ ${sc.audio}
     function jumpToArticleFromDrawer() {
       togglePartnerDrawer(false);
       document.querySelector('[data-tab="artikel"]').click();
+    }
+
+    let lastRoomIdea = {
+      title: "",
+      labels: "Trending Topik, Sains, Fakta Unik",
+      videoTopic: "",
+      channel: "fakta",
+      duration: 60
+    };
+
+    function extractIdeaFromChat(rawText) {
+      const cleaned = String(rawText || "")
+        .replace(/^(?:ide|topik|racik|buatkan|buatin|bikin)\s*(?:artikel|video|konten)?\s*[:\-]?\s*/i, "")
+        .trim();
+      return cleaned || "Peluang Monetisasi Konten & Teknologi 2027";
+    }
+
+    function generateRoomIdeaPack() {
+      const inputEl = document.getElementById("chatInput");
+      const fromInput = inputEl ? inputEl.value.trim() : "";
+      const lastUserMsg = [...chatHistory].reverse().find(m => m.sender === "user")?.text || "";
+      const baseTopic = extractIdeaFromChat(fromInput || lastUserMsg);
+
+      const isKids = /nila|bobo|arsyifa|anak|dongeng|kartun/i.test(baseTopic);
+      lastRoomIdea = {
+        title: isKids ? `Kisah Edukatif: ${baseTopic}` : `Panduan Lengkap: ${baseTopic}`,
+        labels: isKids ? "Si Nila Merah, Edukasi Anak, Animasi" : "Trending Topik, Sains, Strategi Digital",
+        videoTopic: baseTopic,
+        channel: isKids ? "nila" : "fakta",
+        duration: isKids ? 90 : 60
+      };
+
+      chatHistory.push({
+        sender: "gemini",
+        text: `Ide siap dikirim dari Room:\n• **Artikel:** ${lastRoomIdea.title} (Label: ${lastRoomIdea.labels})\n• **Video:** ${lastRoomIdea.videoTopic} (${lastRoomIdea.channel === "nila" ? "Si Nila Merah" : "Fakta & Sains"}, ${lastRoomIdea.duration}s). Klik **-> Ruang Artikel** atau **-> Ruang Video**.`
+      });
+      saveChatHistory();
+      renderChatStream();
+      showToast("Paket ide artikel & video siap dikirim!");
+    }
+
+    function sendLastIdeaToArticle() {
+      if (!lastRoomIdea.title) generateRoomIdeaPack();
+      document.getElementById("artTitle").value = lastRoomIdea.title;
+      document.getElementById("artLabels").value = lastRoomIdea.labels;
+      document.querySelector('[data-tab="artikel"]').click();
+      generateArticleStandalone();
+      showToast("Ide dikirim & diracik di Ruang Artikel!");
+    }
+
+    function sendLastIdeaToVideo() {
+      if (!lastRoomIdea.videoTopic) generateRoomIdeaPack();
+      state.mode = lastRoomIdea.channel;
+      state.totalSec = lastRoomIdea.duration;
+      localStorage.setItem("mimi_mode", state.mode);
+      localStorage.setItem("mimi_totalsec", String(state.totalSec));
+      document.getElementById("modeNilaBtn").classList.toggle("active", state.mode === "nila");
+      document.getElementById("modeFaktaBtn").classList.toggle("active", state.mode === "fakta");
+      const durSel = document.getElementById("durationSelect");
+      if (Array.from(durSel.options).some(o => o.value === String(state.totalSec))) {
+        durSel.value = String(state.totalSec);
+        document.getElementById("customDurationWrap").style.display = "none";
+      }
+      rebuildScenesFromTemplate(lastRoomIdea.videoTopic);
+      document.querySelector('[data-tab="video"]').click();
+      showToast("Ide dikirim ke Ruang Video!");
     }
 
     // Init UI pertama kali
