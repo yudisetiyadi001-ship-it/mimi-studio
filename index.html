@@ -1450,25 +1450,15 @@ ${sc.audio}
         const parentFig = img.closest("figure");
         if (parentFig) {
           parentFig.style.cssText = "margin:18px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
-          const cap = parentFig.querySelector("figcaption");
-          if (cap) {
-            cap.style.cssText = "padding:8px 12px;font-size:13px;line-height:1.45;color:#475569;text-align:center;";
-            if (/prompt|watermark|pollinations|aspect ratio/i.test(cap.textContent || "")) {
-              cap.textContent = `Referensi visual: ${cleanAlt}`;
-            }
-          }
+          parentFig.querySelectorAll("figcaption").forEach(cap => cap.remove());
         } else {
           const wrap = document.createElement("figure");
           wrap.style.cssText = "margin:18px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
           const frame = document.createElement("div");
           frame.style.cssText = "position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0f172a;";
-          const cap = document.createElement("figcaption");
-          cap.style.cssText = "padding:8px 12px;font-size:13px;line-height:1.45;color:#475569;text-align:center;";
-          cap.textContent = `Referensi visual: ${cleanAlt}`;
           img.parentNode.insertBefore(wrap, img);
           frame.appendChild(img);
           wrap.appendChild(frame);
-          wrap.appendChild(cap);
         }
       });
 
@@ -1514,7 +1504,7 @@ ${sc.audio}
       const fallback3 = "https://picsum.photos/seed/mimi-result-3/960/540";
 
       return [
-        `<figure class="mimi-thumb"><img src="${thumbSrc}" data-fallback-src="${fallback1}" alt="${safeTopic} - gambar utama" /><figcaption>${safeTopic} — panduan praktis ${mainLabel.toLowerCase()}</figcaption></figure>`,
+        `<figure class="mimi-thumb"><img src="${thumbSrc}" data-fallback-src="${fallback1}" alt="${safeTopic} - gambar utama" /></figure>`,
         `<p><strong>${safeTopic}</strong> mencakup pemilihan bahan baku, teknik pengolahan yang tepat, hingga cara menjaga kualitas rasa maupun daya simpan. Pembahasan ini disusun agar mudah diikuti baik untuk kebutuhan harian di rumah maupun pengembangan produk.</p>`,
         `<h2>1. Dasar Pemilihan Bahan &amp; Persiapan</h2>`,
         `<p>Kualitas akhir dari <strong>${safeTopic}</strong> sangat ditentukan sejak tahap seleksi bahan. Pilih komponen yang segar, seragam, serta sesuai dengan metode pemasakan agar tekstur dan aroma tetap stabil.</p>`,
@@ -1526,10 +1516,10 @@ ${sc.audio}
         `  <li><strong>Kontrol proses:</strong> pantau perubahan warna, kekentalan, atau kematangan secara berkala.</li>`,
         `  <li><strong>Penyelesaian &amp; pengemasan:</strong> dinginkan sesuai standar sebelum disimpan atau disajikan.</li>`,
         `</ul>`,
-        `<figure><img src="${img1Src}" data-fallback-src="${fallback2}" alt="${safeTopic} - tahap persiapan" /><figcaption>Tahap persiapan dan penataan bahan ${safeTopic.toLowerCase()}</figcaption></figure>`,
+        `<figure><img src="${img1Src}" data-fallback-src="${fallback2}" alt="${safeTopic} - tahap persiapan" /></figure>`,
         `<h2>3. Cara Menghindari Kegagalan Umum</h2>`,
         `<p>Kesalahan seperti terlalu lama memanaskan, salah rasio bumbu, atau pengemasan saat masih panas sering membuat hasil cepat turun mutunya. Lakukan uji coba skala kecil terlebih dahulu sebelum memperbesar kapasitas.</p>`,
-        `<figure><img src="${img2Src}" data-fallback-src="${fallback3}" alt="${safeTopic} - hasil akhir" /><figcaption>Hasil akhir dan penyajian ${safeTopic.toLowerCase()}</figcaption></figure>`,
+        `<figure><img src="${img2Src}" data-fallback-src="${fallback3}" alt="${safeTopic} - hasil akhir" /></figure>`,
         `<div class="mimi-callout-tips"><strong>Tips Penting:</strong><br/>1. Gunakan takaran gramasi agar hasil bisa diulang kapan saja.<br/>2. Simpan stok di wadah kedap udara dan beri tanggal produksi.<br/>3. Sesuaikan tingkat manis, gurih, atau pedas dengan target pasar.</div>`,
         `<h2>Kesimpulan</h2>`,
         `<p>Dengan memahami alur kerja <strong>${safeTopic}</strong> dari hulu ke hilir, hasil yang diperoleh akan lebih konsisten, hemat waktu, dan siap dikembangkan lebih lanjut.</p>`
@@ -1550,7 +1540,7 @@ ${sc.audio}
       if (btn) btn.disabled = true;
       statusEl.textContent = "Mimi AI sedang menyusun artikel lengkap + thumbnail & gambar pendukung...";
 
-      const promptMsg = `Buatkan artikel blog SEO bahasa Indonesia yang panjang, mendalam, dan rapi dalam format HTML (minimal 600 kata, gunakan <p>, <h2>, <ul><li>, dan sertakan tepat 3 gambar (1 thumbnail + 2 gambar pendukung, tanpa watermark) <figure><img src="..." alt="..." /><figcaption>...</figcaption></figure>) untuk blog MANCING DOLAR.\nTopik/Judul: ${topic}\nLabel: ${rawLabels}\nSertakan juga kotak <div class="mimi-callout-note"><strong>Catatan Penting:</strong> ...</div> dan <div class="mimi-callout-tips"><strong>Tips Penting:</strong> ...</div>. Langsung keluarkan HTML artikelnya tanpa pembuka atau penutup markdown.`;
+      const promptMsg = `Buatkan artikel blog SEO bahasa Indonesia yang panjang, mendalam, dan rapi dalam format HTML (minimal 600 kata, gunakan <p>, <h2>, <ul><li>, dan sertakan tepat 3 gambar (1 thumbnail + 2 gambar pendukung, tanpa watermark dan tanpa <figcaption>) <figure><img src="..." alt="..." /></figure>) untuk blog MANCING DOLAR.\nTopik/Judul: ${topic}\nLabel: ${rawLabels}\nSertakan juga kotak <div class="mimi-callout-note"><strong>Catatan Penting:</strong> ...</div> dan <div class="mimi-callout-tips"><strong>Tips Penting:</strong> ...</div>. Langsung keluarkan HTML artikelnya tanpa pembuka atau penutup markdown.`;
 
       let generatedHtml = "";
       try {
