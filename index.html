@@ -1543,9 +1543,15 @@ ${sc.audio}
       }
       statusEl.textContent = "Mengirim draf ke Worker...";
       try {
+        const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
+        const headers = { "Content-Type": "application/json" };
+        if (apiKey) {
+          headers["Authorization"] = "Bearer " + apiKey;
+          headers["X-Worker-Key"] = apiKey;
+        }
         const res = await fetch(CONFIG.workerEndpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             blogId: CONFIG.blogId,
             title,
@@ -1554,12 +1560,18 @@ ${sc.audio}
             isDraft: true
           })
         });
+        if (res.status === 401) {
+          const hint = apiKey
+            ? "HTTP 401: Token/API Key ditolak atau sesi OAuth Blogger di Worker kedaluwarsa."
+            : "HTTP 401: Worker meminta autentikasi. Isi token di Ruang AI -> Partner -> API Key, atau cek auth di Worker.";
+          throw new Error(hint);
+        }
         if (!res.ok) throw new Error("HTTP " + res.status);
         statusEl.textContent = "Berhasil dikirim ke Draf Blogger!";
         showToast("Draf Blogger berhasil dikirim!");
       } catch (err) {
-        statusEl.textContent = "Gagal kirim langsung (" + err.message + "). Cek koneksi / CORS Worker.";
-        showToast("Gagal mengirim draf ke Blogger.");
+        statusEl.textContent = "Gagal kirim langsung (" + err.message + ")";
+        showToast(err.message.includes("401") ? "HTTP 401: Cek API Key / Auth Worker." : "Gagal mengirim draf ke Blogger.");
       }
     }
 
