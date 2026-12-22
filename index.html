@@ -1434,22 +1434,23 @@ ${sc.audio}
       const seenSrc = new Set();
       container.querySelectorAll("img").forEach((img, idx) => {
         const imgSrc = (img.getAttribute("src") || "").trim();
-        if (!imgSrc || seenSrc.has(imgSrc)) {
+        const key = imgSrc.split("?")[0] || imgSrc;
+        if (!imgSrc || seenSrc.has(key)) {
           img.closest("figure")?.remove() || img.remove();
           return;
         }
-        seenSrc.add(imgSrc);
+        seenSrc.add(key);
 
         const cleanAlt = `${title} - ilustrasi ${idx + 1}`;
         img.setAttribute("alt", cleanAlt);
         img.setAttribute("loading", idx === 0 ? "eager" : "lazy");
         img.setAttribute("data-watermark", "none");
         img.setAttribute("onerror", "if(this.dataset.fallbackSrc&&this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;this.dataset.fallbackSrc='';}");
-        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08);transform-origin:center;object-position:center;";
+        img.style.cssText = "width:100%;max-width:100%;height:auto;max-height:360px;object-fit:cover;display:block;";
 
         const parentFig = img.closest("figure");
         if (parentFig) {
-          parentFig.style.cssText = "margin:18px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
+          parentFig.style.cssText = "display:block;width:100%;margin:18px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
           parentFig.querySelectorAll("figcaption").forEach(cap => cap.remove());
         } else {
           const wrap = document.createElement("figure");
@@ -1489,19 +1490,20 @@ ${sc.audio}
 
       // Pilih 3 foto bersih tanpa watermark & sesuai topik (tanpa SVG data-URI panjang di textarea)
       const isFood = /makanan|resep|kuliner|usaha|umkm|olahan|masak|kue|minuman/i.test(cleanTopic + " " + labelKey);
+      const runSeed = Date.now() % 10000;
       const thumbSrc = isFood
-        ? "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80"
-        : "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80";
+        ? `https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80&v=${runSeed}`
+        : `https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80&v=${runSeed}`;
       const img1Src = isFood
-        ? "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=960&q=80"
-        : "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=960&q=80";
+        ? `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=960&q=80&v=${runSeed}`
+        : `https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=960&q=80&v=${runSeed}`;
       const img2Src = isFood
-        ? "https://images.unsplash.com/photo-1495521821757-a1efb6729352?auto=format&fit=crop&w=960&q=80"
-        : "https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=960&q=80";
+        ? `https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=960&q=80&v=${runSeed}`
+        : `https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=960&q=80&v=${runSeed}`;
 
-      const fallback1 = "https://picsum.photos/seed/mimi-thumb-1/1200/675";
-      const fallback2 = "https://picsum.photos/seed/mimi-step-2/960/540";
-      const fallback3 = "https://picsum.photos/seed/mimi-result-3/960/540";
+      const fallback1 = `https://picsum.photos/seed/mimi-food-a-${runSeed}/1200/675`;
+      const fallback2 = `https://picsum.photos/seed/mimi-food-b-${runSeed}/960/540`;
+      const fallback3 = `https://picsum.photos/seed/mimi-food-c-${runSeed}/960/540`;
 
       return [
         `<figure class="mimi-thumb"><img src="${thumbSrc}" data-fallback-src="${fallback1}" alt="${safeTopic} - gambar utama" /></figure>`,
