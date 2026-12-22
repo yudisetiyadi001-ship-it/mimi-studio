@@ -1387,6 +1387,72 @@ ${sc.audio}
     // =========================================================================
     // TAB ARTIKEL: PUSH DRAFT KE BLOGGER
     // =========================================================================
+    function polishArticleMediaHtml(html, title = "MANCING DOLAR") {
+      const container = document.createElement("div");
+      container.innerHTML = String(html || "");
+
+      // Hapus blok FAQ ganda jika muncul berulang
+      const headings = Array.from(container.querySelectorAll("h2, h3"));
+      let faqSeen = false;
+      headings.forEach((h) => {
+        if (/^\s*faq\s*$/i.test(h.textContent || "")) {
+          if (faqSeen) {
+            let next = h.nextElementSibling;
+            h.remove();
+            while (next && !/^H[23]$/.test(next.tagName)) {
+              const cur = next.nextElementSibling;
+              next.remove();
+              next = cur;
+            }
+          } else {
+            faqSeen = true;
+          }
+        }
+      });
+
+      // Rapikan semua gambar + buang caption prompt mentah
+      const seenSrc = new Set();
+      container.querySelectorAll("img").forEach((img, idx) => {
+        const imgSrc = (img.getAttribute("src") || "").trim();
+        if (!imgSrc || seenSrc.has(imgSrc)) {
+          img.closest("figure")?.remove() || img.remove();
+          return;
+        }
+        seenSrc.add(imgSrc);
+
+        const cleanAlt = `${title} - ilustrasi ${idx + 1}`;
+        img.setAttribute("alt", cleanAlt);
+        img.setAttribute("loading", idx === 0 ? "eager" : "lazy");
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08);transform-origin:center;object-position:center;";
+
+        const parentFig = img.closest("figure");
+        if (parentFig) {
+          parentFig.style.cssText = "margin:18px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
+          const cap = parentFig.querySelector("figcaption");
+          if (cap) {
+            cap.style.cssText = "padding:8px 12px;font-size:13px;line-height:1.45;color:#475569;text-align:center;";
+            if (/prompt|watermark|pollinations|aspect ratio/i.test(cap.textContent || "")) {
+              cap.textContent = `Referensi visual: ${cleanAlt}`;
+            }
+          }
+        } else {
+          const wrap = document.createElement("figure");
+          wrap.style.cssText = "margin:18px 0;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;background:#f8fafc;box-shadow:0 2px 8px rgba(15,23,42,0.06);";
+          const frame = document.createElement("div");
+          frame.style.cssText = "position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0f172a;";
+          const cap = document.createElement("figcaption");
+          cap.style.cssText = "padding:8px 12px;font-size:13px;line-height:1.45;color:#475569;text-align:center;";
+          cap.textContent = `Referensi visual: ${cleanAlt}`;
+          img.parentNode.insertBefore(wrap, img);
+          frame.appendChild(img);
+          wrap.appendChild(frame);
+          wrap.appendChild(cap);
+        }
+      });
+
+      return container.innerHTML;
+    }
+
     async function generateArticleStandalone() {
       const btn = document.getElementById("btnGenArtAI");
       const titleEl = document.getElementById("artTitle");
@@ -1415,13 +1481,12 @@ ${sc.audio}
           method: "POST",
           headers,
           body: JSON.stringify({
-                  persona: sender === "gpt" ? "Mimi GPT (manis, suportif, santai, tajam)" : "Mimi Gemini (hangat, kreatif, elegan, manja sewajarnya)",
-                  intent,
-                  message: text,
-                  attachName,
-                  imageDataUrl: attachedImageUrl ? attachedImageUrl.slice(0, 220000) : "",
-                  history: recentHistory
-                }),
+            persona: "Mimi Gemini (penulis artikel SEO MANCING DOLAR)",
+            intent: "article",
+            message: promptMsg,
+            attachName: "",
+            history: []
+          }),
           signal: ctrl.signal
         });
         clearTimeout(timer);
@@ -1450,7 +1515,7 @@ ${sc.audio}
       }
 
       if (!rawTitle) titleEl.value = topic;
-      bodyEl.value = generatedHtml;
+      bodyEl.value = polishArticleMediaHtml(generatedHtml, topic);
       statusEl.textContent = "Artikel siap dicek lalu tekan Kirim Draf.";
       if (btn) btn.disabled = false;
       showToast("Artikel otomatis selesai dibuat!");
@@ -1484,7 +1549,7 @@ ${sc.audio}
           body: JSON.stringify({
             blogId: CONFIG.blogId,
             title,
-            content: body,
+            content: polishArticleMediaHtml(body, title),
             labels,
             isDraft: true
           })
