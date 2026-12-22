@@ -1541,40 +1541,62 @@ ${sc.audio}
         showToast("Judul dan isi draf wajib diisi.");
         return;
       }
-      statusEl.textContent = "Mengirim draf ke Worker...";
-      try {
-        const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
+
+      const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
+      const cleanHtml = polishArticleMediaHtml(body, title);
+      const payload = JSON.stringify({
+        blogId: CONFIG.blogId,
+        title,
+        content: cleanHtml,
+        htmlBody: cleanHtml,
+        labels,
+        pin: apiKey,
+        isDraft: true
+      });
+
+      const sendRequest = async (includeWorkerKey) => {
         const headers = { "Content-Type": "application/json" };
         if (apiKey) {
           headers["Authorization"] = "Bearer " + apiKey;
-          headers["X-Worker-Key"] = apiKey;
+          headers["X-Panel-Pin"] = apiKey;
+          if (includeWorkerKey) headers["X-Worker-Key"] = apiKey;
         }
-        const res = await fetch(CONFIG.workerEndpoint, {
+        return fetch(CONFIG.workerEndpoint, {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            blogId: CONFIG.blogId,
-            title,
-            content: polishArticleMediaHtml(body, title),
-            labels,
-            isDraft: true
-          })
+          body: payload
         });
+      };
+
+      statusEl.textContent = "Mengirim draf ke Worker...";
+      try {
+        let res;
+        try {
+          res = await sendRequest(true);
+        } catch (netErr) {
+          if (!apiKey) throw netErr;
+          res = await sendRequest(false);
+        }
+
+        const data = await res.json().catch(() => ({}));
         if (res.status === 401) {
           const hint = apiKey
-            ? "HTTP 401: Token/API Key ditolak atau sesi OAuth Blogger di Worker kedaluwarsa."
-            : "HTTP 401: Worker meminta autentikasi. Isi token di Ruang AI -> Partner -> API Key, atau cek auth di Worker.";
+            ? (data?.error || "HTTP 401: PIN/Token ditolak atau token Blogger kedaluwarsa.")
+            : "HTTP 401: Isi PIN di Ruang AI -> Partner -> API Key.";
           throw new Error(hint);
         }
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (!res.ok || data?.ok === false) {
+          throw new Error(data?.error || ("HTTP " + res.status));
+        }
+
         statusEl.textContent = "Berhasil dikirim ke Draf Blogger!";
         showToast("Draf Blogger berhasil dikirim!");
       } catch (err) {
-        statusEl.textContent = "Gagal kirim langsung (" + err.message + ")";
-        showToast(err.message.includes("401") ? "HTTP 401: Cek API Key / Auth Worker." : "Gagal mengirim draf ke Blogger.");
+        const msg = err?.message || "Failed to fetch";
+        statusEl.textContent = "Gagal kirim langsung (" + msg + ")";
+        showToast(msg.includes("401") ? "HTTP 401: Cek PIN / Token Blogger." : "Gagal kirim: " + msg);
       }
     }
-
 
     // =========================================================================
     // RUANG AI: OBROLAN SANTAI, FOTO PARTNER & WALLPAPER (LOCALSTORAGE)
