@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b151e" />
-  <title>Mimi Studio v3.55 — Produksi Mandiri</title>
+  <title>Mimi Studio v3.56-final — Anti-Gagal & 2 Lapis Gambar</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -1425,115 +1425,282 @@ ${sc.audio}
       }
     ];
 
-    function buildReferenceBoxHtml(currentTitle, labelsCsv) {
-      const catText = (String(currentTitle || "") + " " + String(labelsCsv || "")).toLowerCase();
-      let refTitle = "Referensi & Inspirasi";
-      let refItems = [];
-
-      if (/olahan makanan|resep|makanan|kuliner|sate|soto|nasi goreng|pepes|ayam bakar|sambal|masak/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Kuliner Nusantara";
-        refItems = [
+    // ==================== MESIN DETEKSI KATEGORI 2 LAPIS (ANTI-NYASAR) ====================
+    // Lapis 1: Cek JUDUL artikel (prioritas utama)
+    // Lapis 2: Cek LABEL sidebar (cadangan jika judul tidak spesifik)
+    const CATEGORY_RULES = [
+      {
+        id: "energi",
+        regex: /energi|transisi energi|energi hijau|energi terbarukan|surya|panel surya|tenaga angin|turbin|plts|plta|emisi|karbon|net zero|listrik hijau/,
+        refTitle: "Referensi & Inspirasi Energi & Lingkungan",
+        refItems: [
+          "Kementerian ESDM RI — Kebijakan & Data Transisi Energi Nasional",
+          "Badan Riset dan Inovasi Nasional (BRIN) — Riset Energi Baru & Terbarukan",
+          "Laporan Publik Energi Bersih & Kajian Redaksi MANCING DOLAR"
+        ],
+        images: [
+          "1509391366360-2e959784a276", "1466611653911-95081537e5b7", "1508514177221-188b1cf16e9d",
+          "1473341304170-971dccb5ac1e", "1497440001374-f26997328c1b", "1548337138-e87d889cc369"
+        ]
+      },
+      {
+        id: "ekonomi",
+        regex: /ekonomi|inflasi|pajak|biaya hidup|rupiah|bursa|saham|investasi|kebijakan|pemerintah|upah|buruh|nataru|penumpang|bandara|transportasi/,
+        refTitle: "Referensi & Sumber Informasi Ekonomi",
+        refItems: [
+          "Bank Indonesia & Badan Pusat Statistik (BPS) — Data Makroekonomi Publik",
+          "Siaran Pers & Sumber Resmi Pemerintah / Lembaga Terkait",
+          "Media Berita Nasional Terpercaya & Rangkuman Redaksi MANCING DOLAR"
+        ],
+        images: [
+          "1526304640581-d334cdbbf45e", "1590283603385-17ffb3a7f29f", "1559526324-4b87b5e36e44",
+          "1504711434969-e33886168f5c", "1495020689067-958852a7765e", "1585829365295-ab7cd400c167"
+        ]
+      },
+      {
+        id: "kuliner",
+        regex: /olahan makanan|resep|makanan|kuliner|sate|soto|nasi goreng|nasgor|pepes|ayam bakar|sambal|bumbu|masak|bakso|mie|rawon/,
+        refTitle: "Referensi & Inspirasi Kuliner Nusantara",
+        refItems: [
           "Kementerian Pariwisata dan Ekonomi Kreatif RI — Khazanah Kuliner Tradisional Indonesia",
           "Badan Pangan Nasional — Panduan Bahan Pangan Segar & Aman untuk Keluarga",
           "Arsip Resep Nusantara & Pengalaman Dapur Rumahan"
-        ];
-      } else if (/racikan umpan|umpan|mancing|ikan|pancing|kolam|galatama/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Memancing";
-        refItems = [
+        ],
+        images: [
+          "1603133872878-684f208fb84b", "1512058564366-18510be2db19", "1536304993881-ff6e9eefa2a6",
+          "1529563021893-cc83c992d75d", "1555939594-58d7cb561ad1", "1544025162-d76694265947"
+        ]
+      },
+      {
+        id: "mancing",
+        regex: /racikan umpan|umpan|mancing|ikan|pancing|kolam|galatama/,
+        refTitle: "Referensi & Inspirasi Memancing",
+        refItems: [
           "Komunitas Pemancing Nusantara — Pengalaman Racikan Umpan & Teknik Mancing",
           "Panduan Karakteristik Air & Perilaku Ikan Air Tawar / Laut",
           "Catatan Lapangan & Uji Coba Umpan Harian"
-        ];
-      } else if (/pertanian|berkebun|hasil bumi|tanam|pupuk|kompos|panen|hidroponik/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Pertanian";
-        refItems = [
+        ],
+        images: [
+          "1544551763-46a013bb70d5", "1504472478235-9bc48ba4d60f", "1516939884455-1445c8652f83",
+          "1534043464124-3be32fe000c9", "1498654200943-1088dd4438ae", "1524704654690-b56c05c78a00"
+        ]
+      },
+      {
+        id: "pertanian",
+        regex: /pertanian|berkebun|hasil bumi|tanam|pupuk|kompos|panen|hidroponik|sayur|buah/,
+        refTitle: "Referensi & Inspirasi Pertanian",
+        refItems: [
           "Kementerian Pertanian RI — Panduan Budidaya & Pemupukan Ramah Lingkungan",
           "Balai Pengkajian Teknologi Pertanian — Praktik Efisiensi Lahan Sempit",
           "Pengalaman Lapangan & Catatan Berkebun Mandiri"
-        ];
-      } else if (/daur ulang|lingkungan|sampah|limbah|ekosistem|biopori/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Lingkungan";
-        refItems = [
+        ],
+        images: [
+          "1466692476868-aef1dfb1e735", "1464226184884-fa280b87c399", "1523348837708-15d4a09cfac2",
+          "1416879595882-3373a0480b5b", "1592982537447-7440770cbfc9", "1500937386664-56d1dfef3854"
+        ]
+      },
+      {
+        id: "lingkungan",
+        regex: /daur ulang|lingkungan|sampah|limbah|ekosistem|biopori|hutan|sungai|alam|konservasi/,
+        refTitle: "Referensi & Inspirasi Lingkungan",
+        refItems: [
           "Kementerian Lingkungan Hidup dan Kehutanan RI — Pengelolaan Sampah Berkelanjutan",
           "Panduan Praktis Bank Sampah & Kompos Rumah Tangga",
           "Studi Kasus Daur Ulang & Pengurangan Limbah Harian"
-        ];
-      } else if (/otomotif|mobil|motor|kendaraan|mesin|oli|ban|aki|servis|bengkel|diesel|bensin/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Otomotif";
-        refItems = [
+        ],
+        images: [
+          "1532996122724-e3c354a0b15b", "1611284446314-60a58ac0deb9", "1542601906990-b4d3fb778b09",
+          "1595278069441-2cf29f8005a4", "1528323273322-d81458248d40", "1604187351574-c75ca79f5807"
+        ]
+      },
+      {
+        id: "otomotif",
+        regex: /otomotif|mobil|motor|kendaraan|mesin mobil|oli mesin|ban mobil|aki mobil|servis|bengkel|diesel|bensin|knalpot/,
+        refTitle: "Referensi & Inspirasi Otomotif",
+        refItems: [
           "Buku Manual Pemilik Kendaraan & Panduan Perawatan Berkala Pabrikan",
           "Asosiasi Industri & Bengkel Resmi Otomotif Indonesia",
           "Pengalaman Lapangan & Tips Perawatan Kendaraan Harian"
-        ];
-      } else if (/beauty|kecantikan|skincare|perawatan wajah|kosmetik|makeup/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Perawatan & Kecantikan";
-        refItems = [
+        ],
+        images: [
+          "1492144534655-ae79c964c9d7", "1503376780353-7e6692780b70", "1486262715619-67b85e0b08d3",
+          "1517524008697-84bbe3c3fd98", "1619642751034-765dfdf7c58e", "1580273916550-e323be2ae537"
+        ]
+      },
+      {
+        id: "beauty",
+        regex: /beauty|kecantikan|skincare|perawatan wajah|kosmetik|makeup|kulit/,
+        refTitle: "Referensi & Inspirasi Perawatan & Kecantikan",
+        refItems: [
           "BPOM RI — Cek Keamanan & Izin Edar Produk Kosmetik",
           "Panduan Dermatologi Dasar untuk Perawatan Kulit Harian",
           "Review & Pengalaman Penggunaan Produk yang Aman"
-        ];
-      } else if (/dunia kerja|karier|karir|lamaran|cv|interview|produktivitas|kerja/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Dunia Kerja";
-        refItems = [
+        ],
+        images: [
+          "1522335789203-aabd1fc54bc9", "1596462502278-27bfdc403348", "1570172619644-dfd03ed5d881",
+          "1556228578-0d85b1a4d571", "1512496015851-a90fb38ba796", "1612817288484-6f916006741a"
+        ]
+      },
+      {
+        id: "kerja",
+        regex: /dunia kerja|karier|karir|lamaran|cv|interview|produktivitas|kerja|kantor|pekerjaan/,
+        refTitle: "Referensi & Inspirasi Dunia Kerja",
+        refItems: [
           "Kementerian Ketenagakerjaan RI — Informasi & Regulasi Dunia Kerja",
           "Panduan Pengembangan Karier & Keterampilan Profesional",
           "Pengalaman Praktis & Tips Manajemen Kerja Harian"
-        ];
-      } else if (/motivasi|pengembangan diri|inspirasi|mindset|kebiasaan/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Pengembangan Diri";
-        refItems = [
+        ],
+        images: [
+          "1497215728101-856f4ea42174", "1522071820081-009f0129c71c", "1521737604893-d14cc237f11d",
+          "1454165804606-c3d57bc86b40", "1507679799987-c73779587ccf", "1573496359142-b8d87734a5a2"
+        ]
+      },
+      {
+        id: "motivasi",
+        regex: /motivasi|pengembangan diri|inspirasi|mindset|kebiasaan|sukses/,
+        refTitle: "Referensi & Inspirasi Pengembangan Diri",
+        refItems: [
           "Kajian Psikologi Positif & Pembentukan Kebiasaan Baik",
           "Literatur Pengembangan Diri & Manajemen Waktu",
           "Refleksi & Pengalaman Nyata Sehari-hari"
-        ];
-      } else if (/animasi|kartun|desain|editing|video/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Kreatif & Animasi";
-        refItems = [
+        ],
+        images: [
+          "1506126613408-eca07ce68773", "1499750310107-5fef28a66643", "1484480974693-6ca0a78fb36b",
+          "1517245386807-bb43f82c33c4", "1507525428034-b723cf961d3e", "1470071459604-3b5ec3a7fe05"
+        ]
+      },
+      {
+        id: "animasi",
+        regex: /animasi|kartun|desain|editing|video|ilustrasi|grafis/,
+        refTitle: "Referensi & Inspirasi Kreatif & Animasi",
+        refItems: [
           "Panduan Dasar Prinsip Animasi & Storytelling Visual",
           "Dokumentasi Resmi Perangkat Lunak Kreatif & Editing",
           "Pengalaman Produksi Konten Visual Tim MANCING DOLAR"
-        ];
-      } else if (/seo blogger|bloging|blogging|blogger|adsense|search console/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Blogging & SEO";
-        refItems = [
+        ],
+        images: [
+          "1574717024653-61fd2cf4d44d", "1558655146-d09347e92766", "1561070791-2526d30994b5",
+          "1536240478700-b869070f9279", "1626785774573-4b799315345d", "1542744094-3a31f272c490"
+        ]
+      },
+      {
+        id: "seo",
+        regex: /seo blogger|bloging|blogging|blogger|adsense|search console|menulis|konten|artikel/,
+        refTitle: "Referensi & Inspirasi Blogging & SEO",
+        refItems: [
           "Google Search Central — Panduan SEO & Konten Berkualitas",
           "Pusat Bantuan Blogger & Google AdSense Resmi",
           "Riset Mandiri & Pengalaman Optimasi Blog MANCING DOLAR"
-        ];
-      } else if (/umkm|bisnis|usaha|warung|keuangan|arus kas|modal/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Bisnis UMKM";
-        refItems = [
+        ],
+        images: [
+          "1499750310107-5fef28a66643", "1432888498266-38ffec3eaf0a", "1460925895917-afdab827c52f",
+          "1486312338219-ce68d2c6f44d", "1504868584819-f8e8b4b6d7e3", "1553877522-43269d4ea984"
+        ]
+      },
+      {
+        id: "umkm",
+        regex: /umkm|bisnis|usaha|warung|keuangan|arus kas|modal|toko|dagang|jualan/,
+        refTitle: "Referensi & Inspirasi Bisnis UMKM",
+        refItems: [
           "Kementerian Koperasi dan UKM RI — Panduan Tata Kelola Keuangan Usaha Kecil",
           "Otoritas Jasa Keuangan (OJK) — Literasi Keuangan & Pemisahan Aset Usaha",
           "Praktik Pencatatan Kas Harian Pelaku UMKM"
-        ];
-      } else if (/sains|sejarah|fakta|pengetahuan/.test(catText)) {
-        refTitle = "Referensi & Inspirasi Wawasan";
-        refItems = [
+        ],
+        images: [
+          "1556742049-0cfed4f6a45d", "1554224155-6726b3ff858f", "1460925895917-afdab827c52f",
+          "1556740738-b6a63e27c4df", "1522071820081-009f0129c71c", "1497215728101-856f4ea42174"
+        ]
+      },
+      {
+        id: "wawasan",
+        regex: /sains|sejarah|fakta unik|fakta|pengetahuan|wawasan|fisika|kimia|biologi|antariksa|astronomi/,
+        refTitle: "Referensi & Inspirasi Wawasan",
+        refItems: [
           "Badan Riset dan Inovasi Nasional (BRIN) — Literasi Sains & Pengetahuan Umum",
           "Ensiklopedia Sejarah & Arsip Edukasi Terbuka",
           "Kajian Pustaka & Observasi Fenomena Sehari-hari"
-        ];
-      } else if (/trending topik|informasi|berita|kebijakan|ekonomi/.test(catText)) {
-        refTitle = "Referensi & Sumber Informasi";
-        refItems = [
+        ],
+        images: [
+          "1532094349884-543bc11b234d", "1507413245164-6160d8298b31", "1451187580459-43490279c0fa",
+          "1446776811953-b23d57bd21aa", "1582719471384-894fbb16e074", "1461360370896-922624d12aa1"
+        ]
+      },
+      {
+        id: "cloud",
+        regex: /cloudflare|workers|vps|server|cloud|hosting|devops|data center|backup/,
+        refTitle: "Referensi & Inspirasi Infrastruktur Digital",
+        refItems: [
+          "Cloudflare Workers — Dokumentasi Resmi (workers.cloudflare.com)",
+          "Panduan Keamanan & Efisiensi Server Cloud",
+          "Riset Mandiri & Pengalaman Praktis Tim MANCING DOLAR"
+        ],
+        images: [
+          "1558494949-ef010cbdcc31", "1544197150-b99a580bb7a8", "1451187580459-43490279c0fa",
+          "1597852074816-d933c7d2b988", "1518770660439-4636190af475", "1526374965328-7f61d4dc18c5"
+        ]
+      },
+      {
+        id: "keamanan",
+        regex: /keamanan siber|siber|zero-trust|enkripsi|akun|privasi|firewall|phishing/,
+        refTitle: "Referensi & Inspirasi Keamanan Digital",
+        refItems: [
+          "Kementerian Komunikasi dan Digital RI — Panduan Literasi & Keamanan Digital",
+          "Badan Siber dan Sandi Negara (BSSN) — Tips Keamanan Akun & Data",
+          "Riset Mandiri & Pengalaman Praktis Tim MANCING DOLAR"
+        ],
+        images: [
+          "1563986768609-322da13575f3", "1550751827-4bd374c3f58b", "1614064641938-3bbee52942c7",
+          "1510511459019-5dda7724fd87", "1558494949-ef010cbdcc31", "1526374965328-7f61d4dc18c5"
+        ]
+      },
+      {
+        id: "trending",
+        regex: /trending topik|informasi|berita/,
+        refTitle: "Referensi & Sumber Informasi",
+        refItems: [
           "Siaran Pers & Sumber Resmi Pemerintah / Lembaga Terkait",
           "Media Berita Nasional Terpercaya & Data Publik Terbaru",
           "Rangkuman Redaksi MANCING DOLAR"
-        ];
-      } else {
-        refTitle = "Referensi & Inspirasi Digital";
-        const isCf = /cloudflare|workers|vps/.test(catText);
-        refItems = [
-          ...(isCf ? ["Cloudflare Workers — Dokumentasi Resmi (workers.cloudflare.com)"] : []),
-          "Kementerian Komunikasi dan Digital RI — Panduan Literasi & Keamanan Digital",
-          "Dokumentasi Resmi Platform & Alat Produktivitas",
-          "Riset Mandiri & Pengalaman Praktis Tim MANCING DOLAR"
-        ];
+        ],
+        images: [
+          "1504711434969-e33886168f5c", "1495020689067-958852a7765e", "1585829365295-ab7cd400c167",
+          "1526304640581-d334cdbbf45e", "1590283603385-17ffb3a7f29f", "1559526324-4b87b5e36e44"
+        ]
       }
+    ];
 
-      const itemsHtml = refItems.map(item => `<li>${escapeHtml(item)}</li>`).join("");
-      return `<div class="mimi-reference-box" style="margin:22px 0 10px;padding:14px 16px;border-radius:10px;border-left:4px solid #d97706;background:#f8fafc;color:#1e293b;font-size:14px;line-height:1.6;"><strong style="display:block;margin-bottom:6px;color:#0f172a;">${escapeHtml(refTitle)}</strong><ul style="margin:0;padding-left:18px;">${itemsHtml}</ul></div>`;
+    const DEFAULT_CATEGORY = {
+      id: "digital",
+      refTitle: "Referensi & Inspirasi Digital",
+      refItems: [
+        "Kementerian Komunikasi dan Digital RI — Panduan Literasi & Keamanan Digital",
+        "Dokumentasi Resmi Platform & Alat Produktivitas",
+        "Riset Mandiri & Pengalaman Praktis Tim MANCING DOLAR"
+      ],
+      images: [
+        "1519389950473-47ba0277781c", "1498050108023-c5249f4df085", "1551288049-bebda4e38f71",
+        "1512941937669-90a1b58e7e9c", "1551650975-87deedd944c3", "1526374965328-7f61d4dc18c5"
+      ]
+    };
+
+    function resolveArticleCategory(title, labelsCsv) {
+      const t = String(title || "").toLowerCase();
+      const l = String(labelsCsv || "").toLowerCase();
+      // Lapis 1: Cek JUDUL artikel dulu (paling spesifik, anti-nyasar dari label umum)
+      for (const rule of CATEGORY_RULES) {
+        if (rule.regex.test(t)) return rule;
+      }
+      // Lapis 2: Cadangan jika judul terlalu umum, baru cek LABEL sidebar
+      for (const rule of CATEGORY_RULES) {
+        if (rule.regex.test(l)) return rule;
+      }
+      return DEFAULT_CATEGORY;
+    }
+
+    function buildReferenceBoxHtml(currentTitle, labelsCsv) {
+      const cat = resolveArticleCategory(currentTitle, labelsCsv);
+      const itemsHtml = cat.refItems.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+      return `<div class="mimi-reference-box" style="margin:22px 0 10px;padding:14px 16px;border-radius:10px;border-left:4px solid #d97706;background:#f8fafc;color:#1e293b;font-size:14px;line-height:1.6;"><strong style="display:block;margin-bottom:6px;color:#0f172a;">${escapeHtml(cat.refTitle)}</strong><ul style="margin:0;padding-left:18px;">${itemsHtml}</ul></div>`;
     }
 
     function injectAutoInternalLinks(html, currentTitle, labelsCsv) {
@@ -1565,7 +1732,7 @@ ${sc.audio}
       return container.innerHTML;
     }
 
-    function polishArticleMediaHtml(html, title = "MANCING DOLAR") {
+    function polishArticleMediaHtml(html, title = "MANCING DOLAR", labelsCsv = "") {
       const container = document.createElement("div");
       container.innerHTML = String(html || "");
 
@@ -1641,108 +1808,11 @@ ${sc.audio}
         }
       });
 
-      const getTopicImagePool = (tText) => {
-        const q = String(tText || "").toLowerCase();
-        const mk = (ids) => ids.map(id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
-
-        if (/otomotif|mobil|motor|kendaraan|mesin|oli|ban|aki|servis|bengkel|diesel|bensin|knalpot/.test(q)) {
-          return mk([
-            "1492144534655-ae79c964c9d7", "1503376780353-7e6692780b70", "1486262715619-67b85e0b08d3",
-            "1517524008697-84bbe3c3fd98", "1619642751034-765dfdf7c58e", "1580273916550-e323be2ae537"
-          ]);
-        }
-        if (/racikan umpan|umpan|mancing|pancing|ikan|kolam|galatama/.test(q)) {
-          return mk([
-            "1544551763-46a013bb70d5", "1504472478235-9bc48ba4d60f", "1516939884455-1445c8652f83",
-            "1534043464124-3be32fe000c9", "1498654200943-1088dd4438ae", "1524704654690-b56c05c78a00"
-          ]);
-        }
-        if (/nasi goreng|nasgor|sate|satay|ayam bakar|soto|sop|sup|bakso|mie|kuah|rawon|pepes|resep|masak|kuliner|makanan|sambal|bumbu|olahan/.test(q)) {
-          return mk([
-            "1603133872878-684f208fb84b", "1512058564366-18510be2db19", "1536304993881-ff6e9eefa2a6",
-            "1529563021893-cc83c992d75d", "1555939594-58d7cb561ad1", "1544025162-d76694265947"
-          ]);
-        }
-        if (/beauty|kecantikan|skincare|perawatan wajah|kosmetik|makeup|kulit/.test(q)) {
-          return mk([
-            "1522335789203-aabd1fc54bc9", "1596462502278-27bfdc403348", "1570172619644-dfd03ed5d881",
-            "1556228578-0d85b1a4d571", "1512496015851-a90fb38ba796", "1612817288484-6f916006741a"
-          ]);
-        }
-        if (/pertanian|berkebun|hasil bumi|tanam|pupuk|kompos|panen|hidroponik|sayur|buah/.test(q)) {
-          return mk([
-            "1466692476868-aef1dfb1e735", "1464226184884-fa280b87c399", "1523348837708-15d4a09cfac2",
-            "1416879595882-3373a0480b5b", "1592982537447-7440770cbfc9", "1500937386664-56d1dfef3854"
-          ]);
-        }
-        if (/daur ulang|sampah|limbah|lingkungan|biopori|ekosistem|hutan|sungai|alam|konservasi/.test(q)) {
-          return mk([
-            "1532996122724-e3c354a0b15b", "1611284446314-60a58ac0deb9", "1542601906990-b4d3fb778b09",
-            "1595278069441-2cf29f8005a4", "1528323273322-d81458248d40", "1604187351574-c75ca79f5807"
-          ]);
-        }
-        if (/dunia kerja|karier|karir|lamaran|cv|interview|kantor|pekerjaan/.test(q)) {
-          return mk([
-            "1497215728101-856f4ea42174", "1522071820081-009f0129c71c", "1521737604893-d14cc237f11d",
-            "1454165804606-c3d57bc86b40", "1507679799987-c73779587ccf", "1573496359142-b8d87734a5a2"
-          ]);
-        }
-        if (/motivasi|pengembangan diri|inspirasi|mindset|kebiasaan|sukses/.test(q)) {
-          return mk([
-            "1506126613408-eca07ce68773", "1499750310107-5fef28a66643", "1484480974693-6ca0a78fb36b",
-            "1517245386807-bb43f82c33c4", "1507525428034-b723cf961d3e", "1470071459604-3b5ec3a7fe05"
-          ]);
-        }
-        if (/animasi|kartun|desain|editing|video|ilustrasi|grafis/.test(q)) {
-          return mk([
-            "1574717024653-61fd2cf4d44d", "1558655146-d09347e92766", "1561070791-2526d30994b5",
-            "1536240478700-b869070f9279", "1626785774573-4b799315345d", "1542744094-3a31f272c490"
-          ]);
-        }
-        if (/seo blogger|bloging|blogging|blogger|adsense|menulis|konten|artikel/.test(q)) {
-          return mk([
-            "1499750310107-5fef28a66643", "1432888498266-38ffec3eaf0a", "1460925895917-afdab827c52f",
-            "1486312338219-ce68d2c6f44d", "1504868584819-f8e8b4b6d7e3", "1553877522-43269d4ea984"
-          ]);
-        }
-        if (/umkm|bisnis|usaha|warung|toko|dagang|jualan|modal|keuangan|arus kas|harga/.test(q)) {
-          return mk([
-            "1556742049-0cfed4f6a45d", "1554224155-6726b3ff858f", "1460925895917-afdab827c52f",
-            "1556740738-b6a63e27c4df", "1522071820081-009f0129c71c", "1497215728101-856f4ea42174"
-          ]);
-        }
-        if (/cloudflare|workers|vps|server|cloud|hosting|devops|data center|backup/.test(q)) {
-          return mk([
-            "1558494949-ef010cbdcc31", "1544197150-b99a580bb7a8", "1451187580459-43490279c0fa",
-            "1597852074816-d933c7d2b988", "1518770660439-4636190af475", "1526374965328-7f61d4dc18c5"
-          ]);
-        }
-        if (/keamanan|siber|zero-trust|enkripsi|akun|privasi|firewall|phishing/.test(q)) {
-          return mk([
-            "1563986768609-322da13575f3", "1550751827-4bd374c3f58b", "1614064641938-3bbee52942c7",
-            "1510511459019-5dda7724fd87", "1558494949-ef010cbdcc31", "1526374965328-7f61d4dc18c5"
-          ]);
-        }
-        if (/sains|sejarah|fakta|pengetahuan|wawasan|fisika|kimia|biologi|antariksa|astronomi/.test(q)) {
-          return mk([
-            "1532094349884-543bc11b234d", "1507413245164-6160d8298b31", "1451187580459-43490279c0fa",
-            "1446776811953-b23d57bd21aa", "1582719471384-894fbb16e074", "1461360370896-922624d12aa1"
-          ]);
-        }
-        if (/trending topik|informasi|berita|kebijakan|ekonomi|transportasi/.test(q)) {
-          return mk([
-            "1504711434969-e33886168f5c", "1495020689067-958852a7765e", "1585829365295-ab7cd400c167",
-            "1526304640581-d334cdbbf45e", "1590283603385-17ffb3a7f29f", "1559526324-4b87b5e36e44"
-          ]);
-        }
-        return mk([
-          "1519389950473-47ba0277781c", "1498050108023-c5249f4df085", "1551288049-bebda4e38f71",
-          "1512941937669-90a1b58e7e9c", "1551650975-87deedd944c3", "1526374965328-7f61d4dc18c5"
-        ]);
-      };
+      const resolvedCat = resolveArticleCategory(title, labelsCsv);
+      const getTopicImagePool = () => resolvedCat.images.map(id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
 
       const rawPool = getTopicImagePool(title);
-      const fifoKey = "mimi_media_fifo_" + String(title || "tech").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 12);
+      const fifoKey = "mimi_media_fifo_" + (resolvedCat.id || "digital");
       let usedRecent = [];
       try { usedRecent = JSON.parse(localStorage.getItem(fifoKey) || "[]"); } catch (_) {}
       const seed = (Date.now() + Math.floor(Math.random() * 9999)) % rawPool.length;
@@ -1756,12 +1826,9 @@ ${sc.audio}
       const seenSrc = new Set();
       let imgCount = 0;
       container.querySelectorAll("img").forEach((img) => {
-        let imgSrc = (img.getAttribute("src") || "").trim();
-        const isValidRemote = /^https?:\/\//i.test(imgSrc);
-        if (!isValidRemote) {
-          imgSrc = validPool[imgCount % validPool.length];
-          img.setAttribute("src", imgSrc);
-        }
+        // Kunci gambar 100% dari pool resmi kategori 2 lapis (Thumbnail + 2 Gambar Pendukung unik)
+        const imgSrc = validPool[imgCount % validPool.length];
+        img.setAttribute("src", imgSrc);
         if (imgCount >= 3 || !imgSrc || seenSrc.has(imgSrc)) {
           img.closest("figure")?.remove() || img.remove();
           return;
@@ -1941,25 +2008,36 @@ ${sc.audio}
           headers["Authorization"] = "Bearer " + apiKey;
           headers["X-Panel-Pin"] = apiKey;
         }
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 30000);
-        const res = await fetch(CONFIG.chatEndpoint, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            persona: "Mimi Gemini (penulis artikel SEO panjang MANCING DOLAR)",
-            intent: "article",
-            message: `Buatkan artikel blog SEO bahasa Indonesia HTML rapi yang MENDALAM (1.100–1.400 kata, estimasi baca 5–6 menit) untuk MANCING DOLAR.\nTopik: ${topic}\nLabel: ${rawLabels}\nATURAN WAJIB:\n1. JANGAN mengulang judul utama sebagai tag <h2>.\n2. Setiap <h2> WAJIB terdiri dari 2–3 paragraf lengkap disertai contoh nyata, angka/takaran, atau daftar <ul><li> praktis.\n3. Sertakan tepat 3 <figure><img src="..." alt="..." /></figure>, 1 div.mimi-callout-note, dan 1 div.mimi-callout-tips.\n4. Bagian FAQ WAJIB diawali <h2>Pertanyaan yang Sering Diajukan (FAQ)</h2> berisi 2–3 tanya jawab singkat (<br/>).\n5. Akhiri dengan <h2>Penutup</h2>. JANGAN membuat kotak/bagian Referensi karena sistem akan menambahkannya otomatis di paling bawah.\nTanpa markdown.`,
-            attachName: "",
-            history: []
-          }),
-          signal: ctrl.signal
+        const payloadBody = JSON.stringify({
+          persona: "Mimi Gemini (penulis artikel SEO panjang MANCING DOLAR)",
+          intent: "article",
+          message: `Buatkan artikel blog SEO bahasa Indonesia HTML rapi yang MENDALAM (1.100–1.400 kata, estimasi baca 5–6 menit) untuk MANCING DOLAR.\nTopik: ${topic}\nLabel: ${rawLabels}\nATURAN WAJIB:\n1. JANGAN mengulang judul utama sebagai tag <h2>.\n2. Setiap <h2> WAJIB terdiri dari 2–3 paragraf lengkap disertai contoh nyata, angka/takaran, atau daftar <ul><li> praktis.\n3. Sertakan tepat 3 <figure><img src="..." alt="..." /></figure>, 1 div.mimi-callout-note, dan 1 div.mimi-callout-tips.\n4. Bagian FAQ WAJIB diawali <h2>Pertanyaan yang Sering Diajukan (FAQ)</h2> berisi 2–3 tanya jawab singkat (<br/>).\n5. Akhiri dengan <h2>Penutup</h2>. JANGAN membuat kotak/bagian Referensi karena sistem akan menambahkannya otomatis di paling bawah.\nTanpa markdown.`,
+          attachName: "",
+          history: []
         });
-        clearTimeout(timer);
-        if (res.ok) {
-          const data = await res.json().catch(() => ({}));
-          const text = String(data?.reply || data?.text || data?.response || "").trim();
-          if (text && text.length > 180) generatedHtml = text;
+        // Anti-gagal: timeout 60 detik + 1x retry otomatis jika percobaan pertama gagal/timeout
+        for (let attempt = 1; attempt <= 2 && !generatedHtml; attempt++) {
+          if (attempt === 2) {
+            statusEl.textContent = "Mencoba ulang koneksi ke Worker AI (percobaan 2/2)...";
+          }
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 60000);
+          try {
+            const res = await fetch(CONFIG.chatEndpoint, {
+              method: "POST",
+              headers,
+              body: payloadBody,
+              signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json().catch(() => ({}));
+              const text = String(data?.reply || data?.text || data?.response || "").trim();
+              if (text && text.length > 180) generatedHtml = text;
+            }
+          } catch (_) {
+            clearTimeout(timer);
+          }
         }
       } catch (_) {}
 
@@ -1971,7 +2049,7 @@ ${sc.audio}
         }
         if (!rawTitle) titleEl.value = topic;
         const linkedHtml = injectAutoInternalLinks(generatedHtml, topic, rawLabels);
-        bodyEl.value = polishArticleMediaHtml(linkedHtml, topic);
+        bodyEl.value = polishArticleMediaHtml(linkedHtml, topic, rawLabels);
         statusEl.textContent = usedFallback
           ? "⚠️ Mode Offline (Worker /api/chat belum merespons)"
           : "✅ AI Asli Siap Kirim Draf";
@@ -2011,7 +2089,7 @@ ${sc.audio}
 
       const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
       const linkedBody = injectAutoInternalLinks(body, title, labels.join(", "));
-      const cleanHtml = polishArticleMediaHtml(linkedBody, title);
+      const cleanHtml = polishArticleMediaHtml(linkedBody, title, labels.join(", "));
       const payload = JSON.stringify({
         blogId: CONFIG.blogId,
         title,
