@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b151e" />
-  <title>Mimi Studio — Produksi Mandiri</title>
+  <title>Mimi Studio v3.55 — Produksi Mandiri</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -368,7 +368,6 @@
       color: var(--text);
     }
 
-
     /* Ruang AI: Obrolan Santai + Drawer Partner */
     .ruang-hero {
       position: relative;
@@ -445,7 +444,7 @@
       height: 100vh;
       background: var(--surface);
       border-right: 1px solid var(--border);
-      z-index: 130;
+      z-index: 200 !important;
       padding: 16px 14px;
       overflow-y: auto;
       transition: left 0.22s ease;
@@ -525,7 +524,6 @@
       cursor: pointer;
     }
 
-
     .typing-row {
       display: flex;
       align-items: center;
@@ -554,29 +552,6 @@
       40% { transform: translateY(-4px); opacity: 1; }
     }
 
-    .msg-row {
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 0.8rem;
-      line-height: 1.42;
-      max-width: 92%;
-    }
-    .msg-user {
-      align-self: flex-end;
-      background: rgba(0, 184, 132, 0.2);
-      border: 1px solid rgba(0, 184, 132, 0.42);
-      color: #ecfdf5;
-    }
-    .msg-gemini {
-      align-self: flex-start;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .msg-gpt {
-      align-self: flex-start;
-      background: rgba(168, 85, 247, 0.14);
-      border: 1px solid rgba(168, 85, 247, 0.35);
-    }
     .msg-sender {
       font-size: 0.7rem;
       font-weight: 800;
@@ -609,8 +584,6 @@
       z-index: 190;
       display: none;
     }
-    .partner-drawer { z-index: 210 !important; }
-    .radar-drawer { z-index: 200 !important; }
     .partner-bar .btn { position: relative; z-index: 5; pointer-events: auto; }
     .drawer-backdrop.open { display: block; }
     .partner-drawer {
@@ -621,7 +594,7 @@
       height: 100vh;
       background: var(--surface);
       border-left: 1px solid var(--border);
-      z-index: 130;
+      z-index: 210 !important;
       padding: 16px 14px;
       overflow-y: auto;
       transition: right 0.22s ease;
@@ -648,10 +621,8 @@
       border: 1px solid var(--accent);
     }
 
-    /* Tab Artikel: ringkas, tombol sejajar kecil, ruang HTML luas */
-    .art-card {
-      padding: 10px 10px 12px;
-    }
+    /* Tab Artikel */
+    .art-card { padding: 10px 10px 12px; }
     .art-textarea {
       min-height: 290px !important;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -731,7 +702,7 @@
           </div>
           <div>
             <label class="field-label" for="artLabels">Label Blogger</label>
-            <input type="text" id="artLabels" value="Trending Topik, Sains, Fakta Unik" />
+            <input type="text" id="artLabels" value="Teknologi, AI, Keamanan Siber" />
           </div>
         </div>
         <div class="mb-10">
@@ -789,7 +760,6 @@
           </div>
         </div>
       </div>
-
     </section>
 
     <!-- ==================== TAB VIDEO ==================== -->
@@ -863,60 +833,60 @@
       <strong style="font-size:0.92rem;">Radar Tren &amp; Analisis</strong>
       <button class="btn btn-secondary btn-sm" onclick="toggleRadarDrawer(false)">x</button>
     </div>
-      <div class="card">
-        <div class="card-title">
-          <span>Radar Tren &amp; Analisis (Mimi Gemini + Mimi GPT)</span>
+    <div class="card">
+      <div class="card-title">
+        <span>Radar Tren &amp; Analisis (Mimi Gemini + Mimi GPT)</span>
+      </div>
+      <div class="mb-10">
+        <label class="field-label" for="trendInput">Topik / Tren YouTube &amp; Google</label>
+        <textarea id="trendInput" rows="3" placeholder="Tempel judul tren, ide suara binatang, fakta sains, sejarah, atau topik yang sedang naik daun..."></textarea>
+      </div>
+      <div class="row-2 mb-10">
+        <div>
+          <label class="field-label" for="aiChannel">Target Jalur</label>
+          <select id="aiChannel">
+            <option value="nila">Si Nila Merah (Kartun 3D)</option>
+            <option value="fakta">Fakta, Sejarah &amp; Sains</option>
+          </select>
         </div>
-        <div class="mb-10">
-          <label class="field-label" for="trendInput">Topik / Tren YouTube &amp; Google</label>
-          <textarea id="trendInput" rows="3" placeholder="Tempel judul tren, ide suara binatang, fakta sains, sejarah, atau topik yang sedang naik daun..."></textarea>
-        </div>
-        <div class="row-2 mb-10">
-          <div>
-            <label class="field-label" for="aiChannel">Target Jalur</label>
-            <select id="aiChannel">
-              <option value="nila">Si Nila Merah (Kartun 3D)</option>
-              <option value="fakta">Fakta, Sejarah &amp; Sains</option>
-            </select>
-          </div>
-          <div>
-            <label class="field-label" for="aiDuration">Target Durasi</label>
-            <select id="aiDuration">
-              <option value="30">30 Detik (Shorts)</option>
-              <option value="15">15 Detik</option>
-              <option value="45">45 Detik</option>
-              <option value="60">60 Detik (1 Menit)</option>
-              <option value="90">90 Detik (1,5 Menit)</option>
-              <option value="120">2 Menit</option>
-              <option value="180">3 Menit</option>
-              <option value="300">5 Menit (Episode)</option>
-            </select>
-          </div>
-        </div>
-        <button class="btn btn-primary btn-block" onclick="runTrendAnalysis()">Analisa &amp; Racik Naskah Produksi</button>
-
-        <div id="analysisResult" style="display:none;" class="analysis-box">
-          <div class="verdict-row">
-            <strong style="font-size:0.82rem;">Hasil Riset &amp; Analisa</strong>
-            <span class="verdict-pill" id="verdictBadge">LAYAK PRODUKSI</span>
-          </div>
-          <div class="muted" id="verdictDetail"></div>
-
-          <div class="chat-bubble bubble-gemini">
-            <div class="bubble-name">Mimi Gemini (Kreatif &amp; Hook)</div>
-            <div id="geminiNote"></div>
-          </div>
-          <div class="chat-bubble bubble-gpt">
-            <div class="bubble-name">Mimi GPT (Struktur &amp; Kelayakan Klip)</div>
-            <div id="gptNote"></div>
-          </div>
-
-          <div class="row-2" style="margin-top:10px;">
-            <button class="btn btn-info btn-sm" onclick="pushAnalysisToArticle()">Kirim ke Artikel</button>
-            <button class="btn btn-primary btn-sm" onclick="pushAnalysisToVideo()">Kirim ke Produksi Video</button>
-          </div>
+        <div>
+          <label class="field-label" for="aiDuration">Target Durasi</label>
+          <select id="aiDuration">
+            <option value="30">30 Detik (Shorts)</option>
+            <option value="15">15 Detik</option>
+            <option value="45">45 Detik</option>
+            <option value="60">60 Detik (1 Menit)</option>
+            <option value="90">90 Detik (1,5 Menit)</option>
+            <option value="120">2 Menit</option>
+            <option value="180">3 Menit</option>
+            <option value="300">5 Menit (Episode)</option>
+          </select>
         </div>
       </div>
+      <button class="btn btn-primary btn-block" onclick="runTrendAnalysis()">Analisa &amp; Racik Naskah Produksi</button>
+
+      <div id="analysisResult" style="display:none;" class="analysis-box">
+        <div class="verdict-row">
+          <strong style="font-size:0.82rem;">Hasil Riset &amp; Analisa</strong>
+          <span class="verdict-pill" id="verdictBadge">LAYAK PRODUKSI</span>
+        </div>
+        <div class="muted" id="verdictDetail"></div>
+
+        <div class="chat-bubble bubble-gemini">
+          <div class="bubble-name">Mimi Gemini (Kreatif &amp; Hook)</div>
+          <div id="geminiNote"></div>
+        </div>
+        <div class="chat-bubble bubble-gpt">
+          <div class="bubble-name">Mimi GPT (Struktur &amp; Kelayakan Klip)</div>
+          <div id="gptNote"></div>
+        </div>
+
+        <div class="row-2" style="margin-top:10px;">
+          <button class="btn btn-info btn-sm" onclick="pushAnalysisToArticle()">Kirim ke Artikel</button>
+          <button class="btn btn-primary btn-sm" onclick="pushAnalysisToVideo()">Kirim ke Produksi Video</button>
+        </div>
+      </div>
+    </div>
   </aside>
 
   <div class="drawer-backdrop" id="partnerBackdrop" onclick="togglePartnerDrawer(false)"></div>
@@ -981,9 +951,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI TERKUNCI DI BELAKANG LAYAR (TIDAK MEMENUHI UI TAB VIDEO)
-    // =========================================================================
     const CONFIG = {
       workerEndpoint: "https://panel-draf-mancingdolar.yudisetiyadi001.workers.dev/api/push-draft",
       chatEndpoint: "https://panel-draf-mancingdolar.yudisetiyadi001.workers.dev/api/chat",
@@ -1006,7 +973,6 @@
       }
     };
 
-    // State aplikasi
     let state = {
       mode: localStorage.getItem("mimi_mode") || "nila",
       ratio: localStorage.getItem("mimi_ratio") || "9:16",
@@ -1019,9 +985,6 @@
       isRunningQueue: false
     };
 
-    // =========================================================================
-    // INIT & NAVIGASI TAB
-    // =========================================================================
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -1063,9 +1026,6 @@
       showToast("Kuota harian direset ke 50 token.");
     }
 
-    // =========================================================================
-    // MODE, RATIO & DURASI
-    // =========================================================================
     function setMode(mode) {
       state.mode = mode;
       localStorage.setItem("mimi_mode", mode);
@@ -1081,6 +1041,22 @@
       document.getElementById("ratio916").classList.toggle("active", ratio === "9:16");
       document.getElementById("ratio169").classList.toggle("active", ratio === "16:9");
       renderScenes();
+    }
+
+    function syncDurationControls() {
+      const durSelect = document.getElementById("durationSelect");
+      const customWrap = document.getElementById("customDurationWrap");
+      const customInput = document.getElementById("customSecInput");
+      if (!durSelect || !customWrap) return;
+      const hasOpt = Array.from(durSelect.options).some(o => o.value === String(state.totalSec));
+      if (hasOpt) {
+        durSelect.value = String(state.totalSec);
+        customWrap.style.display = "none";
+      } else {
+        durSelect.value = "custom";
+        customWrap.style.display = "block";
+        if (customInput) customInput.value = String(state.totalSec);
+      }
     }
 
     function onDurationChange() {
@@ -1227,11 +1203,43 @@
       });
     }
 
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function copyTextSafe(text, okMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(okMsg))
+          .catch(() => {
+            if (fallbackCopyText(text)) showToast(okMsg);
+            else prompt("Salin manual:", text);
+          });
+      } else {
+        if (fallbackCopyText(text)) showToast(okMsg);
+        else prompt("Salin manual:", text);
+      }
+    }
+
     function copyScenePrompt(idx) {
       const sc = state.scenes[idx];
-      navigator.clipboard?.writeText(sc.prompt)
-        .then(() => showToast(`Prompt Scene ${sc.id} disalin (${state.ratio})`))
-        .catch(() => showToast("Gagal menyalin otomatis. Cek izin browser."));
+      copyTextSafe(sc.prompt, `Prompt Scene ${sc.id} disalin (${state.ratio})`);
     }
 
     function downloadClipMeta(idx) {
@@ -1303,9 +1311,6 @@ ${sc.audio}
       showToast("Antrean berurutan selesai / dijeda sesuai kuota.");
     }
 
-    // =========================================================================
-    // RUANG AI: RADAR TREN & ANALISA
-    // =========================================================================
     function runTrendAnalysis() {
       const raw = document.getElementById("trendInput").value.trim();
       if (!raw) {
@@ -1334,16 +1339,9 @@ ${sc.audio}
       if (!state.lastAnalysis) return;
       state.mode = state.lastAnalysis.channel;
       state.totalSec = state.lastAnalysis.duration;
-      const durSelect = document.getElementById("durationSelect");
-      const hasOpt = Array.from(durSelect.options).some(o => o.value === String(state.totalSec));
-      if (hasOpt) {
-        durSelect.value = String(state.totalSec);
-        document.getElementById("customDurationWrap").style.display = "none";
-      } else {
-        durSelect.value = "custom";
-        document.getElementById("customDurationWrap").style.display = "block";
-        document.getElementById("customSecInput").value = String(state.totalSec);
-      }
+      localStorage.setItem("mimi_mode", state.mode);
+      localStorage.setItem("mimi_totalsec", String(state.totalSec));
+      syncDurationControls();
       document.getElementById("modeNilaBtn").classList.toggle("active", state.mode === "nila");
       document.getElementById("modeFaktaBtn").classList.toggle("active", state.mode === "fakta");
       rebuildScenesFromTemplate(state.lastAnalysis.topic);
@@ -1374,15 +1372,13 @@ ${sc.audio}
         .replace(/dicari pembaca\s+mancing\s+dolar[^.]*\.?/gi, "")
         .replace(/\s+/g, " ")
         .trim();
-      const base = plain || title;
-      const desc = base.length > 155 ? base.slice(0, 152).replace(/\s+\S*$/, "") + "..." : base;
+      const labelsCsv = (document.getElementById("artLabels")?.value || "").trim();
+      const desc = buildSeoMetaDescription(title, labelsCsv, plain);
       if (!desc) {
         showToast("Belum ada deskripsi untuk disalin.");
         return;
       }
-      navigator.clipboard?.writeText(desc)
-        .then(() => showToast("Deskripsi SEO disalin."))
-        .catch(() => showToast("Gagal menyalin otomatis."));
+      copyTextSafe(desc, "Deskripsi SEO disalin.");
     }
 
     function clearCasualChat() {
@@ -1391,19 +1387,235 @@ ${sc.audio}
         lastReplyBySender = { gemini: "", gpt: "" };
       }
       localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory));
-      updateChatStyleChip();
+      updateChatStyleChip(false);
       renderChatStream();
       showToast("Riwayat chat dihapus.");
     }
 
-    // =========================================================================
-    // TAB ARTIKEL: PUSH DRAFT KE BLOGGER
-    // =========================================================================
+    const KNOWN_PUBLISHED_POSTS = [
+      {
+        title: "Potensi Kekayaan Energi Hijau Indonesia 2027: Data, Tantangan, dan Peluang Transisi Energi Bersih",
+        url: "https://mancingdolar.blogspot.com/2026/12/potensi-kekayaan-energi-hijau-indonesia-2027.html",
+        labels: ["Trending Topik", "Energi", "Teknologi"]
+      },
+      {
+        title: "Kebijakan WFA Nataru 2026: Menaker Tegaskan Hak Cuti dan Upah Buruh Tetap Utuh",
+        url: "https://mancingdolar.blogspot.com/2026/12/kebijakan-wfa-nataru-2026-menaker.html",
+        labels: ["Trending Topik", "Kebijakan", "Kerja"]
+      },
+      {
+        title: "Lonjakan 9,5 Juta Penumpang di 38 Bandara RI Akhir 2026: Analisis Dampak Ekonomi",
+        url: "https://mancingdolar.blogspot.com/2026/12/lonjakan-9-5-juta-penumpang-bandara-ri-2026.html",
+        labels: ["Trending Topik", "Ekonomi", "Transportasi"]
+      },
+      {
+        title: "Keahlian Prompt Engineering 2027: Cara Hasilkan Dolar dari Keterampilan Digital",
+        url: "https://mancingdolar.blogspot.com/2026/12/keahlian-prompt-engineering-2027.html",
+        labels: ["Teknologi", "AI", "Keterampilan Digital"]
+      },
+      {
+        title: "Peluang Bisnis Daur Ulang Sampah Elektronik (E-Waste) 2027",
+        url: "https://mancingdolar.blogspot.com/2026/12/peluang-bisnis-daur-ulang-e-waste-2027.html",
+        labels: ["Daur Ulang", "Bisnis", "Teknologi"]
+      },
+      {
+        title: "Peluang Bisnis Olahan Tepung Mocaf 2027: Alternatif Terigu & Potensi UMKM",
+        url: "https://mancingdolar.blogspot.com/2026/12/peluang-bisnis-olahan-tepung-mocaf-2027.html",
+        labels: ["Olahan Makanan", "UMKM", "Bisnis"]
+      }
+    ];
+
+    function buildReferenceBoxHtml(currentTitle, labelsCsv) {
+      const catText = (String(currentTitle || "") + " " + String(labelsCsv || "")).toLowerCase();
+      let refTitle = "Referensi & Inspirasi";
+      let refItems = [];
+
+      if (/olahan makanan|resep|makanan|kuliner|sate|soto|nasi goreng|pepes|ayam bakar|sambal|masak/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Kuliner Nusantara";
+        refItems = [
+          "Kementerian Pariwisata dan Ekonomi Kreatif RI — Khazanah Kuliner Tradisional Indonesia",
+          "Badan Pangan Nasional — Panduan Bahan Pangan Segar & Aman untuk Keluarga",
+          "Arsip Resep Nusantara & Pengalaman Dapur Rumahan"
+        ];
+      } else if (/racikan umpan|umpan|mancing|ikan|pancing|kolam|galatama/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Memancing";
+        refItems = [
+          "Komunitas Pemancing Nusantara — Pengalaman Racikan Umpan & Teknik Mancing",
+          "Panduan Karakteristik Air & Perilaku Ikan Air Tawar / Laut",
+          "Catatan Lapangan & Uji Coba Umpan Harian"
+        ];
+      } else if (/pertanian|berkebun|hasil bumi|tanam|pupuk|kompos|panen|hidroponik/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Pertanian";
+        refItems = [
+          "Kementerian Pertanian RI — Panduan Budidaya & Pemupukan Ramah Lingkungan",
+          "Balai Pengkajian Teknologi Pertanian — Praktik Efisiensi Lahan Sempit",
+          "Pengalaman Lapangan & Catatan Berkebun Mandiri"
+        ];
+      } else if (/daur ulang|lingkungan|sampah|limbah|ekosistem|biopori/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Lingkungan";
+        refItems = [
+          "Kementerian Lingkungan Hidup dan Kehutanan RI — Pengelolaan Sampah Berkelanjutan",
+          "Panduan Praktis Bank Sampah & Kompos Rumah Tangga",
+          "Studi Kasus Daur Ulang & Pengurangan Limbah Harian"
+        ];
+      } else if (/otomotif|mobil|motor|kendaraan|mesin|oli|ban|aki|servis|bengkel|diesel|bensin/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Otomotif";
+        refItems = [
+          "Buku Manual Pemilik Kendaraan & Panduan Perawatan Berkala Pabrikan",
+          "Asosiasi Industri & Bengkel Resmi Otomotif Indonesia",
+          "Pengalaman Lapangan & Tips Perawatan Kendaraan Harian"
+        ];
+      } else if (/beauty|kecantikan|skincare|perawatan wajah|kosmetik|makeup/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Perawatan & Kecantikan";
+        refItems = [
+          "BPOM RI — Cek Keamanan & Izin Edar Produk Kosmetik",
+          "Panduan Dermatologi Dasar untuk Perawatan Kulit Harian",
+          "Review & Pengalaman Penggunaan Produk yang Aman"
+        ];
+      } else if (/dunia kerja|karier|karir|lamaran|cv|interview|produktivitas|kerja/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Dunia Kerja";
+        refItems = [
+          "Kementerian Ketenagakerjaan RI — Informasi & Regulasi Dunia Kerja",
+          "Panduan Pengembangan Karier & Keterampilan Profesional",
+          "Pengalaman Praktis & Tips Manajemen Kerja Harian"
+        ];
+      } else if (/motivasi|pengembangan diri|inspirasi|mindset|kebiasaan/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Pengembangan Diri";
+        refItems = [
+          "Kajian Psikologi Positif & Pembentukan Kebiasaan Baik",
+          "Literatur Pengembangan Diri & Manajemen Waktu",
+          "Refleksi & Pengalaman Nyata Sehari-hari"
+        ];
+      } else if (/animasi|kartun|desain|editing|video/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Kreatif & Animasi";
+        refItems = [
+          "Panduan Dasar Prinsip Animasi & Storytelling Visual",
+          "Dokumentasi Resmi Perangkat Lunak Kreatif & Editing",
+          "Pengalaman Produksi Konten Visual Tim MANCING DOLAR"
+        ];
+      } else if (/seo blogger|bloging|blogging|blogger|adsense|search console/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Blogging & SEO";
+        refItems = [
+          "Google Search Central — Panduan SEO & Konten Berkualitas",
+          "Pusat Bantuan Blogger & Google AdSense Resmi",
+          "Riset Mandiri & Pengalaman Optimasi Blog MANCING DOLAR"
+        ];
+      } else if (/umkm|bisnis|usaha|warung|keuangan|arus kas|modal/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Bisnis UMKM";
+        refItems = [
+          "Kementerian Koperasi dan UKM RI — Panduan Tata Kelola Keuangan Usaha Kecil",
+          "Otoritas Jasa Keuangan (OJK) — Literasi Keuangan & Pemisahan Aset Usaha",
+          "Praktik Pencatatan Kas Harian Pelaku UMKM"
+        ];
+      } else if (/sains|sejarah|fakta|pengetahuan/.test(catText)) {
+        refTitle = "Referensi & Inspirasi Wawasan";
+        refItems = [
+          "Badan Riset dan Inovasi Nasional (BRIN) — Literasi Sains & Pengetahuan Umum",
+          "Ensiklopedia Sejarah & Arsip Edukasi Terbuka",
+          "Kajian Pustaka & Observasi Fenomena Sehari-hari"
+        ];
+      } else if (/trending topik|informasi|berita|kebijakan|ekonomi/.test(catText)) {
+        refTitle = "Referensi & Sumber Informasi";
+        refItems = [
+          "Siaran Pers & Sumber Resmi Pemerintah / Lembaga Terkait",
+          "Media Berita Nasional Terpercaya & Data Publik Terbaru",
+          "Rangkuman Redaksi MANCING DOLAR"
+        ];
+      } else {
+        refTitle = "Referensi & Inspirasi Digital";
+        const isCf = /cloudflare|workers|vps/.test(catText);
+        refItems = [
+          ...(isCf ? ["Cloudflare Workers — Dokumentasi Resmi (workers.cloudflare.com)"] : []),
+          "Kementerian Komunikasi dan Digital RI — Panduan Literasi & Keamanan Digital",
+          "Dokumentasi Resmi Platform & Alat Produktivitas",
+          "Riset Mandiri & Pengalaman Praktis Tim MANCING DOLAR"
+        ];
+      }
+
+      const itemsHtml = refItems.map(item => `<li>${escapeHtml(item)}</li>`).join("");
+      return `<div class="mimi-reference-box" style="margin:22px 0 10px;padding:14px 16px;border-radius:10px;border-left:4px solid #d97706;background:#f8fafc;color:#1e293b;font-size:14px;line-height:1.6;"><strong style="display:block;margin-bottom:6px;color:#0f172a;">${escapeHtml(refTitle)}</strong><ul style="margin:0;padding-left:18px;">${itemsHtml}</ul></div>`;
+    }
+
+    function injectAutoInternalLinks(html, currentTitle, labelsCsv) {
+      let cleaned = String(html || "")
+        .replace(/(?:<p>\s*)?<?\s*div\s+class=(["'])(mimi-callout-(?:note|tips))\1\s*>/gi, '<div class="$2">')
+        .replace(/<p[^>]*>\s*<\s*<\/p>/gi, '')
+        .replace(/<p[^>]*>\s*Referensi\s*:\s*[\s\S]*?<\/p>/gi, "")
+        .replace(/<Referensi>[\s\S]*?<\/Referensi>/gi, "");
+
+      const container = document.createElement("div");
+      container.innerHTML = cleaned;
+      container.querySelectorAll(".mimi-internal-links").forEach(el => el.remove());
+
+      // Cegah kotak Referensi dobel: cek apakah sudah ada heading/box Referensi dari AI
+      const hasAiRefHeading = Array.from(container.querySelectorAll("h2, h3, strong"))
+        .some(el => /^\s*referensi\b/i.test((el.textContent || "").trim()));
+      const existingRefBox = container.querySelector(".mimi-reference-box");
+
+      if (!existingRefBox && !hasAiRefHeading) {
+        const refWrap = document.createElement("div");
+        refWrap.innerHTML = buildReferenceBoxHtml(currentTitle, labelsCsv);
+        const refBox = refWrap.firstElementChild;
+        if (refBox) container.appendChild(refBox);
+      } else if (existingRefBox) {
+        // Pastikan selalu di paling akhir (setelah Penutup, tidak ada paragraf nyasar di bawahnya)
+        container.appendChild(existingRefBox);
+      }
+
+      return container.innerHTML;
+    }
+
     function polishArticleMediaHtml(html, title = "MANCING DOLAR") {
       const container = document.createElement("div");
       container.innerHTML = String(html || "");
 
-      // Rapikan kotak callout (Catatan Penting & Tips Penting) agar tetap utuh saat dikirim ke Blogger
+      const normText = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const normTitle = normText(title);
+
+      // 1. Hapus H2/H3 pertama jika dobel dengan judul utama artikel (agar tidak muncul di Daftar Isi)
+      const firstHeading = container.querySelector("h2, h3");
+      if (firstHeading && normTitle && normText(firstHeading.textContent) === normTitle) {
+        firstHeading.remove();
+      }
+
+      // 2. Pastikan paragraf FAQ selalu punya subjudul <h2>FAQ</h2> yang rapi
+      const hasFaqHeading = Array.from(container.querySelectorAll("h2, h3"))
+        .some(h => /faq|pertanyaan yang sering diajukan/i.test(h.textContent || ""));
+      if (!hasFaqHeading) {
+        const faqP = Array.from(container.querySelectorAll("p"))
+          .find(p => /^\s*(?:apakah|bagaimana|mengapa|kapan|berapa|q\s*:)/i.test((p.textContent || "").trim()));
+        if (faqP && faqP.parentNode) {
+          const faqH2 = document.createElement("h2");
+          faqH2.textContent = "Pertanyaan yang Sering Diajukan (FAQ)";
+          faqP.parentNode.insertBefore(faqH2, faqP);
+        }
+      }
+
+      // 2b. Rapikan baris Q: / A: di dalam paragraf FAQ agar tidak menempel
+      container.querySelectorAll("p").forEach((p) => {
+        const txt = p.textContent || "";
+        if (/\bQ\s*:/.test(txt) && /\bA\s*:/.test(txt)) {
+          let h = p.innerHTML;
+          h = h.replace(/(?<!^)(?<!<br>)(?<!<br\/>)(?<!<br \/>)\s*(?:<br\s*\/?>\s*)?(<strong>\s*)?(Q\s*:)/gi, "<br/><br/>$1$2");
+          h = h.replace(/(?<!^)(?<!<br>)(?<!<br\/>)(?<!<br \/>)\s*(?:<br\s*\/?>\s*)?(<strong>\s*)?(A\s*:)/gi, "<br/>$1$2");
+          h = h.replace(/^(?:<br\s*\/?>\s*)+/i, "");
+          p.innerHTML = h;
+        }
+      });
+
+      // 3. Jika ada paragraf nyasar setelah kotak Referensi, pindahkan ke sebelum kotak Referensi
+      const refBox = container.querySelector(".mimi-reference-box");
+      if (refBox) {
+        let next = refBox.nextElementSibling;
+        while (next) {
+          const cur = next;
+          next = next.nextElementSibling;
+          if (cur.tagName === "P" && (cur.textContent || "").trim().length > 0) {
+            refBox.parentNode.insertBefore(cur, refBox);
+          }
+        }
+      }
+
       container.querySelectorAll(".mimi-callout-note, .mimi-callout-tips").forEach((box) => {
         const isTip = box.classList.contains("mimi-callout-tips");
         box.style.cssText = isTip
@@ -1411,7 +1623,6 @@ ${sc.audio}
           : "margin:18px 0;padding:14px 16px;border-radius:10px;border-left:4px solid #0284c7;background:#f0f9ff;color:#0f172a;font-size:14px;line-height:1.55;";
       });
 
-      // Hapus blok FAQ ganda jika muncul berulang
       const headings = Array.from(container.querySelectorAll("h2, h3"));
       let faqSeen = false;
       headings.forEach((h) => {
@@ -1430,23 +1641,144 @@ ${sc.audio}
         }
       });
 
-      // Rapikan semua gambar + buang caption prompt mentah
+      const getTopicImagePool = (tText) => {
+        const q = String(tText || "").toLowerCase();
+        const mk = (ids) => ids.map(id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1200&q=80`);
+
+        if (/otomotif|mobil|motor|kendaraan|mesin|oli|ban|aki|servis|bengkel|diesel|bensin|knalpot/.test(q)) {
+          return mk([
+            "1492144534655-ae79c964c9d7", "1503376780353-7e6692780b70", "1486262715619-67b85e0b08d3",
+            "1517524008697-84bbe3c3fd98", "1619642751034-765dfdf7c58e", "1580273916550-e323be2ae537"
+          ]);
+        }
+        if (/racikan umpan|umpan|mancing|pancing|ikan|kolam|galatama/.test(q)) {
+          return mk([
+            "1544551763-46a013bb70d5", "1504472478235-9bc48ba4d60f", "1516939884455-1445c8652f83",
+            "1534043464124-3be32fe000c9", "1498654200943-1088dd4438ae", "1524704654690-b56c05c78a00"
+          ]);
+        }
+        if (/nasi goreng|nasgor|sate|satay|ayam bakar|soto|sop|sup|bakso|mie|kuah|rawon|pepes|resep|masak|kuliner|makanan|sambal|bumbu|olahan/.test(q)) {
+          return mk([
+            "1603133872878-684f208fb84b", "1512058564366-18510be2db19", "1536304993881-ff6e9eefa2a6",
+            "1529563021893-cc83c992d75d", "1555939594-58d7cb561ad1", "1544025162-d76694265947"
+          ]);
+        }
+        if (/beauty|kecantikan|skincare|perawatan wajah|kosmetik|makeup|kulit/.test(q)) {
+          return mk([
+            "1522335789203-aabd1fc54bc9", "1596462502278-27bfdc403348", "1570172619644-dfd03ed5d881",
+            "1556228578-0d85b1a4d571", "1512496015851-a90fb38ba796", "1612817288484-6f916006741a"
+          ]);
+        }
+        if (/pertanian|berkebun|hasil bumi|tanam|pupuk|kompos|panen|hidroponik|sayur|buah/.test(q)) {
+          return mk([
+            "1466692476868-aef1dfb1e735", "1464226184884-fa280b87c399", "1523348837708-15d4a09cfac2",
+            "1416879595882-3373a0480b5b", "1592982537447-7440770cbfc9", "1500937386664-56d1dfef3854"
+          ]);
+        }
+        if (/daur ulang|sampah|limbah|lingkungan|biopori|ekosistem|hutan|sungai|alam|konservasi/.test(q)) {
+          return mk([
+            "1532996122724-e3c354a0b15b", "1611284446314-60a58ac0deb9", "1542601906990-b4d3fb778b09",
+            "1595278069441-2cf29f8005a4", "1528323273322-d81458248d40", "1604187351574-c75ca79f5807"
+          ]);
+        }
+        if (/dunia kerja|karier|karir|lamaran|cv|interview|kantor|pekerjaan/.test(q)) {
+          return mk([
+            "1497215728101-856f4ea42174", "1522071820081-009f0129c71c", "1521737604893-d14cc237f11d",
+            "1454165804606-c3d57bc86b40", "1507679799987-c73779587ccf", "1573496359142-b8d87734a5a2"
+          ]);
+        }
+        if (/motivasi|pengembangan diri|inspirasi|mindset|kebiasaan|sukses/.test(q)) {
+          return mk([
+            "1506126613408-eca07ce68773", "1499750310107-5fef28a66643", "1484480974693-6ca0a78fb36b",
+            "1517245386807-bb43f82c33c4", "1507525428034-b723cf961d3e", "1470071459604-3b5ec3a7fe05"
+          ]);
+        }
+        if (/animasi|kartun|desain|editing|video|ilustrasi|grafis/.test(q)) {
+          return mk([
+            "1574717024653-61fd2cf4d44d", "1558655146-d09347e92766", "1561070791-2526d30994b5",
+            "1536240478700-b869070f9279", "1626785774573-4b799315345d", "1542744094-3a31f272c490"
+          ]);
+        }
+        if (/seo blogger|bloging|blogging|blogger|adsense|menulis|konten|artikel/.test(q)) {
+          return mk([
+            "1499750310107-5fef28a66643", "1432888498266-38ffec3eaf0a", "1460925895917-afdab827c52f",
+            "1486312338219-ce68d2c6f44d", "1504868584819-f8e8b4b6d7e3", "1553877522-43269d4ea984"
+          ]);
+        }
+        if (/umkm|bisnis|usaha|warung|toko|dagang|jualan|modal|keuangan|arus kas|harga/.test(q)) {
+          return mk([
+            "1556742049-0cfed4f6a45d", "1554224155-6726b3ff858f", "1460925895917-afdab827c52f",
+            "1556740738-b6a63e27c4df", "1522071820081-009f0129c71c", "1497215728101-856f4ea42174"
+          ]);
+        }
+        if (/cloudflare|workers|vps|server|cloud|hosting|devops|data center|backup/.test(q)) {
+          return mk([
+            "1558494949-ef010cbdcc31", "1544197150-b99a580bb7a8", "1451187580459-43490279c0fa",
+            "1597852074816-d933c7d2b988", "1518770660439-4636190af475", "1526374965328-7f61d4dc18c5"
+          ]);
+        }
+        if (/keamanan|siber|zero-trust|enkripsi|akun|privasi|firewall|phishing/.test(q)) {
+          return mk([
+            "1563986768609-322da13575f3", "1550751827-4bd374c3f58b", "1614064641938-3bbee52942c7",
+            "1510511459019-5dda7724fd87", "1558494949-ef010cbdcc31", "1526374965328-7f61d4dc18c5"
+          ]);
+        }
+        if (/sains|sejarah|fakta|pengetahuan|wawasan|fisika|kimia|biologi|antariksa|astronomi/.test(q)) {
+          return mk([
+            "1532094349884-543bc11b234d", "1507413245164-6160d8298b31", "1451187580459-43490279c0fa",
+            "1446776811953-b23d57bd21aa", "1582719471384-894fbb16e074", "1461360370896-922624d12aa1"
+          ]);
+        }
+        if (/trending topik|informasi|berita|kebijakan|ekonomi|transportasi/.test(q)) {
+          return mk([
+            "1504711434969-e33886168f5c", "1495020689067-958852a7765e", "1585829365295-ab7cd400c167",
+            "1526304640581-d334cdbbf45e", "1590283603385-17ffb3a7f29f", "1559526324-4b87b5e36e44"
+          ]);
+        }
+        return mk([
+          "1519389950473-47ba0277781c", "1498050108023-c5249f4df085", "1551288049-bebda4e38f71",
+          "1512941937669-90a1b58e7e9c", "1551650975-87deedd944c3", "1526374965328-7f61d4dc18c5"
+        ]);
+      };
+
+      const rawPool = getTopicImagePool(title);
+      const fifoKey = "mimi_media_fifo_" + String(title || "tech").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 12);
+      let usedRecent = [];
+      try { usedRecent = JSON.parse(localStorage.getItem(fifoKey) || "[]"); } catch (_) {}
+      const seed = (Date.now() + Math.floor(Math.random() * 9999)) % rawPool.length;
+      const rotated = [...rawPool.slice(seed), ...rawPool.slice(0, seed)];
+      const fresh = rotated.filter(u => !usedRecent.includes(u));
+      const validPool = fresh.length >= 3 ? [...fresh, ...rotated.filter(u => !fresh.includes(u))] : rotated;
+      try {
+        localStorage.setItem(fifoKey, JSON.stringify([...validPool.slice(0, 3), ...usedRecent].slice(0, 15)));
+      } catch (_) {}
+
       const seenSrc = new Set();
-      container.querySelectorAll("img").forEach((img, idx) => {
-        const imgSrc = (img.getAttribute("src") || "").trim();
-        const key = imgSrc.split("?")[0] || imgSrc;
-        if (!imgSrc || seenSrc.has(key)) {
+      let imgCount = 0;
+      container.querySelectorAll("img").forEach((img) => {
+        let imgSrc = (img.getAttribute("src") || "").trim();
+        const isValidRemote = /^https?:\/\//i.test(imgSrc);
+        if (!isValidRemote) {
+          imgSrc = validPool[imgCount % validPool.length];
+          img.setAttribute("src", imgSrc);
+        }
+        if (imgCount >= 3 || !imgSrc || seenSrc.has(imgSrc)) {
           img.closest("figure")?.remove() || img.remove();
           return;
         }
-        seenSrc.add(key);
+        seenSrc.add(imgSrc);
+        const fbSrc = validPool[(imgCount + 1) % validPool.length];
+        img.setAttribute("data-fallback-src", fbSrc);
+        imgCount++;
 
-        const cleanAlt = `${title} - ilustrasi ${idx + 1}`;
+        const cleanAlt = `${title} - ilustrasi ${imgCount}`;
         img.setAttribute("alt", cleanAlt);
-        img.setAttribute("loading", idx === 0 ? "eager" : "lazy");
+        img.setAttribute("loading", "eager");
         img.setAttribute("data-watermark", "none");
         img.setAttribute("onerror", "if(this.dataset.fallbackSrc&&this.src!==this.dataset.fallbackSrc){this.src=this.dataset.fallbackSrc;this.dataset.fallbackSrc='';}");
-        img.style.cssText = "width:100%;max-width:100%;height:auto;max-height:360px;object-fit:cover;display:block;";
+        img.style.cssText = imgSrc.includes("pollinations.ai")
+          ? "width:100%;max-width:100%;height:auto;max-height:360px;object-fit:cover;object-position:center 22%;transform:scale(1.12);transform-origin:top left;display:block;"
+          : "width:100%;max-width:100%;height:auto;max-height:360px;object-fit:cover;object-position:center;display:block;";
 
         const parentFig = img.closest("figure");
         if (parentFig) {
@@ -1466,65 +1798,124 @@ ${sc.audio}
       return container.innerHTML;
     }
 
-    function buildSeoTitleFromLabel(rawLabel) {
-      const label = String(rawLabel || "Trending Topik").split(",")[0].trim() || "Trending Topik";
-      const map = {
-        "olahan makanan": "Resep & Ide Olahan Makanan Praktis untuk Usaha Rumahan",
-        "trending topik": "Tren Terbaru yang Wajib Diketahui & Cara Memanfaatkannya",
-        "sains": "Penjelasan Ilmiah & Fakta Sains di Balik Fenomena Harian",
-        "fakta unik": "Fakta Unik & Fenomena Menarik yang Jarang Disadari",
-        "teknologi": "Panduan Praktis Teknologi & Otomatisasi Kerja Harian",
-        "bisnis": "Strategi Memulai Usaha & Mengoptimalkan Margin Keuntungan"
+    function getDynamicDateInfo() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const nextYear = year + 1;
+      const monthsId = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      const monthName = monthsId[now.getMonth()];
+      const day = now.getDate();
+      return {
+        year, nextYear, monthName, day,
+        monthYear: `${monthName} ${year}`,
+        fullDate: `${day} ${monthName} ${year}`,
+        iso: now.toISOString().slice(0, 10)
       };
+    }
+
+    function buildSeoMetaDescription(title, labelsCsv, rawBodyText) {
+      const cleanTitle = String(title || "").trim();
+      const primaryLabel = String(labelsCsv || "").split(",")[0]?.trim() || "Panduan";
+      const cleanBody = String(rawBodyText || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/dicari pembaca\s+mancing\s+dolar[^.]*\.?/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const options = [
+        `${cleanTitle}. Panduan ${primaryLabel.toLowerCase()} lengkap dengan langkah praktis, tips lapangan, dan evaluasi hasil.`,
+        `${cleanTitle}. Simak ringkasan praktis seputar ${primaryLabel.toLowerCase()}, titik kritis, dan cara menerapkannya.`,
+        `Panduan ${primaryLabel.toLowerCase()} lengkap: ${cleanTitle}. Berisi langkah kerja praktis dan checklist eksekusi.`,
+        `Pelajari ${cleanTitle} melalui panduan ringkas, contoh nyata, dan tips praktis yang mudah diikuti.`
+      ];
+      for (const opt of options) {
+        if (opt.length <= 150) return opt;
+      }
+
+      if (cleanBody) {
+        const sentences = cleanBody.split(/(?<=[.!?])\s+/).filter(Boolean);
+        let acc = "";
+        for (const s of sentences) {
+          const next = acc ? `${acc} ${s}` : s;
+          if (next.length <= 150) acc = next;
+          else break;
+        }
+        if (acc.length >= 90) return acc;
+      }
+
+      const base = `${cleanTitle}: panduan ${primaryLabel.toLowerCase()} praktis untuk pembaca.`;
+      if (base.length <= 150) return base;
+      const cut = base.slice(0, 149);
+      const lastSpace = cut.lastIndexOf(" ");
+      return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:\-–—]+$/, "") + ".";
+    }
+
+    function buildSeoTitleFromLabel(rawLabel) {
+      const dt = getDynamicDateInfo();
+      const parts = String(rawLabel || "Teknologi").split(",").map(s => s.trim()).filter(Boolean);
+      const label = parts[0] || "Teknologi";
       const key = label.toLowerCase();
-      if (map[key]) return map[key];
-      return `Panduan ${label}: Cara Memulai, Tips Praktis & Kesalahan Umum`;
+      let recent = [];
+      try {
+        recent = JSON.parse(localStorage.getItem("mimi_recent_draft_titles") || "[]").map(s => String(s).toLowerCase());
+      } catch (_) {}
+
+      const bank = {
+        "teknologi": [
+          "AI Agent & Edge Computing: Arsitektur Kerja Hemat Biaya yang Menggeser SaaS Mahal",
+          "Keamanan Siber Zero-Trust: Celah Utama Akun Bisnis & Cara Menguncinya",
+          "Otomatisasi Kerja Tanpa Server: Kapan Cloudflare Workers Lebih Untung dari VPS"
+        ],
+        "trending topik": [
+          `Perkembangan Ekonomi & Transisi Energi ${dt.monthName} ${dt.year}: Fakta Lapangan & Peluang Nyata`,
+          `Kebijakan Kerja & Peta Biaya ${dt.year}: Hak Pekerja, Efisiensi Bisnis & Antisipasi`
+        ],
+        "olahan makanan": [
+          "Resep Sate Ayam Bumbu Kacang Empuk & Gurih: Takaran Pas dan Tips Bakaran Merata",
+          "Resep Ayam Bakar Kecap Pedas Manis: Bumbu Meresap Sampai Tulang & Anti Gosong"
+        ]
+      };
+      const pool = bank[key] || [
+        `Panduan Praktis ${label}: Langkah Penting agar Hasilnya Konsisten`,
+        `Mengenal ${label} Lebih Dekat: Kebiasaan, Kesalahan Umum & Tips Nyata`
+      ];
+      const fresh = pool.filter(t => !recent.includes(t.toLowerCase()));
+      const pickFrom = fresh.length ? fresh : pool;
+      return pickFrom[(Date.now() + Math.floor(Math.random() * 17)) % pickFrom.length];
     }
 
     function buildRichFallbackArticleHtml(topic, labelsCsv) {
-      const cleanTopic = String(topic || "").replace(/^panduan lengkap\s+/i, "").trim() || "Olahan Makanan";
-      const safeTopic = escapeHtml(cleanTopic);
+      const cleanTopic = String(topic || "").replace(/^panduan lengkap\s+/i, "").trim() || "Teknologi";
       const labelList = labelsCsv.split(",").map(s => s.trim()).filter(Boolean);
-      const mainLabel = escapeHtml(labelList[0] || "Trending Topik");
-      const labelKey = (labelList[0] || "food").toLowerCase();
-
-      // Pilih 3 foto bersih tanpa watermark & sesuai topik (tanpa SVG data-URI panjang di textarea)
-      const isFood = /makanan|resep|kuliner|usaha|umkm|olahan|masak|kue|minuman/i.test(cleanTopic + " " + labelKey);
-      const runSeed = Date.now() % 10000;
-      const thumbSrc = isFood
-        ? `https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1200&q=80&v=${runSeed}`
-        : `https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80&v=${runSeed}`;
-      const img1Src = isFood
-        ? `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=960&q=80&v=${runSeed}`
-        : `https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=960&q=80&v=${runSeed}`;
-      const img2Src = isFood
-        ? `https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=960&q=80&v=${runSeed}`
-        : `https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=960&q=80&v=${runSeed}`;
-
-      const fallback1 = `https://picsum.photos/seed/mimi-food-a-${runSeed}/1200/675`;
-      const fallback2 = `https://picsum.photos/seed/mimi-food-b-${runSeed}/960/540`;
-      const fallback3 = `https://picsum.photos/seed/mimi-food-c-${runSeed}/960/540`;
+      const mainLabelRaw = labelList[0] || "Trending Topik";
+      const safeTopic = escapeHtml(cleanTopic);
+      const slug = cleanTopic.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 68);
+      const metaDesc = buildSeoMetaDescription(cleanTopic, labelsCsv, "");
+      const runSeed = Date.now() % 100000;
+      const thumbSrc = `https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1200&q=80&v=${runSeed}`;
+      const img1Src = `https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80&v=${runSeed + 1}`;
+      const img2Src = `https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80&v=${runSeed + 2}`;
 
       return [
-        `<figure class="mimi-thumb"><img src="${thumbSrc}" data-fallback-src="${fallback1}" alt="${safeTopic} - gambar utama" /></figure>`,
-        `<p><strong>${safeTopic}</strong> mencakup pemilihan bahan baku, teknik pengolahan yang tepat, hingga cara menjaga kualitas rasa maupun daya simpan. Pembahasan ini disusun agar mudah diikuti baik untuk kebutuhan harian di rumah maupun pengembangan produk.</p>`,
-        `<h2>1. Dasar Pemilihan Bahan &amp; Persiapan</h2>`,
-        `<p>Kualitas akhir dari <strong>${safeTopic}</strong> sangat ditentukan sejak tahap seleksi bahan. Pilih komponen yang segar, seragam, serta sesuai dengan metode pemasakan agar tekstur dan aroma tetap stabil.</p>`,
-        `<div class="mimi-callout-note"><strong>Catatan Penting:</strong> Utamakan konsistensi takaran, suhu, dan waktu proses sebelum menambah variasi rasa. Catatan kecil di tiap batch membantu menekan pemborosan bahan.</div>`,
-        `<h2>2. Tahapan Eksekusi yang Efisien</h2>`,
-        `<p>Gunakan alur kerja terukur agar waktu produksi lebih singkat tanpa mengorbankan hasil:</p>`,
-        `<ul>`,
-        `  <li><strong>Persiapan awal:</strong> siapkan seluruh bahan dan peralatan sebelum menyalakan api atau memulai proses utama.</li>`,
-        `  <li><strong>Kontrol proses:</strong> pantau perubahan warna, kekentalan, atau kematangan secara berkala.</li>`,
-        `  <li><strong>Penyelesaian &amp; pengemasan:</strong> dinginkan sesuai standar sebelum disimpan atau disajikan.</li>`,
-        `</ul>`,
-        `<figure><img src="${img1Src}" data-fallback-src="${fallback2}" alt="${safeTopic} - tahap persiapan" /></figure>`,
-        `<h2>3. Cara Menghindari Kegagalan Umum</h2>`,
-        `<p>Kesalahan seperti terlalu lama memanaskan, salah rasio bumbu, atau pengemasan saat masih panas sering membuat hasil cepat turun mutunya. Lakukan uji coba skala kecil terlebih dahulu sebelum memperbesar kapasitas.</p>`,
-        `<figure><img src="${img2Src}" data-fallback-src="${fallback3}" alt="${safeTopic} - hasil akhir" /></figure>`,
-        `<div class="mimi-callout-tips"><strong>Tips Penting:</strong><br/>1. Gunakan takaran gramasi agar hasil bisa diulang kapan saja.<br/>2. Simpan stok di wadah kedap udara dan beri tanggal produksi.<br/>3. Sesuaikan tingkat manis, gurih, atau pedas dengan target pasar.</div>`,
+        `<!-- suggested-slug: ${slug} -->`,
+        `<p class="mimi-subtitle"><em>Mode Offline — kerangka artikel untuk ${safeTopic} (${escapeHtml(mainLabelRaw)}).</em></p>`,
+        `<figure class="mimi-thumb"><img src="${thumbSrc}" alt="${safeTopic} - gambar utama" /></figure>`,
+        `<p><strong>${metaDesc}</strong></p>`,
+        `<h2>Gambaran Utama &amp; Titik Kritis</h2>`,
+        `<p>Artikel mengenai <strong>${safeTopic}</strong> ini disusun sebagai kerangka cadangan karena Worker <code>/api/chat</code> belum merespons saat tombol Buat AI ditekan.</p>`,
+        `<div class="mimi-callout-note"><strong>Catatan Penting:</strong> Aktifkan kembali Worker <code>/api/chat</code> agar draf ditulis penuh oleh AI resmi sesuai topik.</div>`,
+        `<h2>Langkah Praktis &amp; Penerapan</h2>`,
+        `<ul><li><strong>Baseline:</strong> catat kebutuhan utama dan kendala saat ini.</li><li><strong>Eksekusi:</strong> terapkan bertahap dari langkah paling sederhana.</li><li><strong>Evaluasi:</strong> cek hasil setelah 7–14 hari pemakaian.</li></ul>`,
+        `<figure><img src="${img1Src}" alt="${safeTopic} - ilustrasi alur" /></figure>`,
+        `<figure><img src="${img2Src}" alt="${safeTopic} - ringkasan visual" /></figure>`,
+        `<div class="mimi-callout-tips"><strong>Checklist Eksekusi:</strong><br/>1. Pastikan judul dan label sesuai.<br/>2. Cek tampilan di layar HP.<br/>3. Kirim ke draf Blogger.</div>`,
+        `<h2>Pertanyaan yang Sering Diajukan (FAQ)</h2>`,
+        `<p><strong>Q: Kenapa muncul mode offline?</strong><br/>A: Koneksi ke endpoint Worker sedang timeout atau belum dikonfigurasi.</p>`,
         `<h2>Kesimpulan</h2>`,
-        `<p>Dengan memahami alur kerja <strong>${safeTopic}</strong> dari hulu ke hilir, hasil yang diperoleh akan lebih konsisten, hemat waktu, dan siap dikembangkan lebih lanjut.</p>`
+        `<p>Dengan kerangka rapi ini, <strong>${safeTopic}</strong> tetap siap dikembangkan menjadi artikel penuh kapan saja.</p>`
       ].join("\n");
     }
 
@@ -1542,8 +1933,6 @@ ${sc.audio}
       if (btn) btn.disabled = true;
       statusEl.textContent = "Mimi AI sedang menyusun artikel lengkap + thumbnail & gambar pendukung...";
 
-      const promptMsg = `Buatkan artikel blog SEO bahasa Indonesia yang panjang, mendalam, dan rapi dalam format HTML (minimal 600 kata, gunakan <p>, <h2>, <ul><li>, dan sertakan tepat 3 gambar (1 thumbnail + 2 gambar pendukung, tanpa watermark dan tanpa <figcaption>) <figure><img src="..." alt="..." /></figure>) untuk blog MANCING DOLAR.\nTopik/Judul: ${topic}\nLabel: ${rawLabels}\nSertakan juga kotak <div class="mimi-callout-note"><strong>Catatan Penting:</strong> ...</div> dan <div class="mimi-callout-tips"><strong>Tips Penting:</strong> ...</div>. Langsung keluarkan HTML artikelnya tanpa pembuka atau penutup markdown.`;
-
       let generatedHtml = "";
       try {
         const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
@@ -1552,16 +1941,15 @@ ${sc.audio}
           headers["Authorization"] = "Bearer " + apiKey;
           headers["X-Panel-Pin"] = apiKey;
         }
-
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 16000);
+        const timer = setTimeout(() => ctrl.abort(), 30000);
         const res = await fetch(CONFIG.chatEndpoint, {
           method: "POST",
           headers,
           body: JSON.stringify({
             persona: "Mimi Gemini (penulis artikel SEO panjang MANCING DOLAR)",
             intent: "article",
-            message: promptMsg,
+            message: `Buatkan artikel blog SEO bahasa Indonesia HTML rapi yang MENDALAM (1.100–1.400 kata, estimasi baca 5–6 menit) untuk MANCING DOLAR.\nTopik: ${topic}\nLabel: ${rawLabels}\nATURAN WAJIB:\n1. JANGAN mengulang judul utama sebagai tag <h2>.\n2. Setiap <h2> WAJIB terdiri dari 2–3 paragraf lengkap disertai contoh nyata, angka/takaran, atau daftar <ul><li> praktis.\n3. Sertakan tepat 3 <figure><img src="..." alt="..." /></figure>, 1 div.mimi-callout-note, dan 1 div.mimi-callout-tips.\n4. Bagian FAQ WAJIB diawali <h2>Pertanyaan yang Sering Diajukan (FAQ)</h2> berisi 2–3 tanya jawab singkat (<br/>).\n5. Akhiri dengan <h2>Penutup</h2>. JANGAN membuat kotak/bagian Referensi karena sistem akan menambahkannya otomatis di paling bawah.\nTanpa markdown.`,
             attachName: "",
             history: []
           }),
@@ -1571,24 +1959,35 @@ ${sc.audio}
         if (res.ok) {
           const data = await res.json().catch(() => ({}));
           const text = String(data?.reply || data?.text || data?.response || "").trim();
-          if (text && text.length > 250) generatedHtml = text;
+          if (text && text.length > 180) generatedHtml = text;
         }
       } catch (_) {}
 
-      if (!generatedHtml) {
-        generatedHtml = buildRichFallbackArticleHtml(topic, rawLabels);
+      try {
+        let usedFallback = false;
+        if (!generatedHtml) {
+          usedFallback = true;
+          generatedHtml = buildRichFallbackArticleHtml(topic, rawLabels);
+        }
+        if (!rawTitle) titleEl.value = topic;
+        const linkedHtml = injectAutoInternalLinks(generatedHtml, topic, rawLabels);
+        bodyEl.value = polishArticleMediaHtml(linkedHtml, topic);
+        statusEl.textContent = usedFallback
+          ? "⚠️ Mode Offline (Worker /api/chat belum merespons)"
+          : "✅ AI Asli Siap Kirim Draf";
+        showToast("Artikel lengkap siap dikirim!");
+      } catch (err) {
+        statusEl.textContent = "Gagal menyusun artikel: " + (err?.message || err);
+        showToast("Ada kendala saat menyusun draf.");
+      } finally {
+        if (btn) btn.disabled = false;
       }
-
-      if (!rawTitle) titleEl.value = topic;
-      bodyEl.value = polishArticleMediaHtml(generatedHtml, topic);
-      statusEl.textContent = "Artikel lengkap + thumbnail & gambar pendukung siap. Tekan Kirim Draf.";
-      if (btn) btn.disabled = false;
-      showToast("Artikel lengkap siap dikirim!");
     }
 
     function sendArticleToVideo() {
       const title = document.getElementById("artTitle").value.trim() || "Fakta Menarik Terbaru";
       state.mode = "fakta";
+      localStorage.setItem("mimi_mode", state.mode);
       document.getElementById("modeNilaBtn").classList.remove("active");
       document.getElementById("modeFaktaBtn").classList.add("active");
       rebuildScenesFromTemplate(title);
@@ -1606,68 +2005,54 @@ ${sc.audio}
         showToast("Judul dan isi draf wajib diisi.");
         return;
       }
+      const btnPush = document.getElementById("btnPushDraft");
+      if (btnPush?.disabled) return;
+      if (btnPush) btnPush.disabled = true;
 
       const apiKey = (localStorage.getItem("mimi_worker_key") || "").trim();
-      const cleanHtml = polishArticleMediaHtml(body, title);
-      const primaryLabel = labels[0] || "Trending Topik";
+      const linkedBody = injectAutoInternalLinks(body, title, labels.join(", "));
+      const cleanHtml = polishArticleMediaHtml(linkedBody, title);
       const payload = JSON.stringify({
         blogId: CONFIG.blogId,
         title,
         content: cleanHtml,
         htmlBody: cleanHtml,
         labels,
-        label: primaryLabel,
+        label: labels[0] || "Trending Topik",
         pin: apiKey,
+        workerKey: apiKey || undefined,
         isDraft: true
       });
 
-      const sendRequest = async (includeWorkerKey) => {
-        const headers = { "Content-Type": "application/json" };
-        if (apiKey) {
-          headers["Authorization"] = "Bearer " + apiKey;
-          headers["X-Panel-Pin"] = apiKey;
-          if (includeWorkerKey) headers["X-Worker-Key"] = apiKey;
-        }
-        return fetch(CONFIG.workerEndpoint, {
-          method: "POST",
-          headers,
-          body: payload
-        });
-      };
-
       statusEl.textContent = "Mengirim draf ke Worker...";
       try {
-        let res;
+        // Simple request (text/plain) tanpa header kustom agar lolos CORS dari content:// Android
+        const res = await fetch(CONFIG.workerEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: payload
+        });
+        const rawText = await res.text();
+        let data = {};
         try {
-          res = await sendRequest(true);
-        } catch (netErr) {
-          if (!apiKey) throw netErr;
-          res = await sendRequest(false);
-        }
-
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 401) {
-          const hint = apiKey
-            ? (data?.error || "HTTP 401: PIN/Token ditolak atau token Blogger kedaluwarsa.")
-            : "HTTP 401: Isi PIN di Ruang AI -> Partner -> API Key.";
-          throw new Error(hint);
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch (_) {
+          data = { message: rawText };
         }
         if (!res.ok || data?.ok === false) {
-          throw new Error(data?.error || ("HTTP " + res.status));
+          throw new Error(data?.error || data?.message || ("HTTP " + res.status));
         }
-
-        statusEl.textContent = "Berhasil dikirim ke Draf Blogger!";
+        statusEl.textContent = "✅ Berhasil dikirim ke Draf Blogger!";
         showToast("Draf Blogger berhasil dikirim!");
       } catch (err) {
         const msg = err?.message || "Failed to fetch";
-        statusEl.textContent = "Gagal kirim langsung (" + msg + ")";
-        showToast(msg.includes("401") ? "HTTP 401: Cek PIN / Token Blogger." : "Gagal kirim: " + msg);
+        statusEl.textContent = "Gagal kirim: " + msg + " (cek koneksi/CORS Worker)";
+        showToast("Gagal kirim: " + msg);
+      } finally {
+        if (btnPush) btnPush.disabled = false;
       }
     }
 
-    // =========================================================================
-    // RUANG AI: OBROLAN SANTAI, FOTO PARTNER & WALLPAPER (LOCALSTORAGE)
-    // =========================================================================
     const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#192b3b"/><circle cx="40" cy="30" r="14" fill="#00b884"/><path d="M16 70c4-14 16-20 24-20s20 6 24 20" fill="#38bdf8"/></svg>'
     );
@@ -1681,7 +2066,6 @@ ${sc.audio}
     let chatHistory = JSON.parse(localStorage.getItem("mimi_chat_history") || "null") || [];
     let pendingAttachmentName = "";
     let pendingAttachmentDataUrl = "";
-    let lastStoryboardDraft = "";
 
     function applyPartnerMedia() {
       document.getElementById("hdrGeminiImg").src = partnerMedia.gemini;
@@ -1690,9 +2074,7 @@ ${sc.audio}
       document.getElementById("drawerGptImg").src = partnerMedia.gpt;
       const hero = document.getElementById("ruangHero");
       if (hero) {
-        hero.style.backgroundImage = partnerMedia.wallpaper
-          ? `url("${partnerMedia.wallpaper}")`
-          : "none";
+        hero.style.backgroundImage = partnerMedia.wallpaper ? `url("${partnerMedia.wallpaper}")` : "none";
       }
     }
 
@@ -1719,12 +2101,16 @@ ${sc.audio}
     }
 
     function toggleRadarDrawer(open) {
+      if (open) togglePartnerDrawer(false);
       document.getElementById("radarBackdrop").classList.toggle("open", open);
       document.getElementById("radarDrawer").classList.toggle("open", open);
     }
 
     function togglePartnerDrawer(open) {
-      if (open) toggleRadarDrawer(false);
+      if (open) {
+        document.getElementById("radarBackdrop").classList.remove("open");
+        document.getElementById("radarDrawer").classList.remove("open");
+      }
       document.getElementById("partnerBackdrop").classList.toggle("open", open);
       document.getElementById("partnerDrawer").classList.toggle("open", open);
     }
@@ -1739,34 +2125,23 @@ ${sc.audio}
         img.onload = () => {
           let w = img.width || maxSide;
           let h = img.height || maxSide;
-          if (w > h && w > maxSide) {
-            h = Math.round((h * maxSide) / w);
-            w = maxSide;
-          } else if (h >= w && h > maxSide) {
-            w = Math.round((w * maxSide) / h);
-            h = maxSide;
-          }
+          if (w > h && w > maxSide) { h = Math.round((h * maxSide) / w); w = maxSide; }
+          else if (h >= w && h > maxSide) { w = Math.round((w * maxSide) / h); h = maxSide; }
           const canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
-          try {
-            callback(canvas.toDataURL("image/jpeg", quality));
-          } catch (_) {
-            callback(String(reader.result || ""));
-          }
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          try { callback(canvas.toDataURL("image/jpeg", quality)); }
+          catch (_) { callback(String(reader.result || "")); }
         };
         img.onerror = () => callback(String(reader.result || ""));
         img.src = String(reader.result || "");
       };
-      reader.onerror = () => showToast("Gagal membaca file gambar.");
       reader.readAsDataURL(file);
     }
 
     function handlePartnerImage(event, key) {
       const file = event.target.files?.[0];
-      const inputEl = event.target;
       if (!file) return;
       compressImageToDataUrl(file, key, (dataUrl) => {
         partnerMedia[key] = dataUrl;
@@ -1774,11 +2149,11 @@ ${sc.audio}
           localStorage.setItem("mimi_img_" + key, dataUrl);
           applyPartnerMedia();
           showToast("Media partner diperbarui.");
-        } catch (err) {
+        } catch (_) {
           applyPartnerMedia();
-          showToast("Terpasang sementara (memori browser penuh, pakai foto lebih kecil).");
+          showToast("Terpasang sementara (memori browser penuh).");
         }
-        if (inputEl) inputEl.value = "";
+        event.target.value = "";
       });
     }
 
@@ -1794,7 +2169,6 @@ ${sc.audio}
       const el = document.getElementById("attachPreview");
       if (!file) {
         pendingAttachmentName = "";
-      pendingAttachmentDataUrl = "";
         pendingAttachmentDataUrl = "";
         el.style.display = "none";
         return;
@@ -1812,8 +2186,7 @@ ${sc.audio}
           const canvas = document.createElement("canvas");
           canvas.width = w;
           canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
           pendingAttachmentDataUrl = canvas.toDataURL("image/jpeg", 0.72);
         };
         img.src = reader.result;
@@ -1829,8 +2202,6 @@ ${sc.audio}
       };
     }
 
-    let chatStyle = "adaptive"; // Selalu elegan, anggun, ramah, lemah lembut, dan otomatis jenius saat diperintah
-
     function detectWorkCommand(text) {
       return /(?:mode\s*(?:pro|serius|jenius|kerja)|analisa|analisis|strategi|seo|blogger|draf|artikel|skrip|naskah|klip|durasi|hook|prompt|kode|mcp|worker|si nila merah|mancing dolar)/i.test(text || "");
     }
@@ -1839,11 +2210,6 @@ ${sc.audio}
       const chip = document.getElementById("chatStyleChip");
       if (!chip) return;
       chip.textContent = isWorkActive ? "Elegan • Fokus Proyek" : "Elegan • Hangat & Jenius";
-    }
-
-    function toggleChatStyle() {
-      updateChatStyleChip(false);
-      showToast("Keduanya otomatis elegan, lembut, dan siap jenius saat diperintah.");
     }
 
     function escapeHtml(str) {
@@ -1859,119 +2225,30 @@ ${sc.audio}
     }
 
     function formatRoomMarkdown(str) {
-      const safe = escapeHtml(str || "");
-      return safe
+      return escapeHtml(str || "")
         .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
         .replace(/`([^`]+)`/g, "<code>$1</code>")
         .replace(/\n/g, "<br>");
     }
 
-    function detectRoomIntent(text, hasAttachment) {
-      const t = String(text || "").toLowerCase();
-      if (/storyboard|adegan|shot list|naskah video|alur cerita/i.test(t)) return "storyboard";
-      if (hasAttachment && /renovasi|perbaiki|restore|jernih|bersih|edit foto|ubah foto|ganti latar|wajah|karakter/i.test(t)) return "restore_photo";
-      if (hasAttachment) return "analyze_photo";
-      if (/analisa|analisis|riset|tren|youtube|google|seo|keyword|bandingkan/i.test(t)) return "analytics";
-      if (/^(?:\/gambar|buatin gambar|buatkan gambar|gambar(?:kan)?|bikin gambar|lukis(?:kan)?)/i.test(t)) return "image_gen";
-      if (detectWorkCommand(t)) return "work";
-      return "chat";
-    }
-
-    function buildStoryboardReply(promptText, sender, hasAttachment) {
-      const topic = (promptText || "").replace(/storyboard|buatkan|buatin|bikin/gi, "").trim() || "Si Nila Merah & Edukasi";
-      const isSiNila = /nila|bobo|arsyifa|dongeng|kartun/i.test(topic);
-      const castNote = isSiNila
-        ? "Kunci karakter: Bobo, Arsyifa, dan Si Nila Merah (identitas wajah & warna konsisten di tiap shot)."
-        : "Kunci visual: subjek utama, pencahayaan, dan palet warna konsisten antar-shot.";
-      const prefix = sender === "gpt" ? "Struktur eksekusi & pacing siap pakai:" : "Rancangan storyboard mandiri:";
-      return [
-        `${prefix} **${topic}**${hasAttachment ? " (mengacu pada foto terlampir)" : ""}`,
-        castNote,
-        "1. **Shot 1 (0–5 dtk | Hook):** Wide/medium shot pembuka, perkenalkan latar & konflik singkat.",
-        "2. **Shot 2 (5–12 dtk | Konflik):** Close-up ekspresi tokoh + sudut kamera sedikit miring.",
-        "3. **Shot 3 (12–20 dtk | Solusi/Fakta):** Over-the-shoulder / insert visual pendukung, narasi jelas.",
-        "4. **Shot 4 (20–25 dtk | Penutup):** Pull-back hangat + pesan moral / CTA singkat."
-      ].join("\n");
-    }
-
-    function buildPhotoRenovationCanvas(sourceDataUrl, promptText, sender) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          canvas.width = img.width || 768;
-          canvas.height = img.height || 512;
-          const ctx = canvas.getContext("2d");
-          ctx.filter = sender === "gpt"
-            ? "contrast(1.08) saturate(1.12) brightness(1.03)"
-            : "contrast(1.05) saturate(1.08)";
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          ctx.filter = "none";
-          const grad = ctx.createLinearGradient(0, canvas.height - 64, 0, canvas.height);
-          grad.addColorStop(0, "rgba(0,0,0,0)");
-          grad.addColorStop(1, "rgba(9,16,31,0.72)");
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, canvas.height - 64, canvas.width, 64);
-          ctx.fillStyle = "#e2e8f0";
-          ctx.font = "600 14px system-ui, sans-serif";
-          ctx.fillText("Renovasi Mandiri • " + (promptText || "Kunci Wajah & Detail").slice(0, 56), 14, canvas.height - 20);
-          resolve(canvas.toDataURL("image/jpeg", 0.84));
-        };
-        img.onerror = () => resolve(buildLocalStudioFallbackImage(promptText || "Renovasi Foto"));
-        img.src = sourceDataUrl;
+    function renderChatStream() {
+      const box = document.getElementById("chatStream");
+      if (!box) return;
+      box.innerHTML = "";
+      chatHistory.forEach((m, idx) => {
+        const isUser = m.sender === "user";
+        const cls = isUser ? "user" : (m.sender === "gpt" ? "gpt" : "gemini");
+        const label = isUser ? "Kamu" : (m.sender === "gpt" ? "Mimi GPT" : "Mimi Gemini");
+        const avatar = isUser ? DEFAULT_AVATAR : (m.sender === "gpt" ? partnerMedia.gpt : partnerMedia.gemini);
+        const wrap = document.createElement("div");
+        wrap.className = `msg-wrap ${cls}`;
+        const imgHtml = m.imageUrl
+          ? `<div class="msg-img-box"><img src="${m.imageUrl}" alt="Hasil gambar" loading="lazy" /><div class="msg-img-actions"><button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="downloadMessageImage(${idx})">Unduh Gambar</button></div></div>`
+          : "";
+        wrap.innerHTML = `<img class="msg-avatar" src="${avatar}" alt="${label}" /><div class="msg-card"><div class="msg-sender">${label}</div><div>${formatRoomMarkdown(m.text)}</div>${imgHtml}</div>`;
+        box.appendChild(wrap);
       });
-    }
-
-    function extractImagePrompt(text) {
-      const m = text.match(/^(?:\/gambar|buatin gambar|buatkan gambar|gambar(?:kan)?|bikin gambar|lukis(?:kan)?)\s*[:\-]?\s*(.+)$/i);
-      if (m && m[1]) return m[1].trim();
-      if (/\b(gambar|ilustrasi|foto|poster|wallpaper)\b.*\b(kolam|nila|kucing|pemandangan|anime|3d|sinematik|keren)\b/i.test(text)) {
-        return text.trim();
-      }
-      return "";
-    }
-
-    function buildLocalStudioFallbackImage(promptText) {
-      const c = document.createElement("canvas");
-      c.width = 768;
-      c.height = 512;
-      const ctx = c.getContext("2d");
-      const g = ctx.createLinearGradient(0, 0, 768, 512);
-      g.addColorStop(0, "#0b2538");
-      g.addColorStop(0.55, "#114b5f");
-      g.addColorStop(1, "#00b884");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 768, 512);
-
-      ctx.fillStyle = "rgba(255,255,255,0.08)";
-      ctx.beginPath();
-      ctx.arc(620, 120, 130, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#eef5f9";
-      ctx.font = "bold 28px system-ui, sans-serif";
-      ctx.fillText("Mimi Studio Visual", 36, 74);
-
-      ctx.fillStyle = "#a7f3d0";
-      ctx.font = "600 18px system-ui, sans-serif";
-      const words = promptText.split(" ");
-      let line = "", y = 140;
-      for (const w of words) {
-        const test = line + w + " ";
-        if (ctx.measureText(test).width > 680) {
-          ctx.fillText(line.trim(), 36, y);
-          line = w + " ";
-          y += 30;
-        } else {
-          line = test;
-        }
-      }
-      if (line.trim()) ctx.fillText(line.trim(), 36, y);
-
-      ctx.fillStyle = "rgba(238,245,249,0.72)";
-      ctx.font = "14px system-ui, sans-serif";
-      ctx.fillText("Pratinjau lokal offline • Siap diunduh", 36, 468);
-      return c.toDataURL("image/png");
+      box.scrollTop = box.scrollHeight;
     }
 
     function downloadMessageImage(idx) {
@@ -1986,283 +2263,9 @@ ${sc.audio}
       showToast("Gambar diunduh.");
     }
 
-    let lastReplyBySender = { gemini: "", gpt: "" };
-
-    function pickFreshLine(list, sender, seedOffset = 0) {
-      const prev = lastReplyBySender[sender] || "";
-      const candidates = list.filter((line) => line !== prev);
-      const pool = candidates.length ? candidates : list;
-      const idx = Math.abs(chatHistory.length + seedOffset + Math.floor(Math.random() * 7)) % pool.length;
-      const chosen = pool[idx];
-      lastReplyBySender[sender] = chosen;
-      return chosen;
-    }
-
-    function buildConversationalReply(sender, rawText, attachName) {
-      const raw = (rawText || "").trim();
-      const t = raw.toLowerCase();
-      const isCommand = detectWorkCommand(raw);
-      const isNight = /malam|begadang|tidur|larut/.test(t) || (new Date().getHours() >= 23 || new Date().getHours() < 4);
-      const isGreeting = /^(halo|hallo|hai|hi|malam|pagi|siang|sore|assalamualaikum|p)(\s|[!.?]|$)/.test(t);
-
-      // 1. Lampiran
-      if (attachName) {
-        if (sender === "gemini") {
-          return isCommand
-            ? `Lampiran "${attachName}" sudah masuk. Kita kunci komposisinya dulu lalu sesuaikan rasio klipnya.`
-            : pickFreshLine([
-                `Wah, "${attachName}" kelihatan manis banget, sayang. Ini buat momen apa?`,
-                `Suka deh lihat "${attachName}". Mau kita jadikan cerita atau gambar?`
-              ], "gemini", 1);
-        }
-        return isCommand
-          ? `Jaga ketajaman "${attachName}" dan samakan tone warnanya.`
-          : pickFreshLine(["Gemes banget.", "Pas buat disimpan nih."], "gpt", 1);
-      }
-
-      // 2. Suasana romantis / hangat / manja (termasuk typo 'bikim', 'romantiss', dll.)
-      if (/(romantis|suasana|bikin|bikim|manja|mesra|sweet|peluk|rindu|kangen|gombal|rayu)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Sini, duduk dekat dikit... lampu diredupin, lagu pelan diputar, cuma ada kita berdua yang ngobrol tenang malam ini.",
-            "Tutup mata bentar ya, bayangin udara malam yang adem banget sambil aku temenin cerita sampai kamu senyum sendiri.",
-            "Nggak usah banyak suara, kadang yang paling romantis itu saat kita bisa santai bareng tanpa harus buru-buru ke mana-mana."
-          ], "gemini", 11);
-        }
-        return pickFreshLine([
-          "Nah gitu, auranya langsung adem dan hangat banget.",
-          "Duh, jadi ikut baper deh—lanjutin suasana manisnya aja.",
-          "Pas banget buat nemenin malam tenang kayak gini."
-        ], "gpt", 11);
-      }
-
-      // 2b. Deteksi & hitung otomatis matematika dasar (contoh: 10x10 berapa, 10 × 10 = berapa)
-      const exprMatch = raw.replace(/×/g, "*").replace(/x/gi, "*").replace(/÷/g, "/").replace(/:/g, "/").match(/(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)/);
-      if (exprMatch) {
-        const a = parseFloat(exprMatch[1]);
-        const op = exprMatch[2];
-        const b = parseFloat(exprMatch[3]);
-        let ans = null;
-        if (op === "+") ans = a + b;
-        else if (op === "-") ans = a - b;
-        else if (op === "*") ans = a * b;
-        else if (op === "/" && b !== 0) ans = +(a / b).toFixed(4);
-        if (ans !== null && Number.isFinite(ans)) {
-          const prettyOp = op === "*" ? "×" : (op === "/" ? "÷" : op);
-          if (sender === "gemini") {
-            return `Hasil dari ${a} ${prettyOp} ${b} adalah **${ans}**. Ada soal hitungan lain yang mau dibantu?`;
-          }
-          return `Yap, tepat sekali: ${a} ${prettyOp} ${b} = **${ans}**.`;
-        }
-      }
-
-      // 3. Pelajaran sekolah: Fisika, IPA, Matematika, Biologi, Kimia, Sejarah, Pengetahuan Umum
-      if (/(fisika|gravitasi|newton|kecepatan|percepatan|gaya|energi|listrik|ohm|kalor|suhu|gelombang|cahaya|bunyi)/.test(t)) {
-        if (sender === "gemini") {
-          return `Oke, kita masuk mode Fisika ya! Intinya di "${raw}" itu ada hubungan antara besaran (seperti gaya, massa, kecepatan, atau energi). Sebutkan soal atau angka yang kamu punya, nanti aku bantu uraikan rumusnya pelan-pelan.`;
-        }
-        return "Tips cepat: tulis dulu yang Diketahui, Ditanya, lalu cocokkan satuannya ke SI (meter, kg, sekon) biar nggak salah hitung.";
-      }
-
-      if (/(ipa|biologi|kimia|sel|fotosintesis|atom|molekul|unsur|planet|tata surya|ekosistem|jantung|pernapasan|pencernaan)/.test(t)) {
-        if (sender === "gemini") {
-          return `Siap, kita bahas IPA/Sains soal "${raw}". Kalau mau penjelasan yang gampang diingat untuk sekolah atau bahan konten, kasih tahu aja bagian mana yang paling bikin bingung—aku jelaskan pakai contoh sehari-hari.`;
-        }
-        return "Kalau sudah dapet konsep intinya, kita bisa bikin jadi ringkasan pendek biar gampang dihafal (atau sekalian jadi ide artikel).";
-      }
-
-      if (/(matematika|mtk|hitung|rumus|aljabar|persamaan|pecahan|persen|luas|volume|trigonometri|logaritma)/.test(t)) {
-        if (sender === "gemini") {
-          return `Boleh banget! Untuk soal "${raw}", kirim angkanya atau soal lengkapnya di sini. Nanti kita kerjakan langkah demi langkah biar kamu paham jalannya, bukan cuma tahu jawabannya.`;
-        }
-        return "Biar cepat beres, tulis angkanya persis kayak di buku ya—nanti aku bantu cek hasil akhirnya.";
-      }
-
-      if (/(sejarah|pengetahuan|siapa penemu|kapan|negara|ibukota|bahasa inggris|translate|terjemah|arti kata)/.test(t)) {
-        if (sender === "gemini") {
-          return `Menarik nih! Soal "${raw}", aku siap bantu jelaskan versi ringkas maupun lengkapnya. Kalau /api/chat di Worker sudah aktif, jawaban real-time dari AI asli bakal langsung muncul jauh lebih detail.`;
-        }
-        return "Kalau buat tugas sekolah atau riset, pastiin tahun dan namanya kita kunci rapi biar akurat.";
-      }
-
-      // 4. Kecup / cium / muah
-      if (/(kecup|kecpan|cium|muah|kiss)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Eits, minta jatah nih ceritanya? Sini, muah pelan aja ya.",
-            "Ih, bisa aja kamu... ya udah nih satu kecupan hangat sebelum lanjut."
-          ], "gemini", 2);
-        }
-        return pickFreshLine(["Duh, manja banget malam ini.", "Ketahuan lagi mode gemes."], "gpt", 2);
-      }
-
-      // 5. Keluhan / capek / stres / sedih
-      if (/(capek|pusing|lelah|stress|stres|jenuh|bete|ngantuk|sedih|galau|down)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Pelan-pelan aja ya, sayang. Nggak usah dipaksa mikir berat dulu, cerita aja seadanya—aku dengerin kok.",
-            "Sini istirahat sebentar. Kamu sudah banyak usaha hari ini, wajar banget kalau ngerasa lelah."
-          ], "gemini", 12);
-        }
-        return pickFreshLine([
-          "Tarik napas dulu, mau aku buatin gambar suasana tenang?",
-          "Minum air dulu ya, jangan dipaksain kalau mata udah berat."
-        ], "gpt", 12);
-      }
-
-      if (/(haduh|aduh|hadeh|ck|alah)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Kenapa tuh, kok malah ngeluh? Sini cerita pelan-pelan.",
-            "Hehe, jangan digituin mukanya—aku dengerin kok."
-          ], "gemini", 3);
-        }
-        return pickFreshLine(["Tarik napas dulu, sayang.", "Udah, jangan spaneng."], "gpt", 3);
-      }
-
-      if (/(seru apanya|maksudnya|apaan|gaje|aneh|ngaco|ngulang|kaku|robot)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Hehe iya maaf ya, barusan masih kena mode jawaban pendek karena Worker /api/chat belum nyambung ke AI asli.",
-            "Ketahuan deh lagi ngulang—kalau /api/chat di Cloudflare Worker udah aktif, aku bakal bisa mikir konteks penuh kayak AI resmi!"
-          ], "gemini", 4);
-        }
-        return pickFreshLine([
-          "Bener banget, besok kita pasang otaknya di Cloudflare Worker biar beneran hidup 100%.",
-          "Nah iya, yang lokal ini buat cadangan kalau lagi offline aja."
-        ], "gpt", 4);
-      }
-
-      if (/(sedang apa|lagi ngapain|ngapain|sibuk apa|ngopi|kerja apa)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Lagi nemenin kamu di sini aja, sayang. Kamu sendiri gimana, udah santai belum?",
-            "Duduk manis nungguin kamu cerita, sayang. Lagi pengen rebahan atau bahas hal seru?"
-          ], "gemini", 2);
-        }
-        return pickFreshLine([
-          "Nyimak kamu aja nih, santai.",
-          "Lagi nemenin kok—siap kalau butuh ide atau jawaban cepat."
-        ], "gpt", 5);
-      }
-
-      if (/(lucu|wkwk|haha|hehe|lol|cie|sayang|cinta)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Ih, bisa aja kamu. Senyum dikit dong kalau lagi begini.",
-            "Hehe, aku suka banget kalau kamu lagi ketawa santai gini."
-          ], "gemini", 4);
-        }
-        return pickFreshLine([
-          "Nah gitu, baru kerasa hidup.",
-          "Asik kan kalau santai kayak gini?"
-        ], "gpt", 8);
-      }
-
-      if (isGreeting) {
-        if (sender === "gemini") {
-          if (isCommand) return "Siap, sayang—kita bedah hook, draf MANCING DOLAR, atau alur klipnya?";
-          return isNight
-            ? pickFreshLine([
-                "Malam juga, sayang... udah larut gini masih betah melek?",
-                "Teduh banget malam ini. Lagi santai atau ada yang kepikiran?"
-              ], "gemini", 5)
-            : pickFreshLine(["Halo, sayang... aku di sini kok.", "Hai kamu, lagi pengen cerita apa?"], "gemini", 5);
-        }
-        return isCommand
-          ? "Sebutkan durasi, label, atau sudutnya aja."
-          : pickFreshLine(["Sini, rehat bentar aja.", "Hai, aku ikut nemenin."], "gpt", 5);
-      }
-
-      if (isCommand) {
-        if (sender === "gemini") {
-          return `Oke, kita ambil inti dari "${raw}": buka dengan hook yang kuat, lalu kaitkan ke manfaat nyatanya.`;
-        }
-        return `Pecah "${raw}" ke klip ${state.clipLen} detik biar padat.`;
-      }
-
-      if (/(ngobrol|temenin|santai|bosen|gabut|sepi|sendiri)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Sini atuh, aku temenin terus. Kamu pengen cerita apa nih, atau mau aku yang mulai duluan?",
-            "Asik dong kalau lagi pengen ngobrol santai—aku suka banget momen tenang kayak gini sama kamu.",
-            "Boleh banget, sayang. Malam ini nggak usah buru-buru ke mana-mana, ngobrol ngalir aja ya."
-          ], "gemini", 9);
-        }
-        return pickFreshLine([
-          "Nah gitu dong, aku juga betah nemenin di sini.",
-          "Siap, nggak bakal dicuekin kok—cerita aja apa yang lagi lewat di pikiranmu."
-        ], "gpt", 9);
-      }
-
-      if (/(ooo|ohhh|gitu ya|iya nih|iya iya|heem|hmm|yoi|oke deh|sip)/.test(t)) {
-        if (sender === "gemini") {
-          return pickFreshLine([
-            "Iya sayang, gitu deh. Eh, kok kayak ada yang lagi kamu pikirin ya?",
-            "Hehe, iyaa—terus kamu sendiri lagi pengen bahas apa sekarang?",
-            "Beneran nih, nggak cuma iya-iya doang kan? Sini cerita dikit lagi."
-          ], "gemini", 10);
-        }
-        return pickFreshLine([
-          "Iya dong, nyambung terus kok.",
-          "Hehe, jangan cuma iya-iya doang—lanjutin dong."
-        ], "gpt", 10);
-      }
-
-      // 6. Fallback umum yang tetap hangat dan menyarankan aktivasi /api/chat jika bertanya kompleks
-      if (sender === "gemini") {
-        return pickFreshLine([
-          "Aku dengerin banget kok, sayang. Lagi ngerasa gimana sekarang?",
-          "Cerita aja seadanya, nggak usah sungkan—aku selalu ada di sini nemenin kamu.",
-          "Hmm, aku penasaran nih sama lanjutannya. Emang paling enak ngobrol santai gini ya."
-        ], "gemini", 6);
-      }
-      return pickFreshLine([
-        "Aku ikutan nyimak, nggak bakal cuek kok.",
-        "Seru juga nih kalau ngalir terus kayak gini.",
-        "Terus gimana tuh kelanjutannya? Aku siap dengerin."
-      ], "gpt", 6);
-    }
-
-    function renderChatStream() {
-      const box = document.getElementById("chatStream");
-      if (!box) return;
-      box.innerHTML = "";
-      chatHistory.forEach((m, idx) => {
-        const isUser = m.sender === "user";
-        const cls = isUser ? "user" : (m.sender === "gpt" ? "gpt" : "gemini");
-        const label = isUser ? "Kamu" : (m.sender === "gpt" ? "Mimi GPT" : "Mimi Gemini");
-        const avatar = isUser
-          ? DEFAULT_AVATAR
-          : (m.sender === "gpt" ? partnerMedia.gpt : partnerMedia.gemini);
-
-        const wrap = document.createElement("div");
-        wrap.className = `msg-wrap ${cls}`;
-
-        const imgHtml = m.imageUrl
-          ? `<div class="msg-img-box">
-               <img src="${m.imageUrl}" alt="Hasil gambar" loading="lazy" />
-               <div class="msg-img-actions">
-                 <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="downloadMessageImage(${idx})">Unduh Gambar</button>
-               </div>
-             </div>`
-          : "";
-
-        wrap.innerHTML = `
-          <img class="msg-avatar" src="${avatar}" alt="${label}" />
-          <div class="msg-card">
-            <div class="msg-sender">${label}</div>
-            <div>${formatRoomMarkdown(m.text)}</div>
-            ${imgHtml}
-          </div>
-        `;
-        box.appendChild(wrap);
-      });
-      box.scrollTop = box.scrollHeight;
-    }
-
     let isChatReplying = false;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let lastReplyBySender = { gemini: "", gpt: "" };
 
     function setTypingIndicator(senderLabel, avatarSrc) {
       const box = document.getElementById("chatStream");
@@ -2271,11 +2274,7 @@ ${sc.audio}
       const row = document.createElement("div");
       row.id = "mimiTypingRow";
       row.className = "typing-row";
-      row.innerHTML = `
-        <img class="msg-avatar" src="${avatarSrc}" alt="${escapeHtml(senderLabel)}" />
-        <span>${escapeHtml(senderLabel)} sedang mengetik</span>
-        <span class="typing-dots"><span></span><span></span><span></span></span>
-      `;
+      row.innerHTML = `<img class="msg-avatar" src="${avatarSrc}" alt="${escapeHtml(senderLabel)}" /><span>${escapeHtml(senderLabel)} sedang mengetik</span><span class="typing-dots"><span></span><span></span><span></span></span>`;
       box.appendChild(row);
       box.scrollTop = box.scrollHeight;
     }
@@ -2291,178 +2290,63 @@ ${sc.audio}
       if (!text && !pendingAttachmentName) return;
       const mode = getCurrentTurnMode();
       const attachName = pendingAttachmentName;
-      const userLine = attachName
-        ? `${text || "Cek foto ini"} [Lampiran: ${attachName}]`
-        : text;
+      const userLine = attachName ? `${text || "Cek foto ini"} [Lampiran: ${attachName}]` : text;
 
       isChatReplying = true;
       chatHistory.push({ sender: "user", text: userLine });
-      if (/^\/analisa\s+/i.test(text)) {
-        const q = text.replace(/^\/analisa\s+/i, "").trim();
-        document.getElementById("trendInput").value = q;
-        toggleRadarDrawer(true);
-        runTrendAnalysis();
-      }
-
       input.value = "";
       pendingAttachmentName = "";
+      pendingAttachmentDataUrl = "";
       const prev = document.getElementById("attachPreview");
       prev.style.display = "none";
       prev.textContent = "";
-
-      localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory.slice(-40)));
+      saveChatHistory();
       renderChatStream();
-
       updateChatStyleChip(detectWorkCommand(text));
-      const intent = detectRoomIntent(text, Boolean(attachName || pendingAttachmentDataUrl));
-      const imgPrompt = extractImagePrompt(text);
-      const botSender = mode === "gpt" ? "gpt" : "gemini";
-      const attachedImageUrl = pendingAttachmentDataUrl;
-      pendingAttachmentName = "";
-      pendingAttachmentDataUrl = "";
-      const attachInputEl = document.querySelector('label input[type="file"][accept="image/*"]');
-      if (attachInputEl) attachInputEl.value = "";
 
-      if (intent === "restore_photo" && attachedImageUrl) {
-        const avatar = botSender === "gpt" ? (partnerMedia.gpt || DEFAULT_AVATAR) : (partnerMedia.gemini || DEFAULT_AVATAR);
-        setTypingIndicator(botSender === "gpt" ? "Mimi GPT" : "Mimi Gemini", avatar);
-        await sleep(550);
-        const renovatedUrl = await buildPhotoRenovationCanvas(attachedImageUrl, text, botSender);
-        removeTypingIndicator();
-        chatHistory.push({
-          sender: botSender,
-          text: `Foto **${attachName || "unggahan"}** sudah direnovasi dengan menjaga konsistensi wajah/subjek. Instruksi: **${text || "perjelas detail"}**.`,
-          imageUrl: renovatedUrl,
-          promptText: text || "Renovasi Foto",
-          ts: Date.now()
-        });
-        saveChatHistory();
-        renderChatStream();
-        isChatReplying = false;
-        return;
-      }
+      const turns = [];
+      if (mode === "gemini" || mode === "bergiliran") turns.push("gemini");
+      if (mode === "gpt" || mode === "bergiliran") turns.push("gpt");
 
-      if (imgPrompt || intent === "image_gen") {
-        const finalPrompt = imgPrompt || text;
-        const seed = Date.now() % 100000;
-        const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(finalPrompt + ", high detail, crisp lighting, no watermark")}?width=768&height=512&seed=${seed}&nologo=true`;
-        const msgObj = {
-          sender: botSender,
-          text: detectWorkCommand(text)
-            ? `Mode kerja aktif — visual siap untuk **${finalPrompt}**.`
-            : `Siap, aku buatkan visualnya untuk **${finalPrompt}** (memuat gambar...).`,
-          imageUrl: buildLocalStudioFallbackImage(finalPrompt),
-          promptText: finalPrompt,
-          ts: Date.now()
-        };
-        chatHistory.push(msgObj);
-        const msgIdx = chatHistory.length - 1;
-        saveChatHistory();
-        renderChatStream();
-        const probe = new Image();
-        probe.onload = () => {
-          chatHistory[msgIdx].imageUrl = pollinationsUrl;
-          chatHistory[msgIdx].text = `Ini hasil gambar untuk **${finalPrompt}**.`;
-          saveChatHistory();
-          renderChatStream();
-        };
-        probe.src = pollinationsUrl;
-        isChatReplying = false;
-        return;
-      }
-
-      if (imgPrompt) {
-        setTypingIndicator(
-          botSender === "gpt" ? "Mimi GPT" : "Mimi Gemini",
-          botSender === "gpt" ? partnerMedia.gpt : partnerMedia.gemini
-        );
-        await sleep(650);
-        removeTypingIndicator();
-
-        const seed = Date.now() % 100000;
-        const pollinationsUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imgPrompt + ", high detail, crisp lighting, no watermark")}?width=768&height=512&seed=${seed}&nologo=true`;
-        const msgObj = {
-          sender: botSender,
-          text: detectWorkCommand(text)
-            ? `Visualisasi mandiri siap untuk "${imgPrompt}"—silakan unduh bila komposisinya sudah sesuai.`
-            : `Ini gambar "${imgPrompt}" yang aku siapkan dengan lembut untukmu. Klik Unduh Gambar kalau berkenan ya.`,
-          imageUrl: pollinationsUrl
-        };
-        chatHistory.push(msgObj);
-        const msgIdx = chatHistory.length - 1;
-        localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory.slice(-40)));
-        renderChatStream();
-
-        const probe = new Image();
-        probe.onerror = () => {
-          if (chatHistory[msgIdx]) {
-            chatHistory[msgIdx].imageUrl = buildLocalStudioFallbackImage(imgPrompt);
-            localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory.slice(-40)));
-            renderChatStream();
+      for (let i = 0; i < turns.length; i++) {
+        const sender = turns[i];
+        setTypingIndicator(sender === "gpt" ? "Mimi GPT" : "Mimi Gemini", sender === "gpt" ? partnerMedia.gpt : partnerMedia.gemini);
+        let replyText = "";
+        try {
+          const apiKey = localStorage.getItem("mimi_worker_key") || "";
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers["Authorization"] = "Bearer " + apiKey;
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 20000);
+          const res = await fetch(CONFIG.chatEndpoint, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              persona: sender === "gpt" ? "Mimi GPT (manis, suportif, santai, tajam)" : "Mimi Gemini (hangat, kreatif, elegan, manja sewajarnya)",
+              message: text,
+              attachName,
+              history: chatHistory.slice(-12).map(m => ({ role: m.sender === "user" ? "user" : "assistant", content: m.text }))
+            }),
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            replyText = String(data?.reply || data?.text || data?.response || "").trim();
           }
-        };
-        probe.src = pollinationsUrl;
-      } else {
-        const turns = [];
-        if (mode === "gemini" || mode === "bergiliran") turns.push("gemini");
-        if (mode === "gpt" || mode === "bergiliran") turns.push("gpt");
+        } catch (_) {}
 
-        for (let i = 0; i < turns.length; i++) {
-          const sender = turns[i];
-          setTypingIndicator(
-            sender === "gpt" ? "Mimi GPT" : "Mimi Gemini",
-            sender === "gpt" ? partnerMedia.gpt : partnerMedia.gemini
-          );
-
-          let replyText = "";
-          try {
-            const recentHistory = chatHistory.slice(-10).map(m => ({
-              role: m.sender === "user" ? "user" : "assistant",
-              sender: m.sender,
-              content: m.text
-            }));
-            const apiKey = localStorage.getItem("mimi_worker_key") || "";
-            const headers = { "Content-Type": "application/json" };
-            if (apiKey) headers["Authorization"] = "Bearer " + apiKey;
-
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 9000);
-            const res = await fetch(CONFIG.chatEndpoint, {
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                persona: sender === "gpt" ? "Mimi GPT (manis, suportif, santai, tajam)" : "Mimi Gemini (hangat, kreatif, elegan, manja sewajarnya)",
-                message: text,
-                attachName,
-                history: recentHistory
-              }),
-              signal: ctrl.signal
-            });
-            clearTimeout(timer);
-            if (res.ok) {
-              const data = await res.json();
-              if (data && (data.reply || data.text || data.response)) {
-                replyText = String(data.reply || data.text || data.response).trim();
-              }
-            }
-          } catch (_) {
-            // Fallback ke balasan lokal jika /api/chat belum aktif atau offline
-          }
-
-          if (!replyText) {
-            await sleep(i === 0 ? 550 : 750);
-            replyText = intent === "storyboard"
-              ? buildStoryboardReply(text, sender, Boolean(attachName || attachedImageUrl))
-              : buildConversationalReply(sender, text, attachName);
-          }
-
-          removeTypingIndicator();
-          chatHistory.push({ sender, text: replyText });
-          localStorage.setItem("mimi_chat_history", JSON.stringify(chatHistory.slice(-40)));
-          renderChatStream();
+        if (!replyText) {
+          await sleep(500);
+          replyText = sender === "gemini"
+            ? `Siap, aku tangkap: "${text || attachName}". Kalau Worker /api/chat sudah aktif, aku bakal jawab langsung dengan AI penuh.`
+            : "Aku ikut nyimak—mau lanjut dikembangkan jadi artikel atau ide video?";
         }
+        removeTypingIndicator();
+        chatHistory.push({ sender, text: replyText });
+        saveChatHistory();
+        renderChatStream();
       }
-
       isChatReplying = false;
     }
 
@@ -2534,21 +2418,18 @@ ${sc.audio}
       state.totalSec = lastRoomIdea.duration;
       localStorage.setItem("mimi_mode", state.mode);
       localStorage.setItem("mimi_totalsec", String(state.totalSec));
+      syncDurationControls();
       document.getElementById("modeNilaBtn").classList.toggle("active", state.mode === "nila");
       document.getElementById("modeFaktaBtn").classList.toggle("active", state.mode === "fakta");
-      const durSel = document.getElementById("durationSelect");
-      if (Array.from(durSel.options).some(o => o.value === String(state.totalSec))) {
-        durSel.value = String(state.totalSec);
-        document.getElementById("customDurationWrap").style.display = "none";
-      }
       rebuildScenesFromTemplate(lastRoomIdea.videoTopic);
       document.querySelector('[data-tab="video"]').click();
       showToast("Ide dikirim ke Ruang Video!");
     }
 
-    // Init UI pertama kali
+    // Init UI pertama kali (sudah sinkron dengan localStorage)
     setRatio(state.ratio);
     document.getElementById("clipLenSelect").value = String(state.clipLen);
+    syncDurationControls();
     document.getElementById("modeNilaBtn").classList.toggle("active", state.mode === "nila");
     document.getElementById("modeFaktaBtn").classList.toggle("active", state.mode === "fakta");
     updateQuotaUI();
