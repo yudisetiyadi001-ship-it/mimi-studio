@@ -75,6 +75,26 @@ function buildFallbackImages(topic, excludeUrls = []) {
     return c;
   });
 }
+async function callWorkersAI(env, prompt, systemInstruction = "") {
+  if (!env?.AI || typeof env.AI.run !== "function") return null;
+  const messages = [];
+  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
+  messages.push({ role: "user", content: prompt });
+
+  const models = [
+    "@cf/meta/llama-3.1-8b-instruct",
+    "@cf/mistral/mistral-7b-instruct-v0.1"
+  ];
+
+  for (const model of models) {
+    try {
+      const res = await env.AI.run(model, { messages });
+      const text = res?.response || res?.result?.response || (typeof res === "string" ? res : "");
+      if (text && String(text).trim()) return String(text).trim();
+    } catch (_) {}
+  }
+  return null;
+}
 
 export default {
   async fetch(request, env) {
