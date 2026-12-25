@@ -1,247 +1,290 @@
+// worker.js — Backend Mimi Studio (Cloudflare Worker)
+// Pasang di Cloudflare Worker: panel-draf-mancingdolar
+// Binding yang dibutuhkan:
+// - KV Namespace: MIMI_KV (atau OAUTH_KV sebagai fallback)
+// - Variable/Secret: GEMINI_API_KEY (opsional, untuk AI sungguhan)
+// - Secret opsional: WORKER_TOKEN (jika ingin mengaktifkan PIN/Token di pengaturan)
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+  "Access-Control-Max-Age": "86400",
+};
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      ...CORS_HEADERS,
+    },
+  });
+}
+
+function getKV(env) {
+  return env.MIMI_KV || env.OAUTH_KV || null;
+}
+
+function isAuthorized(request, env) {
+  const token = (env.WORKER_TOKEN || "").trim();
+  if (!token) return true; // Tidak ada token yang diaktifkan di Worker
+  const auth = request.headers.get("Authorization") || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : auth.trim();
+  return bearer === token;
+}
+
+async function callGemini(env, prompt, systemInstruction = "") {
+  const apiKey = (env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return null;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const body = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+  };
+  if (systemInstruction) {
+    body.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 120)}`);
+  }
+
+  const data = await res.json();
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+}
+
+function buildFallbackImages(topic, excludeUrls = []) {
+  const seedBase = encodeURIComponent(String(topic || "peluang usaha").slice(0, 40));
+  const candidates = [
+    { slot: "hero", url: `https://picsum.photos/seed/${seedBase}-1/1280/720`, alt: `${topic} - Gambar Utama` },
+    { slot: "section_2", url: `https://picsum.photos/seed/${seedBase}-2/1280/720`, alt: `${topic} - Proses & Langkah` },
+    { slot: "section_3", url: `https://picsum.photos/seed/${seedBase}-3/1280/720`, alt: `${topic} - Peluang & Hasil` },
+  ];
+  return candidates.map((c, idx) => {
+    if (excludeUrls.includes(c.url)) {
+      return { ...c, url: `https://picsum.photos/seed/${seedBase}-alt-${Date.now()}-${idx}/1280/720` };
+    }
+    return c;
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization"
-    };
+    const path = url.pathname.replace(/\/+$/, "") || "/";
 
+    // 1. Handle CORS Preflight
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders });
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    const json = (data, status = 200) =>
-      new Response(JSON.stringify(data), {
-        status,
-        headers: { "Content-Type": "application/json", ...corsHeaders }
+    // Health check / Root
+    if (path === "/" && request.method === "GET") {
+      return jsonResponse({
+        ok: true,
+        service: "Mimi Studio Worker",
+        kvConnected: Boolean(getKV(env)),
+        geminiConfigured: Boolean(env.GEMINI_API_KEY),
+        routes: [
+          "GET /api/state",
+          "POST /api/state",
+          "POST /api/chat",
+          "POST /api/research",
+          "POST /api/draft",
+          "POST /api/media",
+          "POST /api/push-draft",
+          "POST /api/video-scenes",
+        ],
       });
+    }
+
+    // Check optional token auth for /api/*
+    if (path.startsWith("/api/") && !isAuthorized(request, env)) {
+      return jsonResponse({ ok: false, error: "Unauthorized: Token/PIN Worker tidak cocok." }, 401);
+    }
+
+    const kv = getKV(env);
 
     try {
-      if (env.WORKER_TOKEN) {
-        const auth = request.headers.get("Authorization") || "";
-        if (auth !== `Bearer ${env.WORKER_TOKEN}`) {
-          return json({ ok: false, error: "Unauthorized" }, 401);
+      // 2. GET /api/state
+      if (path === "/api/state" && request.method === "GET") {
+        const blogId = url.searchParams.get("blogId") || "default";
+        if (!kv) {
+          return jsonResponse({ ok: true, state: {}, warning: "KV binding belum terpasang." });
         }
+        const raw = await kv.get(`mimi_state:${blogId}`);
+        const state = raw ? JSON.parse(raw) : {};
+        return jsonResponse({ ok: true, state });
       }
 
-      if (url.pathname === "/api/state" && request.method === "GET") {
-        const blogId = url.searchParams.get("blogId") || "5311722365786938663";
-        const saved = env.MIMI_KV ? await env.MIMI_KV.get(`state:${blogId}`, "json") : null;
-        return json({ ok: true, state: saved || null });
-      }
-
-      if (url.pathname === "/api/state" && request.method === "POST") {
-        const body = await request.json();
-        const blogId = body.blogId || "5311722365786938663";
-        if (env.MIMI_KV) {
-          await env.MIMI_KV.put(`state:${blogId}`, JSON.stringify(body.state || {}));
+      // 3. POST /api/state
+      if (path === "/api/state" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const blogId = String(body.blogId || "default");
+        const newState = body.state && typeof body.state === "object" ? body.state : {};
+        if (kv) {
+          await kv.put(`mimi_state:${blogId}`, JSON.stringify(newState));
         }
-        return json({ ok: true });
+        return jsonResponse({ ok: true, saved: Boolean(kv), blogId });
       }
 
-      if (url.pathname === "/api/research" && request.method === "POST") {
-        const { label = "UMKM & Peluang Usaha", excludeTitles = [] } = await request.json();
-        const excluded = new Set((excludeTitles || []).map(t => String(t).toLowerCase()));
-        const candidates = [
-          { title: `Peluang Usaha Berbasis AI untuk UMKM: Hitungan Modal & Waktu Balik`, score: "94% Naik Daun", keywords: ["ai umkm", "peluang usaha", "otomatisasi"] },
-          { title: `Cara Mengamankan Akun & Data Bisnis dari Penipuan Digital Terbaru`, score: "89% Tinggi", keywords: ["keamanan digital", "2fa", "anti phishing"] },
-          { title: `Strategi Konten Edukasi & Riset Kata Kunci agar Trafik Stabil`, score: "86% Stabil", keywords: ["seo blogger", "riset kata kunci", "konten"] },
-          { title: `Panduan Racikan & Manajemen Kolam Nila Skala Rumahan yang Efisien`, score: "84% Niche", keywords: ["budidaya nila", "pakan ikan", "mancing dolar"] }
+      // 4. POST /api/chat
+      if (path === "/api/chat" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const partner = body.partner === "gpt" ? "gpt" : "gemini";
+        const message = String(body.message || "").trim();
+        if (!message) {
+          return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
+        }
+
+        const persona =
+          partner === "gemini"
+            ? "Kamu adalah Mimi Gemini (aksen ungu), asisten AI kreatif yang ramah, praktis, dan membantu ide blog MANCING DOLAR serta video Si Nila Merah dalam bahasa Indonesia."
+            : "Kamu adalah Mimi GPT (aksen merah), asisten AI strategis yang tajam, terstruktur, dan fokus pada SEO, monetisasi, serta alur kerja praktis dalam bahasa Indonesia.";
+
+        const aiReply = await callGemini(env, message, persona).catch(() => null);
+        const reply =
+          aiReply ||
+          `[Mode Demo - GEMINI_API_KEY belum aktif/bermasalah]
+
+Ide untuk "${message}":
+1. Buat artikel panduan praktis + studi kasus.
+2. Pecah jadi 3 klip video pendek (Hook, Langkah, Penutup).`;
+
+        return jsonResponse({ ok: true, reply, partner });
+      }
+
+      // 5. POST /api/research (Radar Tren)
+      if (path === "/api/research" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const label = String(body.label || "UMKM & Peluang Usaha").trim();
+        const excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
+
+        const prompt = `Buat 3 ide judul artikel SEO yang menarik dan unik untuk kategori "${label}" di tahun 2026. Hindari judul berikut: ${excludeTitles.slice(0, 10).join("; ")}. Kembalikan HANYA dalam format JSON array berisi objek: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}] tanpa markdown.`;
+        const rawAi = await callGemini(env, prompt).catch(() => null);
+
+        let items = null;
+        if (rawAi) {
+          try {
+            const cleaned = rawAi.replace(/```json|```/g, "").trim();
+            const parsed = JSON.parse(cleaned);
+            if (Array.isArray(parsed) && parsed.length > 0) items = parsed;
+          } catch (_) {}
+        }
+
+        if (!items) {
+          items = [
+            { title: `Strategi ${label} Paling Efektif untuk Pemula di 2026`, score: "Tinggi", keywords: [label, "pemula", "2026"] },
+            { title: `5 Kesalahan Umum dalam ${label} yang Wajib Dihindari`, score: "Naik Daun", keywords: ["tips", label, "anti gagal"] },
+            { title: `Cara Memanfaatkan AI untuk Mempercepat Hasil ${label}`, score: "Tinggi", keywords: ["AI", label, "otomatisasi"] },
+          ];
+        }
+
+        return jsonResponse({ ok: true, items });
+      }
+
+      // 6. POST /api/draft (Buat AI Artikel)
+      if (path === "/api/draft" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const label = String(body.label || "Teknologi, AI, Peluang Usaha").trim();
+        const inputTitle = String(body.title || "").trim();
+        const title = inputTitle || `Panduan Lengkap ${label.split(",")[0].trim()} untuk Pemula (Update 2026)`;
+
+        const prompt = `Tulis artikel blog HTML yang rapi dan SEO-friendly berbahasa Indonesia untuk judul: "${title}" dengan label: "${label}". Gunakan tag <h2>, <h3>, <p>, dan <ul><li> tanpa <html>/<body>. Panjang sekitar 400-600 kata.`;
+        const aiHtml = await callGemini(env, prompt).catch(() => null);
+
+        const html =
+          aiHtml ||
+          `<h2>Mengapa ${title} Penting di Tahun 2026?</h2>
+<p>Perkembangan teknologi dan peluang digital membuat topik <strong>${title}</strong> semakin relevan untuk dipelajari sejak dini.</p>
+<h3>Langkah Praktis untuk Memulai</h3>
+<ul>
+<li>Pahami kebutuhan audiens dan tentukan target yang spesifik.</li>
+<li>Gunakan alat bantu AI untuk mempercepat riset dan produksi konten.</li>
+<li>Evaluasi hasil secara berkala agar terus berkembang.</li>
+</ul>
+<h3>Kesimpulan</h3>
+<p>Dengan konsistensi dan strategi yang tepat, kamu bisa memaksimalkan potensi dari ${title}.</p>`;
+
+        const description = `Pelajari panduan lengkap tentang ${title}. Tips praktis, strategi terbaru 2026, dan langkah mudah untuk pemula.`.slice(0, 155);
+        const mediaSlots = buildFallbackImages(title);
+
+        return jsonResponse({ ok: true, title, description, html, mediaSlots });
+      }
+
+      // 7. POST /api/media (Ganti 1 Slot Gambar)
+      if (path === "/api/media" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const slot = String(body.slot || "hero");
+        const topic = String(body.topic || "peluang usaha").trim();
+        const seed = encodeURIComponent(`${topic}-${slot}-${Date.now()}`.slice(0, 50));
+        return jsonResponse({
+          ok: true,
+          slot,
+          url: `https://picsum.photos/seed/${seed}/1280/720`,
+          alt: `${topic} (${slot})`,
+        });
+      }
+
+      // 8. POST /api/push-draft (Kirim Draf ke Blogger - Placeholder Aman)
+      if (path === "/api/push-draft" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const title = String(body.title || "").trim();
+        if (!title) {
+          return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
+        }
+        // Catatan: Integrasi OAuth Blogger langsung bisa disambungkan dengan
+        // env.ID_KLIEN_BLOGGER, env.RAHASIA_KLIEN_BLOGGER, dan Refresh Token di sini.
+        return jsonResponse({
+          ok: true,
+          message: "Draf diterima oleh Worker.",
+          title,
+          blogId: body.blogId || "5311722365786938663",
+        });
+      }
+
+      // 9. POST /api/video-scenes (Susun 3 Klip Video)
+      if (path === "/api/video-scenes" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const topic = String(body.topic || "Peluang Usaha").trim();
+        const mode = String(body.mode || "si_nila_merah");
+        const ratio = String(body.ratio || "9:16");
+
+        const scenes = [
+          {
+            range: "00:00-00:10",
+            title: "Hook & Masalah",
+            visual: `Opening visual ${topic} (gaya: ${mode}, rasio: ${ratio}). Karakter menatap kamera dengan ekspresi penasaran.`,
+            audio: `VO: "Pernah bingung soal ${topic}? Ini rahasia cepatnya!"`,
+          },
+          {
+            range: "00:10-00:20",
+            title: "Aksi & Solusi",
+            visual: `Menampilkan langkah inti dari ${topic} dengan transisi cepat dan teks poin di layar.`,
+            audio: `VO: "Cukup ikuti 3 langkah praktis ini supaya hasilnya langsung terlihat."`,
+          },
+          {
+            range: "00:20-00:30",
+            title: "Penutup & CTA",
+            visual: `Ringkasan hasil akhir ${topic} dan ajakan membaca panduan lengkap di blog.`,
+            audio: `VO: "Simpan video ini dan cek artikel lengkapnya di MANCING DOLAR!"`,
+          },
         ];
-        const items = candidates.filter(c => !excluded.has(c.title.toLowerCase()));
-        return json({ ok: true, label, items: items.length ? items : candidates });
+
+        return jsonResponse({ ok: true, scenes });
       }
 
-      if (url.pathname === "/api/media" && request.method === "POST") {
-        const { slot = "hero", topic = "", label = "", excludeUrls = [] } = await request.json();
-        const resolved = await resolveContextualMedia(env, { slot, topic, label, excludeUrls });
-        return json({ ok: true, ...resolved });
-      }
-
-      if (url.pathname === "/api/draft" && request.method === "POST") {
-        const { blogId = "5311722365786938663", title = "", label = "Teknologi, AI, Peluang Usaha", excludeTitles = [] } = await request.json();
-        const finalTitle = title || pickFreshTitle(label, excludeTitles);
-        const usedUrls = [];
-        const m1 = await resolveContextualMedia(env, { slot: "hero", topic: finalTitle, label, excludeUrls: usedUrls });
-        usedUrls.push(m1.url);
-        const m2 = await resolveContextualMedia(env, { slot: "section_2", topic: `${finalTitle} langkah praktis`, label, excludeUrls: usedUrls });
-        usedUrls.push(m2.url);
-        const m3 = await resolveContextualMedia(env, { slot: "section_3", topic: `${finalTitle} evaluasi biaya`, label, excludeUrls: usedUrls });
-        usedUrls.push(m3.url);
-
-        const html = [
-          `<h2>Ringkasan & Peluang</h2>`,
-          `<p>Panduan ringkas untuk <strong>${escapeXml(finalTitle)}</strong> pada blog ID ${escapeXml(blogId)}.</p>`,
-          `<figure><img src="${escapeXml(m1.url)}" alt="${escapeXml(m1.alt)}" style="width:100%;border-radius:10px;" /><figcaption>${escapeXml(m1.alt)}</figcaption></figure>`,
-          `<h2>Langkah Implementasi</h2>`,
-          `<p>Mulai dari skala kecil, ukur hasil mingguan, dan pisahkan proses otomatis dari kurasi manual.</p>`,
-          `<figure><img src="${escapeXml(m2.url)}" alt="${escapeXml(m2.alt)}" style="width:100%;border-radius:10px;" /><figcaption>${escapeXml(m2.alt)}</figcaption></figure>`,
-          `<h2>Evaluasi & Risiko</h2>`,
-          `<figure><img src="${escapeXml(m3.url)}" alt="${escapeXml(m3.alt)}" style="width:100%;border-radius:10px;" /><figcaption>${escapeXml(m3.alt)}</figcaption></figure>`
-        ].join("\n");
-
-        return json({
-          ok: true,
-          title: finalTitle,
-          description: `${finalTitle} — panduan praktis, risiko, dan langkah eksekusi.`,
-          html,
-          mediaSlots: [
-            { slot: "hero", url: m1.url, alt: m1.alt },
-            { slot: "section_2", url: m2.url, alt: m2.alt },
-            { slot: "section_3", url: m3.url, alt: m3.alt }
-          ]
-        });
-      }
-
-      if (url.pathname === "/api/chat" && request.method === "POST") {
-        const { partner = "gemini", message = "" } = await request.json();
-        if (!env.GEMINI_API_KEY) {
-          return json({ ok: true, reply: `[Mode Demo ${partner}] Topik "${message}" siap diolah ke Artikel/Video. Tambahkan secret GEMINI_API_KEY di Worker untuk jawaban live.` });
-        }
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Peran: ${partner === "gpt" ? "Mimi GPT (analitis & to-the-point)" : "Mimi Gemini (hangat & kreatif)"}. Jawab singkat dalam Bahasa Indonesia:\n${message}` }] }]
-            })
-          }
-        );
-        const data = await resp.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Tidak ada respons.";
-        return json({ ok: true, reply });
-      }
-
-      if (url.pathname === "/api/video-scenes" && request.method === "POST") {
-        const { topic = "Si Nila Merah", mode = "si_nila_merah", ratio = "9:16" } = await request.json();
-        return json({
-          ok: true,
-          scenes: [
-            { range: "00:00-00:10", title: "Hook", visual: `${mode} (${ratio}): pembukaan ${topic}`, audio: "SFX + narasi 1 kalimat" },
-            { range: "00:10-00:20", title: "Aksi & Manfaat", visual: `Demonstrasi inti ${topic}`, audio: "VO edukatif" },
-            { range: "00:20-00:30", title: "Penutup", visual: "Kesimpulan & ajakan baca artikel", audio: "Musik penutup" }
-          ]
-        });
-      }
-
-      if (url.pathname === "/api/push-draft" && request.method === "POST") {
-        const body = await request.json();
-        if (!env.BLOGGER_ACCESS_TOKEN) {
-          return json({ ok: false, error: "BLOGGER_ACCESS_TOKEN belum diset di Worker secrets." }, 400);
-        }
-        const blogId = body.blogId || "5311722365786938663";
-        const r = await fetch(
-          `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts/?isDraft=true`,
-          {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${env.BLOGGER_ACCESS_TOKEN}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              title: body.title,
-              labels: body.labels || [],
-              content: body.content
-            })
-          }
-        );
-        const out = await r.json();
-        if (!r.ok) return json({ ok: false, error: out.error?.message || "Blogger API error" }, r.status);
-        return json({ ok: true, postId: out.id, url: out.url || "" });
-      }
-
-      return json({ ok: false, error: "Endpoint tidak ditemukan" }, 404);
+      return jsonResponse({ ok: false, error: `Endpoint tidak ditemukan: ${request.method} ${path}` }, 404);
     } catch (err) {
-      return json({ ok: false, error: err.message || "Internal error" }, 500);
+      return jsonResponse({ ok: false, error: err?.message || "Internal Worker Error" }, 500);
     }
-  }
+  },
 };
-
-function pickFreshTitle(label, excludeTitles = []) {
-  const excluded = new Set((excludeTitles || []).map(t => String(t).toLowerCase()));
-  const bank = [
-    `Panduan ${label}: Strategi Eksekusi & Efisiensi Biaya`,
-    `Cara Memulai ${label} dari Nol Tanpa Salah Langkah`,
-    `Analisis Peluang & Risiko ${label} untuk Kreator Mandiri`
-  ];
-  return bank.find(t => !excluded.has(t.toLowerCase())) || `${label}: Catatan Praktis Hari Ini`;
-}
-
-function buildMediaQuery(slot, topic, label) {
-  const combined = `${label || ""} ${topic || ""}`.toLowerCase();
-  const isFishChannel = /nila|mancing|ikan|kolam|pakan|umpan|dolar/.test(combined);
-  const isSecurity = /keamanan|phishing|2fa|sandi|cyber|hacker/.test(combined);
-  const isFinance = /modal|biaya|laba|roi|umkm|usaha|bisnis|keuangan/.test(combined);
-
-  let baseSubject = "modern laptop workspace analytics";
-  let altPrefix = "Ilustrasi teknologi & AI";
-
-  if (isFishChannel) {
-    baseSubject = "freshwater fish pond aquaculture water";
-    altPrefix = "Kolam & ekosistem ikan";
-  } else if (isSecurity) {
-    baseSubject = "cybersecurity lock network server";
-    altPrefix = "Keamanan digital & perlindungan akun";
-  } else if (isFinance) {
-    baseSubject = "small business accounting desk coffee";
-    altPrefix = "Perencanaan usaha & modal";
-  }
-
-  const slotHint =
-    slot === "hero"
-      ? `${baseSubject} wide editorial`
-      : slot === "section_2"
-      ? `${baseSubject} step by step workflow`
-      : `${baseSubject} strategy meeting notes`;
-
-  const slotLabel =
-    slot === "hero" ? "Utama" : slot === "section_2" ? "Proses & Langkah" : "Peluang & Evaluasi";
-
-  const cleanTopic = String(topic || label || "Artikel").trim();
-  return {
-    query: slotHint,
-    alt: `${altPrefix} — ${cleanTopic} (${slotLabel})`,
-    isFishChannel
-  };
-}
-
-async function resolveContextualMedia(env, { slot, topic, label, excludeUrls = [] }) {
-  const excluded = new Set(excludeUrls);
-  const { query, alt, isFishChannel } = buildMediaQuery(slot, topic, label);
-
-  if (env.PEXELS_API_KEY) {
-    const q = encodeURIComponent(query);
-    const r = await fetch(`https://api.pexels.com/v1/search?query=${q}&per_page=10&orientation=landscape`, {
-      headers: { Authorization: env.PEXELS_API_KEY }
-    });
-    if (r.ok) {
-      const data = await r.json();
-      const hit = (data.photos || []).find(p => {
-        const candidate = p.src?.large2x || p.src?.large;
-        return candidate && !excluded.has(candidate);
-      });
-      if (hit) return { url: hit.src.large2x || hit.src.large, alt, query };
-    }
-  }
-
-  const fallbackPool = isFishChannel
-    ? [
-        "https://images.pexels.com/photos/128756/pexels-photo-128756.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.pexels.com/photos/2131967/pexels-photo-2131967.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.pexels.com/photos/1630039/pexels-photo-1630039.jpeg?auto=compress&cs=tinysrgb&w=1200"
-      ]
-    : [
-        "https://images.pexels.com/photos/3183150/pexels-photo-3183150.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.pexels.com/photos/546819/pexels-photo-546819.jpeg?auto=compress&cs=tinysrgb&w=1200",
-        "https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg?auto=compress&cs=tinysrgb&w=1200"
-      ];
-
-  const url = fallbackPool.find(u => !excluded.has(u)) || fallbackPool[0];
-  return { url, alt, query };
-}
-
-function escapeXml(s) {
-  return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-}
