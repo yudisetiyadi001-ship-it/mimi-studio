@@ -156,31 +156,56 @@ export default {
         return jsonResponse({ ok: true, saved: Boolean(kv), blogId });
       }
 
-      // 4. POST /api/chat
       if (path === "/api/chat" && request.method === "POST") {
-        const body = await request.json().catch(() => ({}));
-        const partner = body.partner === "gpt" ? "gpt" : "gemini";
-        const message = String(body.message || "").trim();
-        if (!message) {
-          return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
-        }
+  const body = await request.json().catch(() => ({}));
+  const partner = body?.partner === "gpt" ? "gpt" : "gemini";
+  const message = String(body?.message || "").trim();
+  if (!message) {
+    return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
+  }
 
-        const persona =
-          partner === "gemini"
-            ? "Kamu adalah Mimi Gemini (aksen ungu), asisten AI kreatif yang ramah, praktis, dan membantu ide blog MANCING DOLAR serta video Si Nila Merah dalam bahasa Indonesia."
-            : "Kamu adalah Mimi GPT (aksen merah), asisten AI strategis yang tajam, terstruktur, dan fokus pada SEO, monetisasi, serta alur kerja praktis dalam bahasa Indonesia.";
+  const persona =
+    partner === "gpt"
+      ? "Kamu adalah Mimi GPT (aksen merah), asisten AI strategis yang tajam, terstruktur, dan fokus pada SEO, monetisasi, serta alur kerja praktis dalam bahasa Indonesia."
+      : "Kamu adalah Mimi Gemini (aksen ungu), asisten AI kreatif yang ramah, praktis, dan membantu ide blog MANCING DOLAR serta video Si Nila Merah dalam bahasa Indonesia.";
 
-        const aiReply = await callGemini(env, message, persona).catch(() => null);
-        const reply =
-          aiReply ||
-          `[Mode Demo - GEMINI_API_KEY belum aktif/bermasalah]
+  let geminiError = "";
+  let reply = "";
+  let source = "demo";
 
-Ide untuk "${message}":
-1. Buat artikel panduan praktis + studi kasus.
-2. Pecah jadi 3 klip video pendek (Hook, Langkah, Penutup).`;
+  try {
+    const aiReply = await callGemini(env, message, persona);
+    if (aiReply && String(aiReply).trim()) {
+      reply = String(aiReply).trim();
+      source = "gemini";
+    }
+  } catch (err) {
+    geminiError = err?.message || "gemini_error";
+  }
 
-        return jsonResponse({ ok: true, reply, partner });
-      }
+  if (!reply) {
+    const aiFallback = await callWorkersAI(env, message, persona);
+    if (aiFallback) {
+      reply = aiFallback;
+      source = "workers_ai";
+    }
+  }
+
+  if (!reply) {
+    reply =
+      `[Mode Demo - ${geminiError || "GEMINI_API_KEY belum aktif/bermasalah"}]\n\n` +
+      `Ide untuk "${message}":\n` +
+      `1. Buat artikel panduan praktis + studi kasus.\n` +
+      `2. Pecah jadi 3 klip video pendek (Hook, Langkah, Penutup).`;
+  }
+
+  return jsonResponse({
+    ok: true,
+    reply,
+    source,
+    debugGeminiError: geminiError
+  });
+}
 
       // 5. POST /api/research (Radar Tren)
       if (path === "/api/research" && request.method === "POST") {
