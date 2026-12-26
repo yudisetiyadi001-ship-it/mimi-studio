@@ -548,22 +548,33 @@
     }
 
     async function callWorker(path, payload = {}, method = "POST") {
-      const base = (state.workerUrl || "").replace(/\/+$/, "");
-      if (!base) throw new Error("Endpoint Worker belum diatur.");
-      const headers = { "Content-Type": "application/json" };
-      if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
-      let res;
-      try {
-        res = await fetch(`${base}${path}`, {
-          method,
-          headers,
-          signal: controller.signal,
-          body: method === "GET" ? undefined : JSON.stringify(payload)
-        });
-      } finally {
-        clearTimeout(timer);
+  const base = (state.workerUrl || "").replace(/\/+$/, "");
+  if (!base) throw new Error("Endpoint Worker belum diatur.");
+  const headers = { "Content-Type": "application/json" };
+  if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+  const controller = new AbortController();
+  const timeoutMs = path === "/api/draft" ? 90000 : 32000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(`${base}${path}`, {
+      method,
+      headers,
+      signal: controller.signal,
+      body: method === "GET" ? undefined : JSON.stringify(payload)
+    });
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      throw new Error(`Timeout ${Math.round(timeoutMs / 1000)} detik saat memanggil ${path}`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+    }
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
