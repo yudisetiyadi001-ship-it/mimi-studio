@@ -238,32 +238,105 @@ export default {
 
       // 6. POST /api/draft (Buat AI Artikel)
       if (path === "/api/draft" && request.method === "POST") {
-        const body = await request.json().catch(() => ({}));
-        const label = String(body.label || "Teknologi, AI, Peluang Usaha").trim();
-        const inputTitle = String(body.title || "").trim();
-        const title = inputTitle || `Panduan Lengkap ${label.split(",")[0].trim()} untuk Pemula (Update 2026)`;
+  const body = await request.json().catch(() => ({}));
+  const label = String(body.label || "Peluang & Wawasan").trim();
+  const inputTitle = String(body.title || "").trim();
+  const baseTopic = inputTitle || label;
+  const title = inputTitle || `${baseTopic}: Panduan Praktis & Strategi Bernilai untuk Pembaca`;
 
-        const prompt = `Tulis artikel blog HTML yang rapi dan SEO-friendly berbahasa Indonesia untuk judul: "${title}" dengan label: "${label}". Gunakan tag <h2>, <h3>, <p>, dan <ul><li> tanpa <html>/<body>. Panjang sekitar 400-600 kata.`;
-        const aiHtml = await callGemini(env, prompt).catch(() => null);
+  const prompt = `
+Tulis artikel blog HTML berbahasa Indonesia yang hangat, elegan, luwes, profesional, dan benar-benar memberi ilmu nyata (bukan template kosong) untuk topik: "${title}" (Label: "${label}").
+Aturan wajib:
+1. Selaras dengan slogan "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
+2. Jangan pernah mencampur subjek topik (contoh: jika membahas satu hal, jangan melenceng ke topik lain yang mirip).
+3. Susunan HTML WAJIB urut:
+   - <h2> judul segar & menarik yang mudah diindeks Google
+   - Pembuka + 2–3 subjudul <h3> dengan langkah nyata/ilmu praktis
+   - Kotak Tips / Catatan Penting dengan inline style:
+     <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+   - <h3>Kesimpulan</h3>
+   - Kotak Manfaat / Referensi dengan inline style:
+     <div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+   - <h3>FAQ</h3> berisi 2–3 tanya jawab yang sering dicari pembaca
+4. Keluarkan HANYA HTML bersih (tanpa tanda \`\`\`html).`;
 
-        const html =
-          aiHtml ||
-          `<h2>Mengapa ${title} Penting di Tahun 2026?</h2>
-<p>Perkembangan teknologi dan peluang digital membuat topik <strong>${title}</strong> semakin relevan untuk dipelajari sejak dini.</p>
-<h3>Langkah Praktis untuk Memulai</h3>
+  let aiHtml = null;
+  try {
+    aiHtml = await callGemini(env, prompt);
+  } catch (_) {}
+  if (!aiHtml || !String(aiHtml).trim()) {
+    aiHtml = await callWorkersAI(env, prompt);
+  }
+
+  const cleanHtml = String(aiHtml || "")
+    .replace(/```html|```/gi, "")
+    .trim();
+
+  const html = cleanHtml || `
+<h2>${title}</h2>
+<p>Dengan semangat <strong>“Berkarya dengan Makna, Memberi Manfaat”</strong>, pembahasan tentang <strong>${baseTopic}</strong> ini disusun agar pembaca mendapatkan pegangan praktis yang langsung bisa diterapkan.</p>
+<h3>Langkah Utama yang Perlu Diperhatikan</h3>
 <ul>
-<li>Pahami kebutuhan audiens dan tentukan target yang spesifik.</li>
-<li>Gunakan alat bantu AI untuk mempercepat riset dan produksi konten.</li>
-<li>Evaluasi hasil secara berkala agar terus berkembang.</li>
+  <li>Pahami inti kebutuhan di balik topik <strong>${baseTopic}</strong> dan catat poin yang paling berdampak.</li>
+  <li>Terapkan secara bertahap dengan standar kualitas yang konsisten agar hasilnya tahan lama.</li>
+  <li>Evaluasi hasil nyata di lapangan, bukan sekadar teori di atas kertas.</li>
 </ul>
+<div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Tips &amp; Catatan Penting:</p>
+  <ol style="margin:0;padding-left:20px;line-height:1.6;">
+    <li>Mulai dari skala kecil yang terukur agar mudah dikoreksi sejak awal.</li>
+    <li>Pastikan setiap informasi dan data pendukung tetap relevan dan akurat.</li>
+    <li>Bagikan proses dan evaluasi supaya karya ikut bermanfaat bagi pembaca lain.</li>
+  </ol>
+</div>
 <h3>Kesimpulan</h3>
-<p>Dengan konsistensi dan strategi yang tepat, kamu bisa memaksimalkan potensi dari ${title}.</p>`;
+<p>Karya yang bernilai pada topik <strong>${baseTopic}</strong> selalu lahir dari kejelasan tujuan, konsistensi langkah, dan manfaat nyata bagi pembaca <strong>MANCING DOLAR</strong>.</p>
+<div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1f5132;">Ruang Manfaat Tambahan</p>
+  <ul style="margin:0;padding-left:20px;line-height:1.6;">
+    <li>Rujuk sumber resmi sesuai bidang <strong>${label}</strong> sebelum mengambil keputusan besar.</li>
+    <li>Pecah poin utama artikel ini menjadi 3 klip video pendek agar makin mudah dipahami.</li>
+  </ul>
+</div>
+<h3>FAQ</h3>
+<p><strong>Mengapa topik ${baseTopic} penting dipahami dengan utuh?</strong><br>Agar langkah yang diambil tepat sasaran, tidak asal ikut tren, dan benar-benar memberi hasil yang bisa dirasakan.</p>`;
 
-        const description = `Pelajari panduan lengkap tentang ${title}. Tips praktis, strategi terbaru 2026, dan langkah mudah untuk pemula.`.slice(0, 155);
-        const mediaSlots = buildFallbackImages(title);
+  const description = clampDesc(
+    `Panduan lengkap ${baseTopic}: langkah praktis, tips penting, dan FAQ untuk berkarya dengan makna serta memberi manfaat.`
+  );
+  const permalink = makeSlug(title);
 
-        return jsonResponse({ ok: true, title, description, html, mediaSlots });
-      }
+  const slugTopic = encodeURIComponent(baseTopic.slice(0, 40));
+  const mediaSlots = [
+    {
+      slot: "hero",
+      query: `${baseTopic} utama hasil jadi`,
+      url: `https://picsum.photos/seed/${slugTopic}-utama/1280/720`,
+      alt: `${baseTopic} - Gambar Utama`
+    },
+    {
+      slot: "section_2",
+      query: `${baseTopic} proses langkah`,
+      url: `https://picsum.photos/seed/${slugTopic}-proses/1280/720`,
+      alt: `${baseTopic} - Proses & Langkah`
+    },
+    {
+      slot: "section_3",
+      query: `${baseTopic} peluang hasil penerapan`,
+      url: `https://picsum.photos/seed/${slugTopic}-peluang/1280/720`,
+      alt: `${baseTopic} - Peluang & Manfaat`
+    }
+  ];
+
+  return jsonResponse({
+    ok: true,
+    title,
+    permalink,
+    description,
+    html,
+    mediaSlots
+  });
+}
 
       // 7. POST /api/media (Ganti 1 Slot Gambar)
       if (path === "/api/media" && request.method === "POST") {
