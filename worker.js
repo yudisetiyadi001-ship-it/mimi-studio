@@ -365,7 +365,7 @@ Aturan wajib:
           ok: true,
           message: "Draf diterima oleh Worker.",
           title,
-          blogId: body.blogId || "5311722365786938663",
+          blogId: body.blogId || "5311722365786938603",
         });
       }
 
