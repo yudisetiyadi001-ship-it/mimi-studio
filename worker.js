@@ -4,9 +4,8 @@
 // - KV: MIMI_KV (fallback: OAUTH_KV)
 // - AI (opsional): env.AI (Workers AI)
 // - Secrets/Vars: GEMINI_API_KEY, WORKER_TOKEN (opsional)
-// - Blogger OAuth (opsional untuk draf asli):
-//   BLOGGER_ACCESS_TOKEN (atau BLOGGER_REFRESH_TOKEN + BLOGGER_CLIENT_ID + BLOGGER_CLIENT_SECRET)
-// - Muse VPS Bridge (opsional): MUSE_VPS_URL, MUSE_VPS_TOKEN
+// - Blogger OAuth: BLOGGER_ACCESS_TOKEN atau (BLOGGER_REFRESH_TOKEN + BLOGGER_CLIENT_ID + BLOGGER_CLIENT_SECRET)
+// - Muse VPS Bridge: MUSE_VPS_URL, MUSE_VPS_TOKEN
 
 const DEFAULT_BLOG_ID = "5311722365786938603";
 
@@ -39,6 +38,17 @@ function isAuthorized(request, env) {
   return bearer === token;
 }
 
+function cleanTitleQa(raw = "", fallback = "") {
+  let t = String(raw || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^\s*(?:vbnet|php|html|xml|markdown|json)\b[\s:.-]*/gim, "")
+    .replace(/\bvbnetphphtml\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t || t.length < 6) t = fallback;
+  return t.slice(0, 110);
+}
+
 function clampDesc(text = "", max = 150) {
   const clean = String(text || "")
     .replace(/<[^>]+>/g, " ")
@@ -62,8 +72,8 @@ function makeSlug(title = "") {
     .slice(0, 70);
 }
 
-// SARAF AI 1: Gemini (dengan fallback model otomatis)
-async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 3072) {
+// SARAF AI 1: Gemini dengan model fallback & timeout aman
+async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 3600) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
 
@@ -134,59 +144,76 @@ async function callWorkersAI(env, prompt, systemInstruction = "") {
   return null;
 }
 
-// AGENT AI (Cleaner / QA / Anti-Kontaminasi)
+// AGENT AI: Sanitasi ketat (buang vbnetphphtml, <blog-post>, <blog-header>, <blog-body>, code fences)
 function cleanHtmlQa(raw = "") {
-  let out = String(raw || "")
-    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
-    .replace(/<head[\s\S]*?(<\/head>|$)/gi, "")
-    .replace(/<style[\s\S]*?(<\/style>|$)/gi, "")
-    .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
-    .replace(/<(meta|title|link)[^>]*>/gi, "")
-    .replace(/<\/?(html|body)[^>]*>/gi, "")
-    .replace(/<blogger[^>]*>/gi, "")
-    .replace(/<\/blogger>/gi, "")
-    .replace(/^\s*vbnetphphtml\s*/gim, "")
-    .replace(/^```(?:html|xml)?\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
+  let out = String(raw || "").trim();
 
-  // Cegah jika output justru berupa JSON wrapper mentah
   if (out.startsWith("{") && out.includes('"html"')) {
     try {
       const parsed = JSON.parse(out);
       if (parsed?.html) out = String(parsed.html);
     } catch (_) {}
   }
+
+  // Jika dibungkus <blog-body>...</blog-body>, ekstrak isinya agar tidak membawa tag XML palsu
+  const bodyMatch = out.match(/<blog-body[^>]*>([\s\S]*?)(?:<\/blog-body>|$)/i);
+  if (bodyMatch && bodyMatch[1]) {
+    out = bodyMatch[1];
+  }
+
+  out = out
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
+    .replace(/<head[\s\S]*?(<\/head>|$)/gi, "")
+    .replace(/<style[\s\S]*?(<\/style>|$)/gi, "")
+    .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
+    .replace(/<(meta|title|link)[^>]*>/gi, "")
+    .replace(/<\/?(html|body|blog-post|blog-header|blog-body|blogger)[^>]*>/gi, "")
+    .replace(/^\s*(?:vbnetphphtml|vbnet|php|html|xml)\b[\s:.-]*/gim, "")
+    .replace(/\bvbnetphphtml\b/gi, "")
+    .replace(/^```(?:html|xml)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  // Tutup tag terbuka yang umum jika terpotong
+  if (!/<\/(p|ul|ol|div|h3)>/i.test(out) && out.length > 0) {
+    out = `<p>${out}</p>`;
+  }
+
   return out.trim();
 }
 
 function isHtmlComplete(html = "") {
   const plainLen = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
   const hasClosing = /<\/(p|ul|ol|div|h3)>/i.test(html);
-  const hasFaq = /faq|kesimpulan/i.test(html);
-  return plainLen >= 420 && hasClosing && hasFaq;
+  const hasStructure = /<h[23][^>]*>/i.test(html) && /kesimpulan|faq|tips/i.test(html);
+  return plainLen >= 480 && hasClosing && hasStructure;
 }
 
 function buildAccurateMediaSlots(baseTopic) {
-  const slugTopic = encodeURIComponent(String(baseTopic || "peluang-usaha").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 36));
+  const slugTopic = encodeURIComponent(
+    String(baseTopic || "peluang-usaha")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, 36)
+  );
   return [
     {
       slot: "hero",
-      label: "Gambar 1 (Utama)",
-      query: `${baseTopic} workspace editorial`,
+      label: "Foto 1",
+      query: `${baseTopic} editorial hero`,
       url: `https://picsum.photos/seed/${slugTopic}-hero/1280/720`,
       alt: `${baseTopic} - Ilustrasi Utama`,
     },
     {
       slot: "section_2",
-      label: "Gambar 2 (Proses)",
-      query: `${baseTopic} step by step strategy`,
+      label: "Foto 2",
+      query: `${baseTopic} step by step workflow`,
       url: `https://picsum.photos/seed/${slugTopic}-proses/1280/720`,
       alt: `${baseTopic} - Alur & Langkah Praktis`,
     },
     {
       slot: "section_3",
-      label: "Gambar 3 (Peluang)",
+      label: "Foto 3",
       query: `${baseTopic} growth analytics`,
       url: `https://picsum.photos/seed/${slugTopic}-peluang/1280/720`,
       alt: `${baseTopic} - Peluang & Manfaat`,
@@ -234,14 +261,13 @@ ${proc ? `<figure style="margin:14px 0;"><img src="${proc}" alt="Proses ${baseTo
 <p><strong>Kapan artikel siap dikirim ke draf Blogger?</strong><br>Setelah lolos cek QA (memiliki kesimpulan, kotak manfaat, FAQ, dan panjang konten memadai).</p>`.trim();
 }
 
-// OTAK AI (Planner Prompt Artikel)
 function buildArticlePlannerPrompt(title, label, baseTopic) {
   return `
 Kamu adalah Otak AI redaksi MANCING DOLAR & Jejak Manfaat.
 Tulis artikel blog HTML berbahasa Indonesia yang lengkap, runtut, tidak terpotong, dan bernilai tinggi untuk judul: "${title}" (Label: "${label}", Topik inti: "${baseTopic}").
 Aturan wajib:
 1. Selaras dengan slogan "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
-2. Jangan mencampur subjek yang tidak relevan atau menulis tag template Blogger/XML.
+2. DILARANG menulis tag XML/Blogger seperti <blog-post>, <blog-header>, <blog-body>, atau awalan vbnet/php/html.
 3. Susunan HTML WAJIB lengkap sampai akhir:
    - <h2> judul segar & SEO
    - Paragraf pembuka + 3 subjudul <h3> (langkah praktis, strategi, evaluasi)
@@ -252,15 +278,17 @@ Aturan wajib:
 4. Keluarkan HANYA HTML bersih tanpa \`\`\`html.`;
 }
 
-// Blogger OAuth Helper
+// Blogger OAuth Helper + Refresh Token Diagnosis
 async function getBloggerAccessToken(env, kv) {
   if (env.BLOGGER_ACCESS_TOKEN && String(env.BLOGGER_ACCESS_TOKEN).trim()) {
-    return String(env.BLOGGER_ACCESS_TOKEN).trim();
+    return { token: String(env.BLOGGER_ACCESS_TOKEN).trim(), mode: "access_token" };
   }
   const refreshToken = (env.BLOGGER_REFRESH_TOKEN || "").trim();
   const clientId = (env.BLOGGER_CLIENT_ID || "").trim();
   const clientSecret = (env.BLOGGER_CLIENT_SECRET || "").trim();
-  if (!refreshToken || !clientId || !clientSecret) return null;
+  if (!refreshToken || !clientId || !clientSecret) {
+    return { token: null, mode: "missing", reason: "BLOGGER_ACCESS_TOKEN atau REFRESH_TOKEN/CLIENT_ID/SECRET belum lengkap." };
+  }
 
   if (kv) {
     const cached = await kv.get("blogger_access_token_cache").catch(() => null);
@@ -268,7 +296,7 @@ async function getBloggerAccessToken(env, kv) {
       try {
         const parsed = JSON.parse(cached);
         if (parsed.token && Date.now() < (parsed.expiresAt || 0) - 60000) {
-          return parsed.token;
+          return { token: parsed.token, mode: "kv_cache" };
         }
       } catch (_) {}
     }
@@ -284,18 +312,23 @@ async function getBloggerAccessToken(env, kv) {
       grant_type: "refresh_token",
     }),
   });
-  if (!res.ok) return null;
-  const data = await res.json();
-  if (!data.access_token) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    return {
+      token: null,
+      mode: "refresh_failed",
+      reason: data?.error_description || data?.error || `OAuth refresh HTTP ${res.status}`,
+    };
+  }
 
   if (kv) {
     const expiresAt = Date.now() + (Number(data.expires_in || 3500) * 1000);
     await kv.put("blogger_access_token_cache", JSON.stringify({ token: data.access_token, expiresAt })).catch(() => {});
   }
-  return data.access_token;
+  return { token: data.access_token, mode: "refreshed" };
 }
 
-// MUSE VPS BRIDGE (Siap pakai saat MUSE_VPS_URL diset)
+// MUSE VPS BRIDGE
 async function callMuseVps(env, endpointPath, payload) {
   const base = (env.MUSE_VPS_URL || "").trim().replace(/\/+$/, "");
   if (!base) return null;
@@ -323,6 +356,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
+        version: "turbo-v4",
         defaultBlogId: DEFAULT_BLOG_ID,
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
@@ -351,7 +385,6 @@ export default {
     const kv = getKV(env);
 
     try {
-      // GET /api/state
       if (path === "/api/state" && request.method === "GET") {
         const blogId = url.searchParams.get("blogId") || DEFAULT_BLOG_ID;
         if (!kv) return jsonResponse({ ok: true, state: {}, warning: "KV binding belum terpasang." });
@@ -359,7 +392,6 @@ export default {
         return jsonResponse({ ok: true, state: raw ? JSON.parse(raw) : {} });
       }
 
-      // POST /api/state
       if (path === "/api/state" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const blogId = String(body.blogId || DEFAULT_BLOG_ID);
@@ -368,7 +400,6 @@ export default {
         return jsonResponse({ ok: true, saved: Boolean(kv), blogId });
       }
 
-      // POST /api/chat
       if (path === "/api/chat" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const partner = body?.partner === "gpt" ? "gpt" : "gemini";
@@ -414,7 +445,6 @@ export default {
         return jsonResponse({ ok: true, reply, source, debugGeminiError: geminiError });
       }
 
-      // POST /api/research
       if (path === "/api/research" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const label = String(body.label || "UMKM & Peluang Usaha").trim();
@@ -428,7 +458,9 @@ export default {
           try {
             const cleaned = cleanHtmlQa(rawAi.text).replace(/^```json|```$/gi, "").trim();
             const parsed = JSON.parse(cleaned);
-            if (Array.isArray(parsed) && parsed.length > 0) items = parsed;
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              items = parsed.map((it) => ({ ...it, title: cleanTitleQa(it.title, `${label} 2026`) }));
+            }
           } catch (_) {}
         }
 
@@ -443,13 +475,12 @@ export default {
         return jsonResponse({ ok: true, items });
       }
 
-      // POST /api/draft (Otak AI + Saraf AI + Auto-Continue QA + Media Slots)
       if (path === "/api/draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const label = String(body.label || "Teknologi, AI, Peluang Usaha").trim();
-        const inputTitle = String(body.title || "").trim();
-        const baseTopic = inputTitle || label;
-        const title = inputTitle || `${baseTopic}: Panduan Praktis & Strategi Bernilai untuk Pembaca`;
+        const rawTitle = String(body.title || "").trim();
+        const baseTopic = cleanTitleQa(rawTitle || label, label);
+        const title = cleanTitleQa(rawTitle, `${baseTopic}: Panduan Praktis & Strategi Bernilai untuk Pembaca`);
 
         const mediaSlots = buildAccurateMediaSlots(baseTopic);
         const prompt = buildArticlePlannerPrompt(title, label, baseTopic);
@@ -459,7 +490,7 @@ export default {
         let truncated = false;
 
         try {
-          const gem = await callGemini(env, prompt, "", 3600);
+          const gem = await callGemini(env, prompt, "", 4096);
           if (gem?.text) {
             html = cleanHtmlQa(gem.text);
             source = gem.model || "gemini";
@@ -469,8 +500,8 @@ export default {
 
         if (html && (truncated || !isHtmlComplete(html))) {
           try {
-            const contPrompt = `Lanjutkan dan tutup artikel HTML berikut agar benar-benar utuh (sertakan Kesimpulan, kotak manfaat, dan FAQ jika belum ada), tanpa mengulang dari awal:\n\n${html.slice(-1400)}`;
-            const cont = await callGemini(env, contPrompt, "", 1800);
+            const contPrompt = `Lanjutkan dan tutup artikel HTML berikut agar benar-benar utuh (sertakan Kesimpulan, kotak manfaat, dan FAQ jika belum ada), tanpa mengulang dari awal dan tanpa tag XML/Blogger:\n\n${html.slice(-1400)}`;
+            const cont = await callGemini(env, contPrompt, "", 2048);
             if (cont?.text) {
               html = cleanHtmlQa(`${html}\n${cleanHtmlQa(cont.text)}`);
               truncated = false;
@@ -512,11 +543,10 @@ export default {
         });
       }
 
-      // POST /api/media
       if (path === "/api/media" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const slot = String(body.slot || "hero");
-        const topic = String(body.topic || "peluang usaha").trim();
+        const topic = cleanTitleQa(body.topic || "peluang usaha", "peluang usaha");
         const seed = encodeURIComponent(`${topic}-${slot}-${Date.now()}`.slice(0, 50));
         return jsonResponse({
           ok: true,
@@ -526,10 +556,9 @@ export default {
         });
       }
 
-      // POST /api/push-draft
       if (path === "/api/push-draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const title = String(body.title || "").trim();
+        const title = cleanTitleQa(body.title || "", "");
         const content = cleanHtmlQa(String(body.content || ""));
         const blogId = String(body.blogId || DEFAULT_BLOG_ID).trim();
         const labels = Array.isArray(body.labels) ? body.labels.filter(Boolean) : ["MANCING DOLAR"];
@@ -537,13 +566,14 @@ export default {
         if (!title) return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
         if (content.length < 80) return jsonResponse({ ok: false, error: "Konten artikel terlalu pendek/kosong." }, 400);
 
-        const accessToken = await getBloggerAccessToken(env, kv);
-        if (!accessToken) {
+        const authRes = await getBloggerAccessToken(env, kv);
+        if (!authRes.token) {
           return jsonResponse({
             ok: false,
             needsOauth: true,
             blogId,
-            error: "OAuth Blogger belum dikonfigurasi di Worker (set BLOGGER_ACCESS_TOKEN atau BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET).",
+            oauthMode: authRes.mode,
+            error: `OAuth Blogger belum valid (${authRes.reason}). Set BLOGGER_ACCESS_TOKEN atau BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET.`,
           }, 412);
         }
 
@@ -551,7 +581,7 @@ export default {
         const bgRes = await fetch(apiUrl, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: `Bearer ${authRes.token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -565,9 +595,13 @@ export default {
 
         const bgJson = await bgRes.json().catch(() => ({}));
         if (!bgRes.ok) {
+          if (bgRes.status === 401 && kv) {
+            await kv.delete("blogger_access_token_cache").catch(() => {});
+          }
           return jsonResponse({
             ok: false,
             blogId,
+            oauthMode: authRes.mode,
             error: `Blogger API gagal (HTTP ${bgRes.status}): ${bgJson?.error?.message || "Cek scope/token OAuth"}`,
           }, bgRes.status);
         }
@@ -581,10 +615,9 @@ export default {
         });
       }
 
-      // POST /api/video-scenes
       if (path === "/api/video-scenes" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const topic = String(body.topic || "Peluang Usaha").trim();
+        const topic = cleanTitleQa(body.topic || "Peluang Usaha", "Peluang Usaha");
         const mode = String(body.mode || "si_nila_merah");
         const ratio = String(body.ratio || "9:16");
 
@@ -619,7 +652,6 @@ export default {
         return jsonResponse({ ok: true, blueprint, scenes });
       }
 
-      // POST /api/muse/dispatch (Bridge siap untuk Muse VPS)
       if (path === "/api/muse/dispatch" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const vpsRes = await callMuseVps(env, "/jobs/render", body);

@@ -100,7 +100,7 @@
     .btn.primary { background: var(--accent); color: #052016; border-color: transparent; }
     .btn.sm { padding: 6px 9px; font-size: 11.5px; }
 
-    .editor-html { min-height: 430px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
+    .editor-html { min-height: 440px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
     .action-bar-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     @media (max-width: 540px) { .action-bar-4 { grid-template-columns: repeat(2, 1fr); } }
 
@@ -297,7 +297,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v3";
+    const CACHE_KEY = "mimi_turbo_cache_v4";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v1";
 
     const DEFAULT_BLUEPRINT = [
@@ -332,11 +332,20 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 2800);
+      toast._t = setTimeout(() => el.classList.remove("show"), 3200);
     }
 
     function escapeHtml(s) {
       return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function cleanTitleUi(raw = "") {
+      return String(raw || "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/^\s*(?:vbnet|php|html|xml|markdown|json)\b[\s:.-]*/gim, "")
+        .replace(/\bvbnetphphtml\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
     function saveCache() {
@@ -410,16 +419,19 @@
     }
 
     function sanitizeArticleHtml(raw = "") {
-      return String(raw || "")
+      let out = String(raw || "").trim();
+      const bodyMatch = out.match(/<blog-body[^>]*>([\s\S]*?)(?:<\/blog-body>|$)/i);
+      if (bodyMatch && bodyMatch[1]) out = bodyMatch[1];
+
+      return out
         .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
         .replace(/<head[\s\S]*?(<\/head>|$)/gi, "")
         .replace(/<style[\s\S]*?(<\/style>|$)/gi, "")
         .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
         .replace(/<(meta|title|link)[^>]*>/gi, "")
-        .replace(/<\/?(html|body)[^>]*>/gi, "")
-        .replace(/<blogger[^>]*>/gi, "")
-        .replace(/<\/blogger>/gi, "")
-        .replace(/^\s*vbnetphphtml\s*/gim, "")
+        .replace(/<\/?(html|body|blog-post|blog-header|blog-body|blogger)[^>]*>/gi, "")
+        .replace(/^\s*(?:vbnetphphtml|vbnet|php|html|xml)\b[\s:.-]*/gim, "")
+        .replace(/\bvbnetphphtml\b/gi, "")
         .replace(/^```(?:html|xml)?\s*/i, "")
         .replace(/\s*```$/i, "")
         .trim();
@@ -434,7 +446,7 @@
     }
 
     function makeSlug(title = "") {
-      return String(title || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      return String(cleanTitleUi(title)).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70);
     }
 
@@ -494,10 +506,10 @@
           act.className = "msg-actions";
           const bArt = document.createElement("button");
           bArt.className = "btn sm"; bArt.textContent = "Jadikan Artikel";
-          bArt.onclick = () => { $("artTitle").value = m.text.split("\n")[0].slice(0, 90); setView("article"); $("btnBuildAi").click(); };
+          bArt.onclick = () => { $("artTitle").value = cleanTitleUi(m.text.split("\n")[0]).slice(0, 90); setView("article"); $("btnBuildAi").click(); };
           const bVid = document.createElement("button");
           bVid.className = "btn sm"; bVid.textContent = "Jadikan Video";
-          bVid.onclick = () => { $("vidTopic").value = m.text.split("\n")[0].slice(0, 90); setView("video"); $("btnBuildScenes").click(); };
+          bVid.onclick = () => { $("vidTopic").value = cleanTitleUi(m.text.split("\n")[0]).slice(0, 90); setView("video"); $("btnBuildScenes").click(); };
           act.append(bArt, bVid);
           div.appendChild(act);
         }
@@ -549,8 +561,8 @@
     };
 
     $("btnQuickRadar").onclick = () => { setView("radar"); $("btnFetchRadar").click(); };
-    $("btnChatToArticle").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("artTitle").value = last.text.split("\n")[0].slice(0, 90); setView("article"); };
-    $("btnChatToVideo").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("vidTopic").value = last.text.split("\n")[0].slice(0, 90); setView("video"); };
+    $("btnChatToArticle").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("artTitle").value = cleanTitleUi(last.text.split("\n")[0]).slice(0, 90); setView("article"); };
+    $("btnChatToVideo").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("vidTopic").value = cleanTitleUi(last.text.split("\n")[0]).slice(0, 90); setView("video"); };
     $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache(); toast("Chat dibersihkan"); };
 
     $("btnFetchRadar").onclick = async () => {
@@ -562,10 +574,11 @@
         (data.items || []).forEach(item => {
           const card = document.createElement("div");
           card.className = "card";
-          card.innerHTML = `<strong>${escapeHtml(item.title)}</strong><div style="font-size:12px;color:var(--muted);">Skor: ${escapeHtml(item.score || "Naik Daun")} • ${(item.keywords || []).map(escapeHtml).join(", ")}</div><div style="display:flex;gap:6px;"><button class="btn sm primary">Ke Artikel</button><button class="btn sm">Ke Video</button></div>`;
+          const cleanT = cleanTitleUi(item.title);
+          card.innerHTML = `<strong>${escapeHtml(cleanT)}</strong><div style="font-size:12px;color:var(--muted);">Skor: ${escapeHtml(item.score || "Naik Daun")} • ${(item.keywords || []).map(escapeHtml).join(", ")}</div><div style="display:flex;gap:6px;"><button class="btn sm primary">Ke Artikel</button><button class="btn sm">Ke Video</button></div>`;
           const [bArt, bVid] = card.querySelectorAll("button");
-          bArt.onclick = () => { $("artTitle").value = item.title; $("artLabel").value = $("radarLabel").value; setView("article"); $("btnBuildAi").click(); };
-          bVid.onclick = () => { $("vidTopic").value = item.title; setView("video"); $("btnBuildScenes").click(); };
+          bArt.onclick = () => { $("artTitle").value = cleanT; $("artLabel").value = $("radarLabel").value; setView("article"); $("btnBuildAi").click(); };
+          bVid.onclick = () => { $("vidTopic").value = cleanT; setView("video"); $("btnBuildScenes").click(); };
           list.appendChild(card);
         });
       } catch (err) {
@@ -573,7 +586,7 @@
       }
     };
 
-    $("artTitle").addEventListener("input", updateSeoMetaUI);
+    $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); });
     $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 150); updateSeoMetaUI(); });
 
     $("btnClearEditor").onclick = () => {
@@ -585,7 +598,7 @@
     };
 
     $("btnRefreshMedia").onclick = async () => {
-      const topic = $("artTitle").value.trim() || $("artLabel").value.trim() || "Peluang Usaha";
+      const topic = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim() || "Peluang Usaha";
       try {
         const slots = ["hero", "section_2", "section_3"];
         const results = await Promise.all(slots.map(slot => callWorker("/api/media", { slot, topic })));
@@ -603,12 +616,12 @@
       try {
         const data = await callWorker("/api/draft", {
           blogId: BLOG_ID,
-          title: $("artTitle").value.trim(),
+          title: cleanTitleUi($("artTitle").value),
           label: $("artLabel").value.trim(),
           excludeTitles: state.recentTitles
         });
         const cleanHtml = sanitizeArticleHtml(data.html || "");
-        const finalTitle = String(data.title || $("artTitle").value || "").trim();
+        const finalTitle = cleanTitleUi(data.title || $("artTitle").value || "");
         $("artTitle").value = finalTitle;
         $("artDesc").value = clampMetaDesc(data.description || cleanHtml, 150);
         $("artHtml").value = cleanHtml;
@@ -628,7 +641,7 @@
       }
     };
 
-    $("btnArtToVideo").onclick = () => { $("vidTopic").value = $("artTitle").value.trim() || $("artLabel").value.trim(); setView("video"); $("btnBuildScenes").click(); };
+    $("btnArtToVideo").onclick = () => { $("vidTopic").value = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim(); setView("video"); $("btnBuildScenes").click(); };
     $("btnCopyDesc").onclick = async () => {
       const desc = clampMetaDesc($("artDesc").value, 150);
       if (!desc) return toast("Deskripsi kosong");
@@ -637,7 +650,7 @@
     };
 
     $("btnPushDraft").onclick = async () => {
-      const title = $("artTitle").value.trim();
+      const title = cleanTitleUi($("artTitle").value);
       const content = sanitizeArticleHtml($("artHtml").value);
       if (!title) return toast("Judul artikel masih kosong");
       if (content.length < 80) return toast("Isi artikel terlalu pendek/terpotong");
@@ -655,7 +668,7 @@
     };
 
     $("btnBuildScenes").onclick = async () => {
-      const topic = $("vidTopic").value.trim() || "Peluang Usaha";
+      const topic = cleanTitleUi($("vidTopic").value) || "Peluang Usaha";
       const mode = $("vidMode").value;
       const ratio = $("vidRatio").value;
       try {
@@ -669,7 +682,7 @@
     };
 
     $("btnDispatchMuse").onclick = async () => {
-      const topic = $("vidTopic").value.trim() || $("artTitle").value.trim() || "Peluang Usaha";
+      const topic = cleanTitleUi($("vidTopic").value) || cleanTitleUi($("artTitle").value) || "Peluang Usaha";
       try {
         const res = await callWorker("/api/muse/dispatch", {
           blogId: BLOG_ID,
