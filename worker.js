@@ -201,6 +201,7 @@ function buildArticleImageUrl(topic, seedTag = "hero") {
 function buildFallbackArticleHtml(title, baseTopic, label) {
   const imgMain = buildArticleImageUrl(baseTopic, "utama");
   const imgDetail = buildArticleImageUrl(baseTopic, "detail");
+  const imgEval = buildArticleImageUrl(baseTopic, "evaluasi");
   return `
 <h2>${title}</h2>
 <figure style="margin:14px 0;">
@@ -213,7 +214,7 @@ function buildFallbackArticleHtml(title, baseTopic, label) {
 <h3>2. Analisis Detail &amp; Penerapan Langkah demi Langkah</h3>
 <figure style="margin:14px 0;">
   <img src="${imgDetail}" alt="Alur praktik ${baseTopic}" style="width:100%;border-radius:10px;" />
-  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Peta alur praktik dan evaluasi ${baseTopic}.</figcaption>
+  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Peta alur praktik dan eksekusi ${baseTopic}.</figcaption>
 </figure>
 <ul>
   <li><strong>Pemetaan Masalah:</strong> Tentukan satu persoalan spesifik yang ingin diselesaikan pembaca.</li>
@@ -221,6 +222,10 @@ function buildFallbackArticleHtml(title, baseTopic, label) {
   <li><strong>Verifikasi Hasil:</strong> Bandingkan ekspektasi awal dengan bukti nyata sebelum menyimpulkan.</li>
 </ul>
 <h3>3. Studi Kasus, Evaluasi &amp; Dampak Jangka Panjang</h3>
+<figure style="margin:14px 0;">
+  <img src="${imgEval}" alt="Evaluasi dan dampak ${baseTopic}" style="width:100%;border-radius:10px;" />
+  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Evaluasi kualitas dan dampak jangka panjang ${baseTopic}.</figcaption>
+</figure>
 <p>Dalam kategori <strong>${label}</strong>, konsistensi jauh lebih menentukan daripada ledakan sesaat. Catat metrik kualitas, perbaiki bagian yang membingungkan pembaca, dan pastikan setiap rujukan memiliki dasar yang masuk akal.</p>
 <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
   <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Kotak Tips Praktis &amp; Catatan Lapangan:</p>
@@ -248,6 +253,7 @@ function buildFallbackArticleHtml(title, baseTopic, label) {
 function buildArticlePlannerPrompt(title, label, baseTopic) {
   const img1 = buildArticleImageUrl(baseTopic, "utama");
   const img2 = buildArticleImageUrl(baseTopic, "alur");
+  const img3 = buildArticleImageUrl(baseTopic, "evaluasi");
   return `
 Kamu adalah Otak AI redaksi MANCING DOLAR & Jejak Manfaat.
 Tulis artikel blog HTML berbahasa Indonesia yang kaya ilmu, detail, akurat, runtut, tidak terpotong, dan bernilai tinggi untuk judul: "${title}" (Label: "${label}", Topik inti: "${baseTopic}").
@@ -255,9 +261,10 @@ Tulis artikel blog HTML berbahasa Indonesia yang kaya ilmu, detail, akurat, runt
 Aturan wajib:
 1. Selaras dengan semangat "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
 2. DILARANG menulis tag XML/Blogger seperti <blog-post>, <blog-header>, <blog-body>, atau awalan vbnet/php/html.
-3. Sertakan 2 gambar relevan di dalam artikel memakai URL ini:
+3. Sertakan 3 gambar relevan di dalam artikel memakai URL ini (masing-masing di bagian pembuka, langkah/alur, dan evaluasi/ringkasan):
    - Gambar 1: ${img1}
    - Gambar 2: ${img2}
+   - Gambar 3: ${img3}
 4. Susunan HTML WAJIB lengkap sampai akhir:
    - <h2> judul SEO yang tajam
    - Paragraf pembuka informatif
@@ -269,22 +276,13 @@ Aturan wajib:
 5. Keluarkan HANYA HTML bersih tanpa \`\`\`html.`;
 }
 
-async function getBloggerAccessToken(env, kv) {
-  if (env.BLOGGER_ACCESS_TOKEN && String(env.BLOGGER_ACCESS_TOKEN).trim()) {
-    return { token: String(env.BLOGGER_ACCESS_TOKEN).trim(), mode: "access_token" };
-  }
+async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
   const refreshToken = (env.BLOGGER_REFRESH_TOKEN || "").trim();
   const clientId = (env.BLOGGER_CLIENT_ID || "").trim();
   const clientSecret = (env.BLOGGER_CLIENT_SECRET || "").trim();
-  if (!refreshToken || !clientId || !clientSecret) {
-    return {
-      token: null,
-      mode: "missing",
-      reason: "BLOGGER_ACCESS_TOKEN atau REFRESH_TOKEN/CLIENT_ID/SECRET belum lengkap.",
-    };
-  }
+  const staticToken = (env.BLOGGER_ACCESS_TOKEN || "").trim();
 
-  if (kv) {
+  if (kv && refreshToken && clientId && clientSecret) {
     const cached = await kv.get("blogger_access_token_cache").catch(() => null);
     if (cached) {
       try {
@@ -296,18 +294,28 @@ async function getBloggerAccessToken(env, kv) {
     }
   }
 
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) {
+  if (refreshToken && clientId && clientSecret) {
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.access_token) {
+      if (kv) {
+        const expiresAt = Date.now() + Number(data.expires_in || 3500) * 1000;
+        await kv.put("blogger_access_token_cache", JSON.stringify({ token: data.access_token, expiresAt })).catch(() => {});
+      }
+      return { token: data.access_token, mode: "refreshed" };
+    }
+    if (allowStaticFallback && staticToken) {
+      return { token: staticToken, mode: "access_token_fallback" };
+    }
     return {
       token: null,
       mode: "refresh_failed",
@@ -315,11 +323,15 @@ async function getBloggerAccessToken(env, kv) {
     };
   }
 
-  if (kv) {
-    const expiresAt = Date.now() + Number(data.expires_in || 3500) * 1000;
-    await kv.put("blogger_access_token_cache", JSON.stringify({ token: data.access_token, expiresAt })).catch(() => {});
+  if (allowStaticFallback && staticToken) {
+    return { token: staticToken, mode: "access_token" };
   }
-  return { token: data.access_token, mode: "refreshed" };
+
+  return {
+    token: null,
+    mode: "missing",
+    reason: "BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET belum lengkap dan BLOGGER_ACCESS_TOKEN tidak tersedia.",
+  };
 }
 
 async function callMuseVps(env, endpointPath, payload) {
@@ -349,7 +361,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v5",
+        version: "turbo-v5.1",
         defaultBlogId: DEFAULT_BLOG_ID,
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
@@ -449,8 +461,8 @@ export default {
         };
         const [w, h] = sizeMap[ratio] || [1024, 1024];
 
-        // Coba Gemini image generation jika tersedia
         const apiKey = (env.GEMINI_API_KEY || "").trim();
+        let imageError = "";
         if (apiKey) {
           try {
             const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -475,8 +487,13 @@ export default {
                   dataUrl: `data:${mime};base64,${inline.inlineData.data}`,
                 });
               }
+              imageError = "no_inline_image";
+            } else {
+              imageError = `HTTP ${res.status}`;
             }
-          } catch (_) {}
+          } catch (err) {
+            imageError = err?.message || "gemini_image_error";
+          }
         }
 
         const seed = encodeURIComponent(`${prompt}-${style}-${Date.now()}`.slice(0, 56));
@@ -485,6 +502,7 @@ export default {
           source: "picsum-seed",
           prompt,
           url: `https://picsum.photos/seed/${seed}/${w}/${h}`,
+          debugImageError: imageError,
         });
       }
 
@@ -544,7 +562,7 @@ export default {
             const contPrompt = `Lanjutkan dan tutup artikel HTML berikut agar benar-benar utuh (sertakan Kesimpulan, kotak manfaat, dan FAQ jika belum ada), tanpa mengulang dari awal dan tanpa tag XML/Blogger:\n\n${html.slice(-1400)}`;
             const cont = await callGemini(env, contPrompt, "", 2048);
             if (cont?.text) {
-              html = cleanHtmlQa(`${html}\n${cleanHtmlQa(cont.text)}`);
+              html = cleanHtmlQa(`${html}\n${cont.text}`);
               truncated = false;
             }
           } catch (_) {}
@@ -593,7 +611,7 @@ export default {
         if (!title) return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
         if (content.length < 80) return jsonResponse({ ok: false, error: "Konten artikel terlalu pendek/kosong." }, 400);
 
-        const authRes = await getBloggerAccessToken(env, kv);
+        const authRes = await getBloggerAccessToken(env, kv, true);
         if (!authRes.token) {
           return jsonResponse(
             {
@@ -601,33 +619,44 @@ export default {
               needsOauth: true,
               blogId,
               oauthMode: authRes.mode,
-              error: `OAuth Blogger belum valid (${authRes.reason}). Set BLOGGER_ACCESS_TOKEN atau BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET.`,
+              error: `OAuth Blogger belum valid (${authRes.reason}). Set BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET atau BLOGGER_ACCESS_TOKEN.`,
             },
             412
           );
         }
 
         const apiUrl = `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts/?isDraft=true`;
-        const bgRes = await fetch(apiUrl, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${authRes.token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            kind: "blogger#post",
-            blog: { id: blogId },
-            title,
-            content,
-            labels,
-          }),
-        });
+        const sendDraft = async (token) => {
+          const res = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              kind: "blogger#post",
+              blog: { id: blogId },
+              title,
+              content,
+              labels,
+            }),
+          });
+          const json = await res.json().catch(() => ({}));
+          return { res, json };
+        };
 
-        const bgJson = await bgRes.json().catch(() => ({}));
-        if (!bgRes.ok) {
-          if (bgRes.status === 401 && kv) {
-            await kv.delete("blogger_access_token_cache").catch(() => {});
+        let { res: bgRes, json: bgJson } = await sendDraft(authRes.token);
+
+        if (bgRes.status === 401) {
+          if (kv) await kv.delete("blogger_access_token_cache").catch(() => {});
+          const retryAuth = await getBloggerAccessToken(env, kv, false);
+          if (retryAuth.token && retryAuth.token !== authRes.token) {
+            ({ res: bgRes, json: bgJson } = await sendDraft(retryAuth.token));
+            authRes.mode = retryAuth.mode;
           }
+        }
+
+        if (!bgRes.ok) {
           return jsonResponse(
             {
               ok: false,
