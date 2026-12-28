@@ -1,9 +1,13 @@
 // worker.js — Backend Mimi Studio (Cloudflare Worker)
-// Pasang di Cloudflare Worker: panel-draf-mancingdolar
-// Binding yang dibutuhkan:
-// - KV Namespace: MIMI_KV (atau OAUTH_KV sebagai fallback)
-// - Variable/Secret: GEMINI_API_KEY (opsional, untuk AI sungguhan)
-// - Secret opsional: WORKER_TOKEN (jika ingin mengaktifkan PIN/Token di pengaturan)
+// Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
+// Bindings:
+// - KV: MIMI_KV (fallback: OAUTH_KV)
+// - AI (opsional): env.AI (Workers AI)
+// - Secrets/Vars: GEMINI_API_KEY, WORKER_TOKEN (opsional)
+// - Blogger OAuth (opsional untuk draf asli):
+//   BLOGGER_ACCESS_TOKEN (atau BLOGGER_REFRESH_TOKEN + BLOGGER_CLIENT_ID + BLOGGER_CLIENT_SECRET)
+
+const DEFAULT_BLOG_ID = "5311722365786938603";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -28,19 +32,47 @@ function getKV(env) {
 
 function isAuthorized(request, env) {
   const token = (env.WORKER_TOKEN || "").trim();
-  if (!token) return true; // Tidak ada token yang diaktifkan di Worker
+  if (!token) return true;
   const auth = request.headers.get("Authorization") || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : auth.trim();
   return bearer === token;
 }
 
-async function callGemini(env, prompt, systemInstruction = "") {
+function clampDesc(text = "", max = 150) {
+  const clean = String(text || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > 75 ? cut.slice(0, sp) : cut).trim() + "…";
+}
+
+function makeSlug(title = "") {
+  return String(title || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, 70);
+}
+
+// SARAF AI 1: Gemini
+async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 2600) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.65,
+      maxOutputTokens,
+    },
   };
   if (systemInstruction) {
     body.systemInstruction = { parts: [{ text: systemInstruction }] };
@@ -54,27 +86,17 @@ async function callGemini(env, prompt, systemInstruction = "") {
 
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
-    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 120)}`);
+    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 140)}`);
   }
 
   const data = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  const candidate = data?.candidates?.[0];
+  const text = candidate?.content?.parts?.map((p) => p?.text || "").join("") || "";
+  const finishReason = candidate?.finishReason || "";
+  return { text: text.trim(), truncated: finishReason === "MAX_TOKENS" };
 }
 
-function buildFallbackImages(topic, excludeUrls = []) {
-  const seedBase = encodeURIComponent(String(topic || "peluang usaha").slice(0, 40));
-  const candidates = [
-    { slot: "hero", url: `https://picsum.photos/seed/${seedBase}-1/1280/720`, alt: `${topic} - Gambar Utama` },
-    { slot: "section_2", url: `https://picsum.photos/seed/${seedBase}-2/1280/720`, alt: `${topic} - Proses & Langkah` },
-    { slot: "section_3", url: `https://picsum.photos/seed/${seedBase}-3/1280/720`, alt: `${topic} - Peluang & Hasil` },
-  ];
-  return candidates.map((c, idx) => {
-    if (excludeUrls.includes(c.url)) {
-      return { ...c, url: `https://picsum.photos/seed/${seedBase}-alt-${Date.now()}-${idx}/1280/720` };
-    }
-    return c;
-  });
-}
+// SARAF AI 2: Workers AI Fallback
 async function callWorkersAI(env, prompt, systemInstruction = "") {
   if (!env?.AI || typeof env.AI.run !== "function") return null;
   const messages = [];
@@ -83,12 +105,12 @@ async function callWorkersAI(env, prompt, systemInstruction = "") {
 
   const models = [
     "@cf/meta/llama-3.1-8b-instruct",
-    "@cf/mistral/mistral-7b-instruct-v0.1"
+    "@cf/mistral/mistral-7b-instruct-v0.1",
   ];
 
   for (const model of models) {
     try {
-      const res = await env.AI.run(model, { messages });
+      const res = await env.AI.run(model, { messages, max_tokens: 2048 });
       const text = res?.response || res?.result?.response || (typeof res === "string" ? res : "");
       if (text && String(text).trim()) return String(text).trim();
     } catch (_) {}
@@ -96,23 +118,137 @@ async function callWorkersAI(env, prompt, systemInstruction = "") {
   return null;
 }
 
+// AI AGENT (Cleaner / QA)
+function cleanHtmlQa(raw = "") {
+  return String(raw || "")
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
+    .replace(/<head[\s\S]*?(<\/head>|$)/gi, "")
+    .replace(/<style[\s\S]*?(<\/style>|$)/gi, "")
+    .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
+    .replace(/<(meta|title|link)[^>]*>/gi, "")
+    .replace(/<\/?(html|body)[^>]*>/gi, "")
+    .replace(/^```(?:html)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+function isHtmlComplete(html = "") {
+  const plainLen = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
+  const hasClosing = /<\/(p|ul|ol|div|h3)>/i.test(html);
+  return plainLen >= 350 && hasClosing;
+}
+
+function buildFallbackArticleHtml(title, baseTopic, label) {
+  return `
+<h2>${title}</h2>
+<p>Dengan semangat <strong>“Berkarya dengan Makna, Memberi Manfaat”</strong>, panduan tentang <strong>${baseTopic}</strong> ini disusun agar pembaca di <strong>MANCING DOLAR</strong> dan <strong>Jejak Manfaat</strong> mendapat langkah yang utuh dan siap dipakai.</p>
+<h3>Langkah Utama yang Perlu Diperhatikan</h3>
+<ul>
+  <li>Pahami inti kebutuhan pada topik <strong>${baseTopic}</strong> sebelum menentukan target audiens.</li>
+  <li>Susun eksekusi bertahap dengan standar kualitas yang konsisten agar mudah dievaluasi.</li>
+  <li>Ukur hasil nyata di lapangan, lalu perbaiki bagian yang paling memengaruhi retensi.</li>
+</ul>
+<div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Tips &amp; Catatan Penting:</p>
+  <ol style="margin:0;padding-left:20px;line-height:1.6;">
+    <li>Mulai dari skala kecil yang terukur agar mudah dikoreksi sejak awal.</li>
+    <li>Pastikan data, contoh, dan tautan rujukan tetap relevan dengan konteks pembaca.</li>
+    <li>Dokumentasikan proses agar bisa diulang menjadi seri artikel maupun video pendek.</li>
+  </ol>
+</div>
+<h3>Kesimpulan</h3>
+<p>Karya yang bertahan lama pada topik <strong>${baseTopic}</strong> lahir dari kejelasan arah, konsistensi produksi, dan manfaat nyata bagi pembaca.</p>
+<div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1f5132;">Ruang Manfaat &amp; Referensi</p>
+  <ul style="margin:0;padding-left:20px;line-height:1.6;">
+    <li>Gunakan kategori <strong>${label}</strong> secara konsisten untuk memperkuat topik klaster.</li>
+    <li>Lanjutkan ke 3 klip video pendek (Hook, Aksi, Penutup) untuk memperluas jangkauan.</li>
+  </ul>
+</div>
+<h3>FAQ</h3>
+<p><strong>Bagaimana cara memulai ${baseTopic} tanpa cepat kehabisan ide?</strong><br>Gunakan riset tren mingguan, simpan riwayat judul agar tidak duplikat, dan pecah satu artikel panjang menjadi beberapa klip singkat.</p>`.trim();
+}
+
+// OTAK AI (Planner Prompt Artikel)
+function buildArticlePlannerPrompt(title, label, baseTopic) {
+  return `
+Kamu adalah Otak AI redaksi MANCING DOLAR & Jejak Manfaat.
+Tulis artikel blog HTML berbahasa Indonesia yang lengkap, runtut, tidak terpotong, dan bernilai tinggi untuk judul: "${title}" (Label: "${label}", Topik inti: "${baseTopic}").
+Aturan wajib:
+1. Selaras dengan slogan "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
+2. Jangan mencampur subjek yang tidak relevan.
+3. Susunan HTML WAJIB lengkap sampai akhir:
+   - <h2> judul segar & SEO
+   - Paragraf pembuka + 3 subjudul <h3> (langkah praktis, strategi, evaluasi)
+   - Kotak Tips: <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+   - <h3>Kesimpulan</h3>
+   - Kotak Manfaat: <div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+   - <h3>FAQ</h3> (minimal 2 tanya jawab lengkap)
+4. Keluarkan HANYA HTML bersih tanpa \`\`\`html.`;
+}
+
+// Blogger OAuth Helper (Access Token langsung atau Refresh Token)
+async function getBloggerAccessToken(env, kv) {
+  if (env.BLOGGER_ACCESS_TOKEN && String(env.BLOGGER_ACCESS_TOKEN).trim()) {
+    return String(env.BLOGGER_ACCESS_TOKEN).trim();
+  }
+  const refreshToken = (env.BLOGGER_REFRESH_TOKEN || "").trim();
+  const clientId = (env.BLOGGER_CLIENT_ID || "").trim();
+  const clientSecret = (env.BLOGGER_CLIENT_SECRET || "").trim();
+  if (!refreshToken || !clientId || !clientSecret) return null;
+
+  if (kv) {
+    const cached = await kv.get("blogger_access_token_cache").catch(() => null);
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (parsed.token && Date.now() < (parsed.expiresAt || 0) - 60000) {
+          return parsed.token;
+        }
+      } catch (_) {}
+    }
+  }
+
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  if (!data.access_token) return null;
+
+  if (kv) {
+    const expiresAt = Date.now() + (Number(data.expires_in || 3500) * 1000);
+    await kv.put("blogger_access_token_cache", JSON.stringify({ token: data.access_token, expiresAt })).catch(() => {});
+  }
+  return data.access_token;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
-    // 1. Handle CORS Preflight
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    // Health check / Root
     if (path === "/" && request.method === "GET") {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
+        defaultBlogId: DEFAULT_BLOG_ID,
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
+        bloggerOauthConfigured: Boolean(
+          env.BLOGGER_ACCESS_TOKEN || (env.BLOGGER_REFRESH_TOKEN && env.BLOGGER_CLIENT_ID && env.BLOGGER_CLIENT_SECRET)
+        ),
         routes: [
           "GET /api/state",
           "POST /api/state",
@@ -126,7 +262,6 @@ export default {
       });
     }
 
-    // Check optional token auth for /api/*
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized: Token/PIN Worker tidak cocok." }, 401);
     }
@@ -134,92 +269,82 @@ export default {
     const kv = getKV(env);
 
     try {
-      // 2. GET /api/state
+      // GET /api/state
       if (path === "/api/state" && request.method === "GET") {
-        const blogId = url.searchParams.get("blogId") || "default";
-        if (!kv) {
-          return jsonResponse({ ok: true, state: {}, warning: "KV binding belum terpasang." });
-        }
+        const blogId = url.searchParams.get("blogId") || DEFAULT_BLOG_ID;
+        if (!kv) return jsonResponse({ ok: true, state: {}, warning: "KV binding belum terpasang." });
         const raw = await kv.get(`mimi_state:${blogId}`);
-        const state = raw ? JSON.parse(raw) : {};
-        return jsonResponse({ ok: true, state });
+        return jsonResponse({ ok: true, state: raw ? JSON.parse(raw) : {} });
       }
 
-      // 3. POST /api/state
+      // POST /api/state
       if (path === "/api/state" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const blogId = String(body.blogId || "default");
+        const blogId = String(body.blogId || DEFAULT_BLOG_ID);
         const newState = body.state && typeof body.state === "object" ? body.state : {};
-        if (kv) {
-          await kv.put(`mimi_state:${blogId}`, JSON.stringify(newState));
-        }
+        if (kv) await kv.put(`mimi_state:${blogId}`, JSON.stringify(newState));
         return jsonResponse({ ok: true, saved: Boolean(kv), blogId });
       }
 
+      // POST /api/chat (Otak AI + Saraf AI)
       if (path === "/api/chat" && request.method === "POST") {
-  const body = await request.json().catch(() => ({}));
-  const partner = body?.partner === "gpt" ? "gpt" : "gemini";
-  const message = String(body?.message || "").trim();
-  if (!message) {
-    return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
-  }
+        const body = await request.json().catch(() => ({}));
+        const partner = body?.partner === "gpt" ? "gpt" : "gemini";
+        const message = String(body?.message || "").trim();
+        if (!message) return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
 
-  const persona =
-    partner === "gpt"
-      ? "Kamu adalah Mimi GPT (aksen merah), asisten AI strategis yang tajam, terstruktur, dan fokus pada SEO, monetisasi, serta alur kerja praktis dalam bahasa Indonesia."
-      : "Kamu adalah Mimi Gemini (aksen ungu), asisten AI kreatif yang ramah, praktis, dan membantu ide blog MANCING DOLAR serta video Si Nila Merah dalam bahasa Indonesia.";
+        const persona =
+          partner === "gpt"
+            ? "Kamu adalah Mimi GPT (aksen merah), asisten AI strategis yang tajam, terstruktur, dan fokus pada SEO, monetisasi, serta alur kerja praktis dalam bahasa Indonesia."
+            : "Kamu adalah Mimi Gemini (aksen ungu), asisten AI kreatif yang ramah, praktis, dan membantu ide blog MANCING DOLAR, Jejak Manfaat, serta video Si Nila Merah dalam bahasa Indonesia.";
 
-  let geminiError = "";
-  let reply = "";
-  let source = "demo";
+        let geminiError = "";
+        let reply = "";
+        let source = "demo";
 
-  try {
-    const aiReply = await callGemini(env, message, persona);
-    if (aiReply && String(aiReply).trim()) {
-      reply = String(aiReply).trim();
-      source = "gemini";
-    }
-  } catch (err) {
-    geminiError = err?.message || "gemini_error";
-  }
+        try {
+          const aiRes = await callGemini(env, message, persona, 1400);
+          if (aiRes?.text) {
+            reply = aiRes.text;
+            source = "gemini";
+          }
+        } catch (err) {
+          geminiError = err?.message || "gemini_error";
+        }
 
-  if (!reply) {
-    const aiFallback = await callWorkersAI(env, message, persona);
-    if (aiFallback) {
-      reply = aiFallback;
-      source = "workers_ai";
-    }
-  }
+        if (!reply) {
+          const aiFallback = await callWorkersAI(env, message, persona);
+          if (aiFallback) {
+            reply = aiFallback;
+            source = "workers_ai";
+          }
+        }
 
-  if (!reply) {
-    reply =
-      `[Mode Demo - ${geminiError || "GEMINI_API_KEY belum aktif/bermasalah"}]\n\n` +
-      `Ide untuk "${message}":\n` +
-      `1. Buat artikel panduan praktis + studi kasus.\n` +
-      `2. Pecah jadi 3 klip video pendek (Hook, Langkah, Penutup).`;
-  }
+        if (!reply) {
+          reply =
+            `[Mode Demo - ${geminiError || "GEMINI_API_KEY belum aktif"}]\n\n` +
+            `Rencana untuk "${message}":\n` +
+            `1. Riset sudut pandang di Radar Tren.\n` +
+            `2. Susun artikel HTML lengkap + QA di Produksi Artikel.\n` +
+            `3. Pecah jadi 3 klip 9:16 di Produksi Video.`;
+        }
 
-  return jsonResponse({
-    ok: true,
-    reply,
-    source,
-    debugGeminiError: geminiError
-  });
-}
+        return jsonResponse({ ok: true, reply, source, debugGeminiError: geminiError });
+      }
 
-      // 5. POST /api/research (Radar Tren)
+      // POST /api/research
       if (path === "/api/research" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const label = String(body.label || "UMKM & Peluang Usaha").trim();
         const excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
 
-        const prompt = `Buat 3 ide judul artikel SEO yang menarik dan unik untuk kategori "${label}" di tahun 2026. Hindari judul berikut: ${excludeTitles.slice(0, 10).join("; ")}. Kembalikan HANYA dalam format JSON array berisi objek: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}] tanpa markdown.`;
-        const rawAi = await callGemini(env, prompt).catch(() => null);
+        const prompt = `Buat 3 ide judul artikel SEO unik untuk kategori "${label}" di 2026. Hindari: ${excludeTitles.slice(0, 10).join("; ")}. Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}]`;
+        const rawAi = await callGemini(env, prompt, "", 900).catch(() => null);
 
         let items = null;
-        if (rawAi) {
+        if (rawAi?.text) {
           try {
-            const cleaned = rawAi.replace(/```json|```/g, "").trim();
+            const cleaned = cleanHtmlQa(rawAi.text).replace(/^```json|```$/gi, "").trim();
             const parsed = JSON.parse(cleaned);
             if (Array.isArray(parsed) && parsed.length > 0) items = parsed;
           } catch (_) {}
@@ -229,116 +354,89 @@ export default {
           items = [
             { title: `Strategi ${label} Paling Efektif untuk Pemula di 2026`, score: "Tinggi", keywords: [label, "pemula", "2026"] },
             { title: `5 Kesalahan Umum dalam ${label} yang Wajib Dihindari`, score: "Naik Daun", keywords: ["tips", label, "anti gagal"] },
-            { title: `Cara Memanfaatkan AI untuk Mempercepat Hasil ${label}`, score: "Tinggi", keywords: ["AI", label, "otomatisasi"] },
+            { title: `Alur Otomatisasi AI untuk Mempercepat ${label}`, score: "Tinggi", keywords: ["AI", label, "otomatisasi"] },
           ];
         }
 
         return jsonResponse({ ok: true, items });
       }
 
-      // 6. POST /api/draft (Buat AI Artikel)
+      // POST /api/draft (Otak AI + Saraf AI + Auto-Continue QA)
       if (path === "/api/draft" && request.method === "POST") {
-  const body = await request.json().catch(() => ({}));
-  const label = String(body.label || "Peluang & Wawasan").trim();
-  const inputTitle = String(body.title || "").trim();
-  const baseTopic = inputTitle || label;
-  const title = inputTitle || `${baseTopic}: Panduan Praktis & Strategi Bernilai untuk Pembaca`;
+        const body = await request.json().catch(() => ({}));
+        const label = String(body.label || "Teknologi, AI, Peluang Usaha").trim();
+        const inputTitle = String(body.title || "").trim();
+        const baseTopic = inputTitle || label;
+        const title = inputTitle || `${baseTopic}: Panduan Praktis & Strategi Bernilai untuk Pembaca`;
 
-  const prompt = `
-Tulis artikel blog HTML berbahasa Indonesia yang hangat, elegan, luwes, profesional, dan benar-benar memberi ilmu nyata (bukan template kosong) untuk topik: "${title}" (Label: "${label}").
-Aturan wajib:
-1. Selaras dengan slogan "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
-2. Jangan pernah mencampur subjek topik (contoh: jika membahas satu hal, jangan melenceng ke topik lain yang mirip).
-3. Susunan HTML WAJIB urut:
-   - <h2> judul segar & menarik yang mudah diindeks Google
-   - Pembuka + 2–3 subjudul <h3> dengan langkah nyata/ilmu praktis
-   - Kotak Tips / Catatan Penting dengan inline style:
-     <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
-   - <h3>Kesimpulan</h3>
-   - Kotak Manfaat / Referensi dengan inline style:
-     <div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
-   - <h3>FAQ</h3> berisi 2–3 tanya jawab yang sering dicari pembaca
-4. Keluarkan HANYA HTML bersih (tanpa tanda \`\`\`html).`;
+        const prompt = buildArticlePlannerPrompt(title, label, baseTopic);
+        let html = "";
+        let source = "fallback_template";
+        let truncated = false;
 
-  let aiHtml = null;
-  try {
-    aiHtml = await callGemini(env, prompt);
-  } catch (_) {}
-  if (!aiHtml || !String(aiHtml).trim()) {
-    aiHtml = await callWorkersAI(env, prompt);
-  }
+        try {
+          const gem = await callGemini(env, prompt, "", 3072);
+          if (gem?.text) {
+            html = cleanHtmlQa(gem.text);
+            source = "gemini";
+            truncated = Boolean(gem.truncated);
+          }
+        } catch (_) {}
 
-  const cleanHtml = String(aiHtml || "")
-    .replace(/```html|```/gi, "")
-    .trim();
+        // Auto-continue sekali jika terpotong di Gemini
+        if (html && (truncated || !isHtmlComplete(html))) {
+          try {
+            const contPrompt = `Lanjutkan dan tutup artikel HTML berikut agar benar-benar utuh (sertakan Kesimpulan, kotak manfaat, dan FAQ jika belum ada), tanpa mengulang dari awal:\n\n${html.slice(-1400)}`;
+            const cont = await callGemini(env, contPrompt, "", 1600);
+            if (cont?.text) {
+              html = cleanHtmlQa(`${html}\n${cleanHtmlQa(cont.text)}`);
+              truncated = false;
+            }
+          } catch (_) {}
+        }
 
-  const html = cleanHtml || `
-<h2>${title}</h2>
-<p>Dengan semangat <strong>“Berkarya dengan Makna, Memberi Manfaat”</strong>, pembahasan tentang <strong>${baseTopic}</strong> ini disusun agar pembaca mendapatkan pegangan praktis yang langsung bisa diterapkan.</p>
-<h3>Langkah Utama yang Perlu Diperhatikan</h3>
-<ul>
-  <li>Pahami inti kebutuhan di balik topik <strong>${baseTopic}</strong> dan catat poin yang paling berdampak.</li>
-  <li>Terapkan secara bertahap dengan standar kualitas yang konsisten agar hasilnya tahan lama.</li>
-  <li>Evaluasi hasil nyata di lapangan, bukan sekadar teori di atas kertas.</li>
-</ul>
-<div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
-  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Tips &amp; Catatan Penting:</p>
-  <ol style="margin:0;padding-left:20px;line-height:1.6;">
-    <li>Mulai dari skala kecil yang terukur agar mudah dikoreksi sejak awal.</li>
-    <li>Pastikan setiap informasi dan data pendukung tetap relevan dan akurat.</li>
-    <li>Bagikan proses dan evaluasi supaya karya ikut bermanfaat bagi pembaca lain.</li>
-  </ol>
-</div>
-<h3>Kesimpulan</h3>
-<p>Karya yang bernilai pada topik <strong>${baseTopic}</strong> selalu lahir dari kejelasan tujuan, konsistensi langkah, dan manfaat nyata bagi pembaca <strong>MANCING DOLAR</strong>.</p>
-<div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">
-  <p style="margin:0 0 8px 0;font-weight:700;color:#1f5132;">Ruang Manfaat Tambahan</p>
-  <ul style="margin:0;padding-left:20px;line-height:1.6;">
-    <li>Rujuk sumber resmi sesuai bidang <strong>${label}</strong> sebelum mengambil keputusan besar.</li>
-    <li>Pecah poin utama artikel ini menjadi 3 klip video pendek agar makin mudah dipahami.</li>
-  </ul>
-</div>
-<h3>FAQ</h3>
-<p><strong>Mengapa topik ${baseTopic} penting dipahami dengan utuh?</strong><br>Agar langkah yang diambil tepat sasaran, tidak asal ikut tren, dan benar-benar memberi hasil yang bisa dirasakan.</p>`;
+        if (!isHtmlComplete(html)) {
+          const wf = await callWorkersAI(env, prompt);
+          const cleanedWf = cleanHtmlQa(wf || "");
+          if (isHtmlComplete(cleanedWf)) {
+            html = cleanedWf;
+            source = "workers_ai";
+            truncated = false;
+          }
+        }
 
-  const description = clampDesc(
-    `Panduan lengkap ${baseTopic}: langkah praktis, tips penting, dan FAQ untuk berkarya dengan makna serta memberi manfaat.`
-  );
-  const permalink = makeSlug(title);
+        if (!isHtmlComplete(html)) {
+          html = buildFallbackArticleHtml(title, baseTopic, label);
+          source = "fallback_template";
+          truncated = false;
+        }
 
-  const slugTopic = encodeURIComponent(baseTopic.slice(0, 40));
-  const mediaSlots = [
-    {
-      slot: "hero",
-      query: `${baseTopic} utama hasil jadi`,
-      url: `https://picsum.photos/seed/${slugTopic}-utama/1280/720`,
-      alt: `${baseTopic} - Gambar Utama`
-    },
-    {
-      slot: "section_2",
-      query: `${baseTopic} proses langkah`,
-      url: `https://picsum.photos/seed/${slugTopic}-proses/1280/720`,
-      alt: `${baseTopic} - Proses & Langkah`
-    },
-    {
-      slot: "section_3",
-      query: `${baseTopic} peluang hasil penerapan`,
-      url: `https://picsum.photos/seed/${slugTopic}-peluang/1280/720`,
-      alt: `${baseTopic} - Peluang & Manfaat`
-    }
-  ];
+        const description = clampDesc(
+          `Panduan lengkap ${baseTopic}: langkah praktis, tips penting, dan FAQ untuk berkarya dengan makna serta memberi manfaat.`,
+          150
+        );
+        const permalink = makeSlug(title);
+        const slugTopic = encodeURIComponent(baseTopic.slice(0, 40));
 
-  return jsonResponse({
-    ok: true,
-    title,
-    permalink,
-    description,
-    html,
-    mediaSlots
-  });
-}
+        const mediaSlots = [
+          { slot: "hero", query: `${baseTopic} utama`, url: `https://picsum.photos/seed/${slugTopic}-utama/1280/720`, alt: `${baseTopic} - Gambar Utama` },
+          { slot: "section_2", query: `${baseTopic} proses`, url: `https://picsum.photos/seed/${slugTopic}-proses/1280/720`, alt: `${baseTopic} - Proses & Langkah` },
+          { slot: "section_3", query: `${baseTopic} hasil`, url: `https://picsum.photos/seed/${slugTopic}-peluang/1280/720`, alt: `${baseTopic} - Peluang & Manfaat` },
+        ];
 
-      // 7. POST /api/media (Ganti 1 Slot Gambar)
+        return jsonResponse({
+          ok: true,
+          title,
+          permalink,
+          description,
+          html,
+          mediaSlots,
+          source,
+          truncated,
+        });
+      }
+
+      // POST /api/media
       if (path === "/api/media" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const slot = String(body.slot || "hero");
@@ -352,29 +450,74 @@ Aturan wajib:
         });
       }
 
-      // 8. POST /api/push-draft (Kirim Draf ke Blogger - Placeholder Aman)
+      // POST /api/push-draft (Blogger API v3 Draft Asli jika OAuth tersedia, fallback aman jika belum)
       if (path === "/api/push-draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const title = String(body.title || "").trim();
-        if (!title) {
-          return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
+        const content = cleanHtmlQa(String(body.content || ""));
+        const blogId = String(body.blogId || DEFAULT_BLOG_ID).trim();
+        const labels = Array.isArray(body.labels) ? body.labels.filter(Boolean) : ["MANCING DOLAR"];
+
+        if (!title) return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
+        if (content.length < 80) return jsonResponse({ ok: false, error: "Konten artikel terlalu pendek/kosong." }, 400);
+
+        const accessToken = await getBloggerAccessToken(env, kv);
+        if (!accessToken) {
+          return jsonResponse({
+            ok: false,
+            needsOauth: true,
+            blogId,
+            error: "OAuth Blogger belum dikonfigurasi di Worker (set BLOGGER_ACCESS_TOKEN atau BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET).",
+          }, 412);
         }
-        // Catatan: Integrasi OAuth Blogger langsung bisa disambungkan dengan
-        // env.ID_KLIEN_BLOGGER, env.RAHASIA_KLIEN_BLOGGER, dan Refresh Token di sini.
+
+        const apiUrl = `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts/?isDraft=true`;
+        const bgRes = await fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            kind: "blogger#post",
+            blog: { id: blogId },
+            title,
+            content,
+            labels,
+          }),
+        });
+
+        const bgJson = await bgRes.json().catch(() => ({}));
+        if (!bgRes.ok) {
+          return jsonResponse({
+            ok: false,
+            blogId,
+            error: `Blogger API gagal (HTTP ${bgRes.status}): ${bgJson?.error?.message || "Cek scope/token OAuth"}`,
+          }, bgRes.status);
+        }
+
         return jsonResponse({
           ok: true,
-          message: "Draf diterima oleh Worker.",
-          title,
-          blogId: body.blogId || "5311722365786938603",
+          message: "Draf asli tersimpan di Blogger.",
+          postId: bgJson.id || "",
+          url: bgJson.url || "",
+          blogId,
         });
       }
 
-      // 9. POST /api/video-scenes (Susun 3 Klip Video)
+      // POST /api/video-scenes (Pipeline Blueprint 4 Tahap + 3 Klip)
       if (path === "/api/video-scenes" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const topic = String(body.topic || "Peluang Usaha").trim();
         const mode = String(body.mode || "si_nila_merah");
         const ratio = String(body.ratio || "9:16");
+
+        const blueprint = [
+          { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: `Riset tren & hook untuk ${topic}` },
+          { step: "Tahap 2", name: "Muse Multi Agent", status: "Active", detail: "Muse One (Riset) • Muse 2 (Naskah) • Muse 3 (Komposisi)" },
+          { step: "Tahap 3", name: "OpenMontage Engine", status: "Queued", detail: `Perakitan 3 klip ${ratio} gaya ${mode}` },
+          { step: "Tahap 4", name: "Publikasi & Monetisasi", status: "Target", detail: `MANCING DOLAR (${DEFAULT_BLOG_ID}) & Jejak Manfaat` },
+        ];
 
         const scenes = [
           {
@@ -397,7 +540,7 @@ Aturan wajib:
           },
         ];
 
-        return jsonResponse({ ok: true, scenes });
+        return jsonResponse({ ok: true, blueprint, scenes });
       }
 
       return jsonResponse({ ok: false, error: `Endpoint tidak ditemukan: ${request.method} ${path}` }, 404);
