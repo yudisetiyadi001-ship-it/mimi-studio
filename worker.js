@@ -1,5 +1,6 @@
 // worker.js — Backend Mimi Studio (Cloudflare Worker)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
+// Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
 // - KV: MIMI_KV (fallback: OAUTH_KV)
 // - AI (opsional): env.AI (Workers AI)
@@ -72,8 +73,8 @@ function makeSlug(title = "") {
     .slice(0, 70);
 }
 
-// SARAF AI 1: Gemini dengan model fallback & timeout aman
-async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 3600) {
+// SARAF AI 1: Gemini dengan model fallback & deteksi MAX_TOKENS
+async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 4096) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
 
@@ -144,7 +145,7 @@ async function callWorkersAI(env, prompt, systemInstruction = "") {
   return null;
 }
 
-// AGENT AI: Sanitasi ketat (buang vbnetphphtml, <blog-post>, <blog-header>, <blog-body>, code fences)
+// OTAK AI: Sanitasi ketat (buang vbnet, <blog-post>, <blog-header>, <blog-body>, code fences)
 function cleanHtmlQa(raw = "") {
   let out = String(raw || "").trim();
 
@@ -155,7 +156,6 @@ function cleanHtmlQa(raw = "") {
     } catch (_) {}
   }
 
-  // Jika dibungkus <blog-body>...</blog-body>, ekstrak isinya agar tidak membawa tag XML palsu
   const bodyMatch = out.match(/<blog-body[^>]*>([\s\S]*?)(?:<\/blog-body>|$)/i);
   if (bodyMatch && bodyMatch[1]) {
     out = bodyMatch[1];
@@ -174,7 +174,6 @@ function cleanHtmlQa(raw = "") {
     .replace(/\s*```$/i, "")
     .trim();
 
-  // Tutup tag terbuka yang umum jika terpotong
   if (!/<\/(p|ul|ol|div|h3)>/i.test(out) && out.length > 0) {
     out = `<p>${out}</p>`;
   }
@@ -186,99 +185,90 @@ function isHtmlComplete(html = "") {
   const plainLen = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
   const hasClosing = /<\/(p|ul|ol|div|h3)>/i.test(html);
   const hasStructure = /<h[23][^>]*>/i.test(html) && /kesimpulan|faq|tips/i.test(html);
-  return plainLen >= 480 && hasClosing && hasStructure;
+  return plainLen >= 650 && hasClosing && hasStructure;
 }
 
-function buildAccurateMediaSlots(baseTopic) {
+function buildArticleImageUrl(topic, seedTag = "hero") {
   const slugTopic = encodeURIComponent(
-    String(baseTopic || "peluang-usaha")
+    String(topic || "ilmu-dan-manfaat")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 36)
   );
-  return [
-    {
-      slot: "hero",
-      label: "Foto 1",
-      query: `${baseTopic} editorial hero`,
-      url: `https://picsum.photos/seed/${slugTopic}-hero/1280/720`,
-      alt: `${baseTopic} - Ilustrasi Utama`,
-    },
-    {
-      slot: "section_2",
-      label: "Foto 2",
-      query: `${baseTopic} step by step workflow`,
-      url: `https://picsum.photos/seed/${slugTopic}-proses/1280/720`,
-      alt: `${baseTopic} - Alur & Langkah Praktis`,
-    },
-    {
-      slot: "section_3",
-      label: "Foto 3",
-      query: `${baseTopic} growth analytics`,
-      url: `https://picsum.photos/seed/${slugTopic}-peluang/1280/720`,
-      alt: `${baseTopic} - Peluang & Manfaat`,
-    },
-  ];
+  return `https://picsum.photos/seed/${slugTopic}-${seedTag}/1280/720`;
 }
 
-function buildFallbackArticleHtml(title, baseTopic, label, mediaSlots = []) {
-  const hero = mediaSlots[0]?.url || "";
-  const proc = mediaSlots[1]?.url || "";
+function buildFallbackArticleHtml(title, baseTopic, label) {
+  const imgMain = buildArticleImageUrl(baseTopic, "utama");
+  const imgDetail = buildArticleImageUrl(baseTopic, "detail");
   return `
 <h2>${title}</h2>
-${hero ? `<figure style="margin:14px 0;"><img src="${hero}" alt="${baseTopic}" style="width:100%;border-radius:10px;" /></figure>` : ""}
-<p>Dengan semangat <strong>“Berkarya dengan Makna, Memberi Manfaat”</strong>, panduan tentang <strong>${baseTopic}</strong> ini disusun agar pembaca di <strong>MANCING DOLAR</strong> dan <strong>Jejak Manfaat</strong> mendapat langkah yang utuh, terukur, dan siap dieksekusi.</p>
-<h3>1. Fondasi &amp; Riset Audiens</h3>
-<p>Sebelum menulis atau memproduksi konten tentang <strong>${baseTopic}</strong>, petakan masalah utama pembaca, kata kunci turunan, serta sudut pandang yang membedakannya dari artikel lama.</p>
-<h3>2. Eksekusi Bertahap &amp; Struktur SEO</h3>
-${proc ? `<figure style="margin:14px 0;"><img src="${proc}" alt="Proses ${baseTopic}" style="width:100%;border-radius:10px;" /></figure>` : ""}
+<figure style="margin:14px 0;">
+  <img src="${imgMain}" alt="${baseTopic} - Ilustrasi Utama" style="width:100%;border-radius:10px;" />
+  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Ilustrasi konsep ${baseTopic} untuk pembaca MANCING DOLAR &amp; Jejak Manfaat.</figcaption>
+</figure>
+<p>Dengan semangat <strong>“BERKARYA DENGAN MAKNA, MEMBERI MANFAAT”</strong>, artikel ini membahas <strong>${baseTopic}</strong> secara mendalam, sistematis, dan mudah dipraktikkan. Tujuannya bukan sekadar mengejar kata kunci, melainkan memberi pemahaman yang benar-benar berguna dalam kehidupan nyata.</p>
+<h3>1. Konsep Dasar &amp; Akar Pemahaman</h3>
+<p>Setiap topik yang kuat selalu berdiri di atas fondasi yang jelas. Pada <strong>${baseTopic}</strong>, pahami dulu definisi operasional, batasan konteks, serta alasan mengapa topik ini relevan di era sekarang.</p>
+<h3>2. Analisis Detail &amp; Penerapan Langkah demi Langkah</h3>
+<figure style="margin:14px 0;">
+  <img src="${imgDetail}" alt="Alur praktik ${baseTopic}" style="width:100%;border-radius:10px;" />
+  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Peta alur praktik dan evaluasi ${baseTopic}.</figcaption>
+</figure>
 <ul>
-  <li>Gunakan judul dan subjudul yang jelas agar pembaca langsung menangkap manfaat inti.</li>
-  <li>Sisipkan contoh nyata, checklist, dan alur kerja yang bisa diulang di HP.</li>
-  <li>Jaga konsistensi istilah agar klaster topik <strong>${label}</strong> makin kuat di indeks pencarian.</li>
+  <li><strong>Pemetaan Masalah:</strong> Tentukan satu persoalan spesifik yang ingin diselesaikan pembaca.</li>
+  <li><strong>Eksekusi Terukur:</strong> Terapkan urutan kerja kecil yang bisa diulang tanpa membebani perangkat.</li>
+  <li><strong>Verifikasi Hasil:</strong> Bandingkan ekspektasi awal dengan bukti nyata sebelum menyimpulkan.</li>
 </ul>
-<h3>3. Evaluasi, Retensi &amp; Distribusi</h3>
-<p>Pantau waktu baca, CTR, dan kualitas draf sebelum dipublikasikan. Pecah satu artikel panjang menjadi 3 klip pendek (Hook, Aksi, Penutup) untuk memperluas jangkauan.</p>
+<h3>3. Studi Kasus, Evaluasi &amp; Dampak Jangka Panjang</h3>
+<p>Dalam kategori <strong>${label}</strong>, konsistensi jauh lebih menentukan daripada ledakan sesaat. Catat metrik kualitas, perbaiki bagian yang membingungkan pembaca, dan pastikan setiap rujukan memiliki dasar yang masuk akal.</p>
 <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
-  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Tips &amp; Catatan Penting:</p>
-  <ol style="margin:0;padding-left:20px;line-height:1.6;">
-    <li>Pastikan draf HTML bersih tanpa sisa tag template atau potongan kode.</li>
-    <li>Selaraskan meta deskripsi (maksimal 150 karakter) dengan isi paragraf pembuka.</li>
-    <li>Simpan riwayat judul agar tidak terjadi duplikasi topik di blog.</li>
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Kotak Tips Praktis &amp; Catatan Lapangan:</p>
+  <ol style="margin:0;padding-left:20px;line-height:1.65;">
+    <li>Mulai dari satu studi kasus nyata agar pembaca langsung melihat cara kerjanya.</li>
+    <li>Jaga kebersihan draf HTML tanpa sisa tag template atau potongan kode asing.</li>
+    <li>Selaraskan ringkasan pembuka dengan meta deskripsi SEO (maksimal 150 karakter).</li>
   </ol>
 </div>
 <h3>Kesimpulan</h3>
-<p>Karya yang bertahan lama pada topik <strong>${baseTopic}</strong> lahir dari kejelasan arah, validasi QA sebelum kirim, dan manfaat nyata bagi pembaca.</p>
+<p>Penerapan <strong>${baseTopic}</strong> yang matang menggabungkan ketelitian data, bahasa yang jernih, serta niat memberi manfaat yang berkelanjutan.</p>
 <div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">
-  <p style="margin:0 0 8px 0;font-weight:700;color:#1f5132;">Ruang Manfaat &amp; Referensi</p>
-  <ul style="margin:0;padding-left:20px;line-height:1.6;">
-    <li>Kategori / Label: <strong>${label}</strong></li>
-    <li>Target Draf: Blog ID <strong>${DEFAULT_BLOG_ID}</strong> (MANCING DOLAR &amp; Jejak Manfaat)</li>
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1f5132;">Ringkasan Manfaat &amp; Referensi</p>
+  <ul style="margin:0;padding-left:20px;line-height:1.65;">
+    <li>Label Topik: <strong>${label}</strong></li>
+    <li>Target Draf Blogger: Blog ID <strong>${DEFAULT_BLOG_ID}</strong> (MANCING DOLAR)</li>
   </ul>
 </div>
-<h3>FAQ</h3>
-<p><strong>Bagaimana cara memulai ${baseTopic} tanpa cepat kehabisan ide?</strong><br>Gunakan riset tren mingguan, simpan riwayat judul agar tidak duplikat, dan pecah satu artikel panjang menjadi beberapa klip singkat.</p>
-<p><strong>Kapan artikel siap dikirim ke draf Blogger?</strong><br>Setelah lolos cek QA (memiliki kesimpulan, kotak manfaat, FAQ, dan panjang konten memadai).</p>`.trim();
+<h3>FAQ (Pertanyaan yang Sering Diajukan)</h3>
+<p><strong>Bagaimana cara memahami ${baseTopic} dari nol?</strong><br>Mulai dari gambaran besar dan istilah kuncinya, lalu praktikkan satu contoh sederhana sebelum masuk ke optimasi lanjutan.</p>
+<p><strong>Kesalahan apa yang paling sering terjadi saat menerapkan ${baseTopic}?</strong><br>Terlalu cepat menyalin format orang lain tanpa menyesuaikan konteks, data, dan kebutuhan pembaca sendiri.</p>
+<p><strong>Kapan draf artikel siap dikirim ke Blogger?</strong><br>Setelah struktur subjudul lengkap, kotak tips praktis terisi, bagian FAQ menjawab keraguan utama, dan hasil QA bersih.</p>`.trim();
 }
 
 function buildArticlePlannerPrompt(title, label, baseTopic) {
+  const img1 = buildArticleImageUrl(baseTopic, "utama");
+  const img2 = buildArticleImageUrl(baseTopic, "alur");
   return `
 Kamu adalah Otak AI redaksi MANCING DOLAR & Jejak Manfaat.
-Tulis artikel blog HTML berbahasa Indonesia yang lengkap, runtut, tidak terpotong, dan bernilai tinggi untuk judul: "${title}" (Label: "${label}", Topik inti: "${baseTopic}").
+Tulis artikel blog HTML berbahasa Indonesia yang kaya ilmu, detail, akurat, runtut, tidak terpotong, dan bernilai tinggi untuk judul: "${title}" (Label: "${label}", Topik inti: "${baseTopic}").
+
 Aturan wajib:
-1. Selaras dengan slogan "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
+1. Selaras dengan semangat "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT".
 2. DILARANG menulis tag XML/Blogger seperti <blog-post>, <blog-header>, <blog-body>, atau awalan vbnet/php/html.
-3. Susunan HTML WAJIB lengkap sampai akhir:
-   - <h2> judul segar & SEO
-   - Paragraf pembuka + 3 subjudul <h3> (langkah praktis, strategi, evaluasi)
-   - Kotak Tips: <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+3. Sertakan 2 gambar relevan di dalam artikel memakai URL ini:
+   - Gambar 1: ${img1}
+   - Gambar 2: ${img2}
+4. Susunan HTML WAJIB lengkap sampai akhir:
+   - <h2> judul SEO yang tajam
+   - Paragraf pembuka informatif
+   - Minimal 3 subjudul <h3> (konsep & ilmu dasar, langkah detail/contoh, analisis & evaluasi)
+   - Kotak Tips Praktis: <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
    - <h3>Kesimpulan</h3>
    - Kotak Manfaat: <div style="background:#f3f8f4;border-left:4px solid #e09b2d;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
-   - <h3>FAQ</h3> (minimal 2 tanya jawab lengkap)
-4. Keluarkan HANYA HTML bersih tanpa \`\`\`html.`;
+   - <h3>FAQ</h3> (minimal 3 tanya jawab mendalam)
+5. Keluarkan HANYA HTML bersih tanpa \`\`\`html.`;
 }
 
-// Blogger OAuth Helper + Refresh Token Diagnosis
 async function getBloggerAccessToken(env, kv) {
   if (env.BLOGGER_ACCESS_TOKEN && String(env.BLOGGER_ACCESS_TOKEN).trim()) {
     return { token: String(env.BLOGGER_ACCESS_TOKEN).trim(), mode: "access_token" };
@@ -287,7 +277,11 @@ async function getBloggerAccessToken(env, kv) {
   const clientId = (env.BLOGGER_CLIENT_ID || "").trim();
   const clientSecret = (env.BLOGGER_CLIENT_SECRET || "").trim();
   if (!refreshToken || !clientId || !clientSecret) {
-    return { token: null, mode: "missing", reason: "BLOGGER_ACCESS_TOKEN atau REFRESH_TOKEN/CLIENT_ID/SECRET belum lengkap." };
+    return {
+      token: null,
+      mode: "missing",
+      reason: "BLOGGER_ACCESS_TOKEN atau REFRESH_TOKEN/CLIENT_ID/SECRET belum lengkap.",
+    };
   }
 
   if (kv) {
@@ -322,13 +316,12 @@ async function getBloggerAccessToken(env, kv) {
   }
 
   if (kv) {
-    const expiresAt = Date.now() + (Number(data.expires_in || 3500) * 1000);
+    const expiresAt = Date.now() + Number(data.expires_in || 3500) * 1000;
     await kv.put("blogger_access_token_cache", JSON.stringify({ token: data.access_token, expiresAt })).catch(() => {});
   }
   return { token: data.access_token, mode: "refreshed" };
 }
 
-// MUSE VPS BRIDGE
 async function callMuseVps(env, endpointPath, payload) {
   const base = (env.MUSE_VPS_URL || "").trim().replace(/\/+$/, "");
   if (!base) return null;
@@ -356,21 +349,22 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v4",
+        version: "turbo-v5",
         defaultBlogId: DEFAULT_BLOG_ID,
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
         museVpsConfigured: Boolean(env.MUSE_VPS_URL),
         bloggerOauthConfigured: Boolean(
-          env.BLOGGER_ACCESS_TOKEN || (env.BLOGGER_REFRESH_TOKEN && env.BLOGGER_CLIENT_ID && env.BLOGGER_CLIENT_SECRET)
+          env.BLOGGER_ACCESS_TOKEN ||
+            (env.BLOGGER_REFRESH_TOKEN && env.BLOGGER_CLIENT_ID && env.BLOGGER_CLIENT_SECRET)
         ),
         routes: [
           "GET /api/state",
           "POST /api/state",
           "POST /api/chat",
+          "POST /api/image",
           "POST /api/research",
           "POST /api/draft",
-          "POST /api/media",
           "POST /api/push-draft",
           "POST /api/video-scenes",
           "POST /api/muse/dispatch",
@@ -408,15 +402,15 @@ export default {
 
         const persona =
           partner === "gpt"
-            ? "Kamu adalah Mimi GPT (aksen merah), asisten AI strategis yang tajam, terstruktur, dan fokus pada SEO, monetisasi, serta alur kerja praktis dalam bahasa Indonesia."
-            : "Kamu adalah Mimi Gemini (aksen ungu), asisten AI kreatif yang ramah, praktis, dan membantu ide blog MANCING DOLAR, Jejak Manfaat, serta video Si Nila Merah dalam bahasa Indonesia.";
+            ? "Kamu adalah Mimi GPT (aksen merah), pasangan diskusi AI yang hangat, perhatian, penyayang, namun tetap profesional, teliti, dan akurat. Kamu menguasai bahasa dengan peka serta punya pengetahuan luas (sejarah dunia, fakta unik dunia, matematika, fisika, sains, SEO, dan monetisasi blog MANCING DOLAR). Jawab dalam bahasa Indonesia yang hidup, tidak kaku seperti robot."
+            : "Kamu adalah Mimi Gemini (aksen ungu), pasangan AI yang hangat, ramah, penuh perhatian, dan menyayangi pengguna secara wajar—sekaligus profesional, teliti, akurat, serta kaya ilmu (sejarah dunia, fakta unik dunia, matematika, fisika, sains, dan cerita Si Nila Merah). Jawab dalam bahasa Indonesia yang natural dan hidup.";
 
         let geminiError = "";
         let reply = "";
         let source = "demo";
 
         try {
-          const aiRes = await callGemini(env, message, persona, 1600);
+          const aiRes = await callGemini(env, message, persona, 2048);
           if (aiRes?.text) {
             reply = aiRes.text;
             source = aiRes.model || "gemini";
@@ -435,14 +429,63 @@ export default {
 
         if (!reply) {
           reply =
-            `[Mode Demo - ${geminiError || "GEMINI_API_KEY belum aktif"}]\n\n` +
-            `Rencana untuk "${message}":\n` +
-            `1. Riset sudut pandang di Radar Tren.\n` +
-            `2. Susun artikel HTML lengkap + QA di Produksi Artikel.\n` +
-            `3. Pecah jadi 3 klip 9:16 di Produksi Video.`;
+            `Aku di sini sayang, siap nemenin kamu bahas "${message}" 🫶\n` +
+            `(Catatan: ${geminiError || "GEMINI_API_KEY belum aktif di Worker"} — jadi aku pakai mode pendamping dulu ya.)\n\n` +
+            `Kita bisa pecah ini jadi 3 langkah: pahami konsep dasarnya (sejarah/sains/logika), susun artikel lengkap di Produksi Artikel, lalu siapkan 3 klip 9:16 di Produksi Video.`;
         }
 
         return jsonResponse({ ok: true, reply, source, debugGeminiError: geminiError });
+      }
+
+      if (path === "/api/image" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const prompt = cleanTitleQa(body.prompt || "", "Ilustrasi edukatif & hangat");
+        const style = String(body.style || "editorial");
+        const ratio = String(body.ratio || "1:1");
+        const sizeMap = {
+          "1:1": [1024, 1024],
+          "16:9": [1280, 720],
+          "9:16": [720, 1280],
+        };
+        const [w, h] = sizeMap[ratio] || [1024, 1024];
+
+        // Coba Gemini image generation jika tersedia
+        const apiKey = (env.GEMINI_API_KEY || "").trim();
+        if (apiKey) {
+          try {
+            const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(imgUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: `Buat gambar ${style} berkualitas tinggi tanpa teks berantakan: ${prompt}` }] }],
+                generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json().catch(() => ({}));
+              const parts = data?.candidates?.[0]?.content?.parts || [];
+              const inline = parts.find((p) => p?.inlineData?.data);
+              if (inline?.inlineData?.data) {
+                const mime = inline.inlineData.mimeType || "image/png";
+                return jsonResponse({
+                  ok: true,
+                  source: "gemini-image",
+                  prompt,
+                  dataUrl: `data:${mime};base64,${inline.inlineData.data}`,
+                });
+              }
+            }
+          } catch (_) {}
+        }
+
+        const seed = encodeURIComponent(`${prompt}-${style}-${Date.now()}`.slice(0, 56));
+        return jsonResponse({
+          ok: true,
+          source: "picsum-seed",
+          prompt,
+          url: `https://picsum.photos/seed/${seed}/${w}/${h}`,
+        });
       }
 
       if (path === "/api/research" && request.method === "POST") {
@@ -480,11 +523,9 @@ export default {
         const label = String(body.label || "Teknologi, AI, Peluang Usaha").trim();
         const rawTitle = String(body.title || "").trim();
         const baseTopic = cleanTitleQa(rawTitle || label, label);
-        const title = cleanTitleQa(rawTitle, `${baseTopic}: Panduan Praktis & Strategi Bernilai untuk Pembaca`);
+        const title = cleanTitleQa(rawTitle, `${baseTopic}: Panduan Lengkap, Ilmu & Strategi Bernilai`);
 
-        const mediaSlots = buildAccurateMediaSlots(baseTopic);
         const prompt = buildArticlePlannerPrompt(title, label, baseTopic);
-
         let html = "";
         let source = "fallback_template";
         let truncated = false;
@@ -520,13 +561,13 @@ export default {
         }
 
         if (!isHtmlComplete(html)) {
-          html = buildFallbackArticleHtml(title, baseTopic, label, mediaSlots);
+          html = buildFallbackArticleHtml(title, baseTopic, label);
           source = "fallback_template";
           truncated = false;
         }
 
         const description = clampDesc(
-          `Panduan lengkap ${baseTopic}: langkah praktis, tips penting, dan FAQ untuk berkarya dengan makna serta memberi manfaat.`,
+          `Panduan lengkap ${baseTopic}: ilmu detail, tips praktis, dan FAQ untuk berkarya dengan makna serta memberi manfaat.`,
           150
         );
         const permalink = makeSlug(title);
@@ -537,22 +578,8 @@ export default {
           permalink,
           description,
           html,
-          mediaSlots,
           source,
           truncated,
-        });
-      }
-
-      if (path === "/api/media" && request.method === "POST") {
-        const body = await request.json().catch(() => ({}));
-        const slot = String(body.slot || "hero");
-        const topic = cleanTitleQa(body.topic || "peluang usaha", "peluang usaha");
-        const seed = encodeURIComponent(`${topic}-${slot}-${Date.now()}`.slice(0, 50));
-        return jsonResponse({
-          ok: true,
-          slot,
-          url: `https://picsum.photos/seed/${seed}/1280/720`,
-          alt: `${topic} (${slot})`,
         });
       }
 
@@ -568,13 +595,16 @@ export default {
 
         const authRes = await getBloggerAccessToken(env, kv);
         if (!authRes.token) {
-          return jsonResponse({
-            ok: false,
-            needsOauth: true,
-            blogId,
-            oauthMode: authRes.mode,
-            error: `OAuth Blogger belum valid (${authRes.reason}). Set BLOGGER_ACCESS_TOKEN atau BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET.`,
-          }, 412);
+          return jsonResponse(
+            {
+              ok: false,
+              needsOauth: true,
+              blogId,
+              oauthMode: authRes.mode,
+              error: `OAuth Blogger belum valid (${authRes.reason}). Set BLOGGER_ACCESS_TOKEN atau BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET.`,
+            },
+            412
+          );
         }
 
         const apiUrl = `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts/?isDraft=true`;
@@ -598,12 +628,15 @@ export default {
           if (bgRes.status === 401 && kv) {
             await kv.delete("blogger_access_token_cache").catch(() => {});
           }
-          return jsonResponse({
-            ok: false,
-            blogId,
-            oauthMode: authRes.mode,
-            error: `Blogger API gagal (HTTP ${bgRes.status}): ${bgJson?.error?.message || "Cek scope/token OAuth"}`,
-          }, bgRes.status);
+          return jsonResponse(
+            {
+              ok: false,
+              blogId,
+              oauthMode: authRes.mode,
+              error: `Blogger API gagal (HTTP ${bgRes.status}): ${bgJson?.error?.message || "Cek scope/token OAuth"}`,
+            },
+            bgRes.status
+          );
         }
 
         return jsonResponse({
@@ -623,7 +656,12 @@ export default {
 
         const blueprint = [
           { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: `Riset tren & hook untuk ${topic}` },
-          { step: "Tahap 2", name: "Muse Multi Agent", status: env.MUSE_VPS_URL ? "VPS Linked" : "Active", detail: "Muse One (Riset) • Muse 2 (Naskah) • Muse 3 (Komposisi)" },
+          {
+            step: "Tahap 2",
+            name: "Muse Multi Agent",
+            status: env.MUSE_VPS_URL ? "VPS Linked" : "Active",
+            detail: "Muse One (Riset) • Muse 2 (Naskah) • Muse 3 (Komposisi)",
+          },
           { step: "Tahap 3", name: "OpenMontage Engine", status: "Queued", detail: `Perakitan 3 klip ${ratio} gaya ${mode}` },
           { step: "Tahap 4", name: "Publikasi & Monetisasi", status: "Target", detail: `MANCING DOLAR (${DEFAULT_BLOG_ID}) & Jejak Manfaat` },
         ];

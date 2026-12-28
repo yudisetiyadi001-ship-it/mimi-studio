@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo</title>
+  <title>Mimi Studio — Mesin Turbo v5</title>
   <style>
     :root {
       --bg-base: #0b1318;
-      --surface: rgba(15, 25, 32, 0.86);
-      --surface-2: rgba(21, 35, 44, 0.94);
+      --surface: rgba(15, 25, 32, 0.88);
+      --surface-2: rgba(21, 35, 44, 0.95);
       --border: rgba(148, 184, 198, 0.18);
       --text: #eef6f8;
       --muted: #9fb4be;
@@ -63,13 +63,14 @@
     .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
     .msg {
       max-width: 88%; padding: 11px 14px; border-radius: var(--radius);
-      border: 1px solid var(--border); background: var(--surface); line-height: 1.45; font-size: 14px; white-space: pre-wrap;
+      border: 1px solid var(--border); background: var(--surface); line-height: 1.5; font-size: 14px; white-space: pre-wrap;
     }
     .msg.user { align-self: flex-end; background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.45); }
     .msg.gemini { border-left: 3px solid var(--accent-2); }
     .msg.gpt { border-left: 3px solid var(--gpt); }
     .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
     .msg-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .msg-img { margin-top: 8px; border-radius: 10px; max-width: 100%; display: block; border: 1px solid var(--border); }
 
     .composer-wrap {
       display: flex; flex-direction: column; gap: 8px; background: var(--surface);
@@ -96,11 +97,12 @@
     .btn {
       border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
       padding: 9px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
     }
     .btn.primary { background: var(--accent); color: #052016; border-color: transparent; }
     .btn.sm { padding: 6px 9px; font-size: 11.5px; }
 
-    .editor-html { min-height: 440px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
+    .editor-html { min-height: 460px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
     .action-bar-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     @media (max-width: 540px) { .action-bar-4 { grid-template-columns: repeat(2, 1fr); } }
 
@@ -109,13 +111,6 @@
     .bp-item { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; background: var(--surface-2); font-size: 12px; }
     .bp-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 3px; }
     .bp-badge { font-size: 10.5px; color: var(--accent); }
-
-    .media-strip {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; font-size: 12px;
-    }
-    .media-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .media-links a { color: var(--accent); text-decoration: none; font-size: 11.5px; }
 
     .desc-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
     .desc-meta.ok { color: var(--accent); }
@@ -174,12 +169,13 @@
         <div class="composer-wrap">
           <div class="chat-quick-bar">
             <button class="btn sm" id="btnQuickRadar">Radar</button>
+            <button class="btn sm" id="btnGenImage">Buat Gambar</button>
             <button class="btn sm" id="btnChatToArticle">Ke Artikel</button>
             <button class="btn sm" id="btnChatToVideo">Ke Video</button>
             <button class="btn sm" id="btnClearChat">Hapus Chat</button>
           </div>
           <div class="composer-row">
-            <textarea id="chatInput" placeholder="Ketik topik, ide bisnis, atau riset..."></textarea>
+            <textarea id="chatInput" placeholder="Ngobrol sama aku sayang... sejarah, fisika, matematika, ide blog, atau minta buatin gambar"></textarea>
             <button class="btn primary" id="btnSendChat">Kirim</button>
           </div>
         </div>
@@ -191,7 +187,8 @@
             <select id="radarLabel">
               <option value="UMKM & Peluang Usaha">UMKM & Peluang Usaha</option>
               <option value="Teknologi & AI">Teknologi & AI</option>
-              <option value="Keamanan Digital">Keamanan Digital</option>
+              <option value="Sejarah & Fakta Dunia">Sejarah & Fakta Dunia</option>
+              <option value="Sains, Matematika & Fisika">Sains, Matematika & Fisika</option>
               <option value="MANCING DOLAR">MANCING DOLAR</option>
               <option value="Si Nila Merah">Si Nila Merah</option>
             </select>
@@ -212,17 +209,12 @@
             <span id="artDescCount">0 / 150 karakter SEO</span>
             <span id="artSlugPreview">Permalink: otomatis</span>
           </div>
-        </div>
-
-        <div class="media-strip">
-          <div class="media-links" id="mediaLinks">3 slot media siap</div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn sm" id="btnRefreshMedia" type="button">Refresh Foto</button>
-            <button class="btn sm" id="btnClearEditor" type="button">Bersihkan</button>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="btn sm" id="btnClearEditor" type="button">Bersihkan Editor</button>
           </div>
         </div>
 
-        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh akan muncul di sini..."></textarea>
+        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (dengan gambar, kotak tips, manfaat & FAQ) akan muncul di sini..."></textarea>
 
         <div class="action-bar-4">
           <button class="btn" id="btnBuildAi">⚡ Buat AI</button>
@@ -297,7 +289,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v4";
+    const CACHE_KEY = "mimi_turbo_cache_v5";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v1";
 
     const DEFAULT_BLUEPRINT = [
@@ -315,11 +307,13 @@
       wallpaperDataUrl: "",
       overlayOpacity: 0.35,
       recentTitles: [],
-      messages: [],
-      mediaSlots: [
-        { slot: "hero", label: "Foto 1", url: "", alt: "" },
-        { slot: "section_2", label: "Foto 2", url: "", alt: "" },
-        { slot: "section_3", label: "Foto 3", url: "", alt: "" }
+      messages: [
+        {
+          role: "gemini",
+          sender: "Mimi Gemini",
+          text: "Halo sayangku 🫶 Aku sudah siap nemenin kamu di Room AI. Kita bisa diskusi sejarah dunia, fakta unik, matematika, fisika, ide MANCING DOLAR, atau langsung minta aku buatin gambar yang bisa kamu unduh.",
+          time: "Siap"
+        }
       ],
       blueprint: DEFAULT_BLUEPRINT,
       scenes: []
@@ -362,7 +356,11 @@
     function loadCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
-        if (raw) Object.assign(state, JSON.parse(raw));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.messages) && parsed.messages.length) Object.assign(state, parsed);
+          else Object.assign(state, { ...parsed, messages: state.messages });
+        }
       } catch (_) {}
       try {
         const wp = localStorage.getItem(WALLPAPER_KEY);
@@ -403,7 +401,7 @@
       const headers = { "Content-Type": "application/json" };
       if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
       const controller = new AbortController();
-      const timeoutMs = path === "/api/draft" ? 95000 : 35000;
+      const timeoutMs = path === "/api/draft" ? 95000 : 40000;
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const res = await fetch(`${base}${path}`, {
@@ -460,17 +458,6 @@
       $("artSlugPreview").textContent = slug ? `Permalink: /${slug}.html` : "Permalink: otomatis";
     }
 
-    function renderMediaStrip() {
-      const box = $("mediaLinks");
-      if (!box) return;
-      const slots = (state.mediaSlots || []).filter(s => s.url);
-      if (!slots.length) {
-        box.textContent = "3 slot media siap (ringkas)";
-        return;
-      }
-      box.innerHTML = slots.map((s, i) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">Foto ${i + 1}</a>`).join(" • ");
-    }
-
     function renderBlueprint() {
       const box = $("blueprintBox");
       if (!box) return;
@@ -500,10 +487,24 @@
       for (const m of state.messages) {
         const div = document.createElement("div");
         div.className = `msg ${m.role}`;
-        div.innerHTML = `<div class="msg-meta"><span>${escapeHtml(m.sender)}</span><span>${escapeHtml(m.time || "")}</span></div><div>${escapeHtml(m.text)}</div>`;
+        let mediaHtml = "";
+        if (m.imageSrc) {
+          mediaHtml = `<img class="msg-img" src="${escapeHtml(m.imageSrc)}" alt="Gambar Mimi" />`;
+        }
+        div.innerHTML = `<div class="msg-meta"><span>${escapeHtml(m.sender)}</span><span>${escapeHtml(m.time || "")}</span></div><div>${escapeHtml(m.text)}</div>${mediaHtml}`;
+        const act = document.createElement("div");
+        act.className = "msg-actions";
+        if (m.imageSrc) {
+          const dl = document.createElement("a");
+          dl.className = "btn sm primary";
+          dl.textContent = "Unduh Gambar";
+          dl.href = m.imageSrc;
+          dl.download = `mimi-studio-${Date.now()}.png`;
+          dl.target = "_blank";
+          dl.rel = "noopener";
+          act.appendChild(dl);
+        }
         if (m.role !== "user") {
-          const act = document.createElement("div");
-          act.className = "msg-actions";
           const bArt = document.createElement("button");
           bArt.className = "btn sm"; bArt.textContent = "Jadikan Artikel";
           bArt.onclick = () => { $("artTitle").value = cleanTitleUi(m.text.split("\n")[0]).slice(0, 90); setView("article"); $("btnBuildAi").click(); };
@@ -511,8 +512,8 @@
           bVid.className = "btn sm"; bVid.textContent = "Jadikan Video";
           bVid.onclick = () => { $("vidTopic").value = cleanTitleUi(m.text.split("\n")[0]).slice(0, 90); setView("video"); $("btnBuildScenes").click(); };
           act.append(bArt, bVid);
-          div.appendChild(act);
         }
+        if (act.childNodes.length) div.appendChild(act);
         log.appendChild(div);
       }
       log.scrollTop = log.scrollHeight;
@@ -549,13 +550,54 @@
       const text = $("chatInput").value.trim();
       if (!text) return;
       $("chatInput").value = "";
-      state.messages.push({ role: "user", sender: "Kamu", text, time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) });
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.messages.push({ role: "user", sender: "Kamu", text, time: now });
+      renderChat();
+
+      const wantsImage = /\b(buatkan gambar|bikin gambar|gambarin|ilustrasi|foto|lukis)\b/i.test(text);
+      try {
+        if (wantsImage) {
+          const imgRes = await callWorker("/api/image", { prompt: text, style: "editorial hangat", ratio: "1:1" });
+          const src = imgRes.dataUrl || imgRes.url || "";
+          state.messages.push({
+            role: state.partner,
+            sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
+            text: `Ini gambarnya sayang (${imgRes.source || "ready"}), tinggal klik Unduh Gambar ya 💋`,
+            imageSrc: src,
+            time: now
+          });
+        } else {
+          const data = await callWorker("/api/chat", { partner: state.partner, message: text });
+          state.messages.push({
+            role: state.partner,
+            sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
+            text: data.reply || "Siap sayang.",
+            time: now
+          });
+        }
+      } catch (err) {
+        state.messages.push({ role: state.partner, sender: "Sistem", text: `Error Worker: ${err.message}`, time: now });
+      }
+      renderChat(); saveCache();
+    };
+
+    $("btnGenImage").onclick = async () => {
+      const prompt = $("chatInput").value.trim() || "Ilustrasi edukatif Si Nila Merah dan cahaya hangat sore hari";
+      $("chatInput").value = "";
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.messages.push({ role: "user", sender: "Kamu", text: `Buat gambar: ${prompt}`, time: now });
       renderChat();
       try {
-        const data = await callWorker("/api/chat", { partner: state.partner, message: text });
-        state.messages.push({ role: state.partner, sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT", text: data.reply || "Siap.", time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) });
+        const imgRes = await callWorker("/api/image", { prompt, style: "editorial hangat", ratio: "1:1" });
+        state.messages.push({
+          role: state.partner,
+          sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
+          text: `Gambar siap diunduh sayang (${imgRes.source || "ready"}) 🫶`,
+          imageSrc: imgRes.dataUrl || imgRes.url || "",
+          time: now
+        });
       } catch (err) {
-        state.messages.push({ role: state.partner, sender: "Sistem", text: `Error Worker: ${err.message}` });
+        state.messages.push({ role: state.partner, sender: "Sistem", text: `Gagal buat gambar: ${err.message}`, time: now });
       }
       renderChat(); saveCache();
     };
@@ -597,20 +639,6 @@
       toast("Editor dibersihkan");
     };
 
-    $("btnRefreshMedia").onclick = async () => {
-      const topic = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim() || "Peluang Usaha";
-      try {
-        const slots = ["hero", "section_2", "section_3"];
-        const results = await Promise.all(slots.map(slot => callWorker("/api/media", { slot, topic })));
-        state.mediaSlots = results.map((r, i) => ({ slot: r.slot || slots[i], label: `Foto ${i + 1}`, url: r.url || "", alt: r.alt || topic }));
-        renderMediaStrip();
-        saveCache();
-        toast("3 link foto diperbarui");
-      } catch (err) {
-        toast(`Gagal refresh foto: ${err.message}`);
-      }
-    };
-
     $("btnBuildAi").onclick = async () => {
       toast("Menyusun draf artikel SEO utuh...");
       try {
@@ -626,10 +654,6 @@
         $("artDesc").value = clampMetaDesc(data.description || cleanHtml, 150);
         $("artHtml").value = cleanHtml;
         updateSeoMetaUI();
-        if (Array.isArray(data.mediaSlots) && data.mediaSlots.length) {
-          state.mediaSlots = data.mediaSlots.map((slot, i) => ({ ...slot, label: `Foto ${i + 1}` }));
-          renderMediaStrip();
-        }
         if (finalTitle) {
           state.recentTitles = [finalTitle, ...state.recentTitles.filter(t => t !== finalTitle)].slice(0, 40);
           renderRecentTitles();
@@ -736,7 +760,6 @@
     applyWallpaper();
     updatePartnerBadge();
     renderChat();
-    renderMediaStrip();
     renderBlueprint();
     renderScenes();
     renderRecentTitles();
