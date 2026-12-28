@@ -100,7 +100,7 @@
     .btn.primary { background: var(--accent); color: #052016; border-color: transparent; }
     .btn.sm { padding: 6px 9px; font-size: 11.5px; }
 
-    .editor-html { min-height: 300px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.5; }
+    .editor-html { min-height: 430px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
     .action-bar-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     @media (max-width: 540px) { .action-bar-4 { grid-template-columns: repeat(2, 1fr); } }
 
@@ -110,13 +110,12 @@
     .bp-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 3px; }
     .bp-badge { font-size: 10.5px; color: var(--accent); }
 
-    .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    @media (max-width: 600px) { .media-grid { grid-template-columns: 1fr; } }
-    .media-slot {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px;
+    .media-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; font-size: 12px;
     }
-    .media-slot img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 7px; background: #0d171e; }
+    .media-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .media-links a { color: var(--accent); text-decoration: none; font-size: 11.5px; }
 
     .desc-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
     .desc-meta.ok { color: var(--accent); }
@@ -215,7 +214,13 @@
           </div>
         </div>
 
-        <div class="media-grid" id="mediaSlots"></div>
+        <div class="media-strip">
+          <div class="media-links" id="mediaLinks">3 slot media siap</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn sm" id="btnRefreshMedia" type="button">Refresh Foto</button>
+            <button class="btn sm" id="btnClearEditor" type="button">Bersihkan</button>
+          </div>
+        </div>
 
         <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh akan muncul di sini..."></textarea>
 
@@ -249,6 +254,7 @@
             <input id="vidTopic" placeholder="Topik video (otomatis dari Artikel/Radar)" />
             <button class="btn primary" id="btnBuildScenes">Susun 3 Klip</button>
           </div>
+          <button class="btn" id="btnDispatchMuse" type="button">🛰 Kirim Job ke Muse VPS</button>
         </div>
         <div id="sceneList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
@@ -291,12 +297,12 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v2";
+    const CACHE_KEY = "mimi_turbo_cache_v3";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v1";
 
     const DEFAULT_BLUEPRINT = [
       { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: "Riset tren, outlier & hook" },
-      { step: "Tahap 2", name: "Muse Multi Agent", status: "Active", detail: "Muse One • Muse 2 • Muse 3" },
+      { step: "Tahap 2", name: "Muse Multi Agent", status: "Active", detail: "Muse One • Muse 2 • Muse 3 (VPS Ready)" },
       { step: "Tahap 3", name: "OpenMontage Engine", status: "Queued", detail: "Perakitan 3 klip 9:16 & VO" },
       { step: "Tahap 4", name: "Publikasi & Monetisasi", status: "Target", detail: "MANCING DOLAR & Jejak Manfaat" }
     ];
@@ -311,9 +317,9 @@
       recentTitles: [],
       messages: [],
       mediaSlots: [
-        { slot: "hero", label: "Gambar 1 (Utama)", url: "", alt: "" },
-        { slot: "section_2", label: "Gambar 2 (Proses)", url: "", alt: "" },
-        { slot: "section_3", label: "Gambar 3 (Peluang)", url: "", alt: "" }
+        { slot: "hero", label: "Foto 1", url: "", alt: "" },
+        { slot: "section_2", label: "Foto 2", url: "", alt: "" },
+        { slot: "section_3", label: "Foto 3", url: "", alt: "" }
       ],
       blueprint: DEFAULT_BLUEPRINT,
       scenes: []
@@ -411,7 +417,10 @@
         .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
         .replace(/<(meta|title|link)[^>]*>/gi, "")
         .replace(/<\/?(html|body)[^>]*>/gi, "")
-        .replace(/^```(?:html)?\s*/i, "")
+        .replace(/<blogger[^>]*>/gi, "")
+        .replace(/<\/blogger>/gi, "")
+        .replace(/^\s*vbnetphphtml\s*/gim, "")
+        .replace(/^```(?:html|xml)?\s*/i, "")
         .replace(/\s*```$/i, "")
         .trim();
     }
@@ -439,33 +448,15 @@
       $("artSlugPreview").textContent = slug ? `Permalink: /${slug}.html` : "Permalink: otomatis";
     }
 
-    function renderMediaSlots() {
-      const box = $("mediaSlots");
+    function renderMediaStrip() {
+      const box = $("mediaLinks");
       if (!box) return;
-      box.innerHTML = "";
-      (state.mediaSlots || []).forEach((s, idx) => {
-        const card = document.createElement("div");
-        card.className = "media-slot";
-        const imgHtml = s.url ? `<img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.alt || s.label)}" loading="lazy" />` : `<div style="aspect-ratio:16/9;display:grid;place-items:center;background:#0d171e;border-radius:7px;color:var(--muted);">Belum ada gambar</div>`;
-        card.innerHTML = `${imgHtml}<div><strong>${escapeHtml(s.label)}</strong></div><button class="btn sm" type="button">Ganti Slot</button>`;
-        card.querySelector("button").onclick = () => refreshSingleSlot(idx);
-        box.appendChild(card);
-      });
-    }
-
-    async function refreshSingleSlot(idx) {
-      const slot = state.mediaSlots[idx];
-      if (!slot) return;
-      const topic = $("artTitle").value.trim() || $("artLabel").value.trim() || "Peluang Usaha";
-      try {
-        const data = await callWorker("/api/media", { slot: slot.slot, topic });
-        state.mediaSlots[idx] = { ...slot, url: data.url || "", alt: data.alt || topic };
-        renderMediaSlots();
-        saveCache();
-        toast(`Slot ${idx + 1} diperbarui`);
-      } catch (err) {
-        toast(`Gagal ganti gambar: ${err.message}`);
+      const slots = (state.mediaSlots || []).filter(s => s.url);
+      if (!slots.length) {
+        box.textContent = "3 slot media siap (ringkas)";
+        return;
       }
+      box.innerHTML = slots.map((s, i) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">Foto ${i + 1}</a>`).join(" • ");
     }
 
     function renderBlueprint() {
@@ -585,6 +576,28 @@
     $("artTitle").addEventListener("input", updateSeoMetaUI);
     $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 150); updateSeoMetaUI(); });
 
+    $("btnClearEditor").onclick = () => {
+      $("artTitle").value = "";
+      $("artDesc").value = "";
+      $("artHtml").value = "";
+      updateSeoMetaUI();
+      toast("Editor dibersihkan");
+    };
+
+    $("btnRefreshMedia").onclick = async () => {
+      const topic = $("artTitle").value.trim() || $("artLabel").value.trim() || "Peluang Usaha";
+      try {
+        const slots = ["hero", "section_2", "section_3"];
+        const results = await Promise.all(slots.map(slot => callWorker("/api/media", { slot, topic })));
+        state.mediaSlots = results.map((r, i) => ({ slot: r.slot || slots[i], label: `Foto ${i + 1}`, url: r.url || "", alt: r.alt || topic }));
+        renderMediaStrip();
+        saveCache();
+        toast("3 link foto diperbarui");
+      } catch (err) {
+        toast(`Gagal refresh foto: ${err.message}`);
+      }
+    };
+
     $("btnBuildAi").onclick = async () => {
       toast("Menyusun draf artikel SEO utuh...");
       try {
@@ -601,8 +614,8 @@
         $("artHtml").value = cleanHtml;
         updateSeoMetaUI();
         if (Array.isArray(data.mediaSlots) && data.mediaSlots.length) {
-          state.mediaSlots = state.mediaSlots.map((slot, i) => ({ ...slot, ...(data.mediaSlots[i] || {}), label: slot.label }));
-          renderMediaSlots();
+          state.mediaSlots = data.mediaSlots.map((slot, i) => ({ ...slot, label: `Foto ${i + 1}` }));
+          renderMediaStrip();
         }
         if (finalTitle) {
           state.recentTitles = [finalTitle, ...state.recentTitles.filter(t => t !== finalTitle)].slice(0, 40);
@@ -655,6 +668,22 @@
       }
     };
 
+    $("btnDispatchMuse").onclick = async () => {
+      const topic = $("vidTopic").value.trim() || $("artTitle").value.trim() || "Peluang Usaha";
+      try {
+        const res = await callWorker("/api/muse/dispatch", {
+          blogId: BLOG_ID,
+          topic,
+          mode: $("vidMode").value,
+          ratio: $("vidRatio").value,
+          scenes: state.scenes
+        });
+        toast(res.queued ? "Job terkirim ke Muse VPS" : "Payload Muse VPS siap");
+      } catch (err) {
+        toast(`Muse VPS: ${err.message}`);
+      }
+    };
+
     $("cfgWallpaperFile").onchange = (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -694,7 +723,7 @@
     applyWallpaper();
     updatePartnerBadge();
     renderChat();
-    renderMediaSlots();
+    renderMediaStrip();
     renderBlueprint();
     renderScenes();
     renderRecentTitles();
