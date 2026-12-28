@@ -188,19 +188,50 @@ function isHtmlComplete(html = "") {
   return plainLen >= 650 && hasClosing && hasStructure;
 }
 
-function buildArticleImageUrl(topic, seedTag = "hero") {
-  const slugTopic = encodeURIComponent(
-    String(topic || "ilmu-dan-manfaat")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .slice(0, 36)
-  );
-  return `https://picsum.photos/seed/${slugTopic}-${seedTag}/1280/720`;
+// Helper: Pastikan 3 gambar referensi selalu ada dan terformat rapi (<figure> + inline style)
+function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat") {
+  let out = String(html || "").trim();
+  const imgMain = buildArticleImageUrl(baseTopic, "utama");
+  const imgAlur = buildArticleImageUrl(baseTopic, "alur");
+  const imgEval = buildArticleImageUrl(baseTopic, "evaluasi");
+
+  const figMain = `<figure style="margin:14px 0;"><img src="${imgMain}" alt="Ilustrasi utama ${baseTopic}" style="width:100%;border-radius:10px;" /><figcaption style="font-size:12px;color:#555;margin-top:6px;">Ilustrasi konsep ${baseTopic}.</figcaption></figure>`;
+  const figAlur = `<figure style="margin:14px 0;"><img src="${imgAlur}" alt="Alur praktik ${baseTopic}" style="width:100%;border-radius:10px;" /><figcaption style="font-size:12px;color:#555;margin-top:6px;">Alur praktik dan penerapan ${baseTopic}.</figcaption></figure>`;
+  const figEval = `<figure style="margin:14px 0;"><img src="${imgEval}" alt="Evaluasi dan dampak ${baseTopic}" style="width:100%;border-radius:10px;" /><figcaption style="font-size:12px;color:#555;margin-top:6px;">Evaluasi dan manfaat ${baseTopic}.</figcaption></figure>`;
+
+  if (!out.includes(imgMain) && !/utama/i.test(out.match(/<img[^>]+>/gi)?.join(" ") || "")) {
+    const h2End = out.search(/<\/h2>/i);
+    out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${figMain}\n${out.slice(h2End + 5)}` : `${figMain}\n${out}`;
+  }
+  if (!out.includes(imgAlur) && !/alur|detail/i.test(out.match(/<img[^>]+>/gi)?.join(" ") || "")) {
+    const kesIdx = out.search(/<h3[^>]*>[^<]*(?:langkah|detail|praktik|cara)/i);
+    out = kesIdx !== -1 ? `${out.slice(0, kesIdx)}\n${figAlur}\n${out.slice(kesIdx)}` : `${out}\n${figAlur}`;
+  }
+  if (!out.includes(imgEval) && !/evaluasi/i.test(out.match(/<img[^>]+>/gi)?.join(" ") || "")) {
+    const evalIdx = out.search(/<h3[^>]*>[^<]*(?:evaluasi|analisis|kesimpulan)/i);
+    out = evalIdx !== -1 ? `${out.slice(0, evalIdx)}\n${figEval}\n${out.slice(evalIdx)}` : `${out}\n${figEval}`;
+  }
+  return out;
+}
+
+// Perbaikan utama: ganti picsum.photos (acak) ke sumber gambar berbasis kata kunci (loremflickr)
+function buildArticleImageUrl(topic, seedTag = "utama") {
+  const kwRaw = String(topic || "ilmu manfaat")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 3)
+    .join(",");
+  const keywords = encodeURIComponent(kwRaw || "technology");
+  const lockMap = { utama: 101, alur: 202, detail: 202, evaluasi: 303 };
+  const lock = lockMap[seedTag] || 101;
+  return `https://loremflickr.com/1280/720/${keywords}?lock=${lock}`;
 }
 
 function buildFallbackArticleHtml(title, baseTopic, label) {
   const imgMain = buildArticleImageUrl(baseTopic, "utama");
-  const imgDetail = buildArticleImageUrl(baseTopic, "detail");
+  const imgDetail = buildArticleImageUrl(baseTopic, "alur");
   const imgEval = buildArticleImageUrl(baseTopic, "evaluasi");
   return `
 <h2>${title}</h2>
@@ -361,7 +392,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v5.1",
+        version: "turbo-v5.2",
         defaultBlogId: DEFAULT_BLOG_ID,
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
@@ -496,12 +527,20 @@ export default {
           }
         }
 
-        const seed = encodeURIComponent(`${prompt}-${style}-${Date.now()}`.slice(0, 56));
+        const kwRaw = encodeURIComponent(
+          String(prompt || "editorial")
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]+/g, " ")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 3)
+            .join(",") || "editorial"
+        );
         return jsonResponse({
           ok: true,
-          source: "picsum-seed",
+          source: "loremflickr-keyword",
           prompt,
-          url: `https://picsum.photos/seed/${seed}/${w}/${h}`,
+          url: `https://loremflickr.com/${w}/${h}/${kwRaw}?lock=${Date.now() % 1000}`,
           debugImageError: imageError,
         });
       }
@@ -583,6 +622,8 @@ export default {
           source = "fallback_template";
           truncated = false;
         }
+
+        html = ensureThreeImages(html, baseTopic);
 
         const description = clampDesc(
           `Panduan lengkap ${baseTopic}: ilmu detail, tips praktis, dan FAQ untuk berkarya dengan makna serta memberi manfaat.`,
