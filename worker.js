@@ -1,5 +1,5 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2)
-// Target: panel-draf-mancingdolar | Blog ID: 5311722365786938663
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.5)
+// Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
 // - KV: MIMI_KV (fallback: OAUTH_KV)
@@ -8,7 +8,7 @@
 // - Blogger OAuth: BLOGGER_ACCESS_TOKEN atau (BLOGGER_REFRESH_TOKEN + BLOGGER_CLIENT_ID + BLOGGER_CLIENT_SECRET)
 // - Muse VPS Bridge: MUSE_VPS_URL, MUSE_VPS_TOKEN
 
-const DEFAULT_BLOG_ID = "5311722365786938663";
+const DEFAULT_BLOG_ID = "5311722365786938603";
 const SLOGAN = "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT";
 
 const ALLOWED_VIDEO_MODES = {
@@ -628,7 +628,7 @@ export default {
 
         const lowerMsg = message.toLowerCase();
         const isGreeting = /^(malam|pagi|siang|sore|halo|hai|hey|sayang|lagi apa|p)\b/.test(lowerMsg);
-        const looksLikeDict = /artinya|goodnight|kue lapis|program komputer|tidak dapat membuat gambar/i.test(reply);
+        const looksLikeDict = /artinya|goodnight|kue lapis|program komputer|tidak dapat membuat gambar|source\.unsplash\.com|!\[.*\]\(/i.test(reply);
         if (!reply || looksLikeDict) {
           if (isGreeting) {
             reply = partner === "gpt"
