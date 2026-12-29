@@ -345,57 +345,20 @@ function ensureCalloutBoxes(html = "") {
 
 function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat", label = "") {
   let out = String(html || "").trim();
-  const safeTopic = baseTopic.replace(/"/g, "");
-  const imgMain = buildSvgFallbackDataUrl(baseTopic, `${label || "TOPIK"} • UTAMA`, "#0f766e");
-  const imgAlur = buildSvgFallbackDataUrl(`Alur & Penerapan: ${baseTopic}`, "TAHAPAN KERJA", "#1d4ed8");
-  const imgEval = buildSvgFallbackDataUrl(`Evaluasi & Dampak: ${baseTopic}`, "HASIL & UKURAN", "#6d28d9");
-
-  const figMain = `<figure style="margin:18px 0;"><img src="${imgMain}" alt="Ilustrasi konteks utama ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
-  const figAlur = `<figure style="margin:18px 0;"><img src="${imgAlur}" alt="Ilustrasi alur dan langkah penerapan ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
-  const figEval = `<figure style="margin:18px 0;"><img src="${imgEval}" alt="Ilustrasi dampak dan evaluasi hasil ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
-
-  const imgMatches = out.match(/<img\b[^>]*>/gi) || [];
-  if (imgMatches.length === 0) {
-    const h2End = out.search(/<\/h2>/i);
-    out = h2End !== -1
-      ? `${out.slice(0, h2End + 5)}\n${figMain}\n${out.slice(h2End + 5)}`
-      : `${figMain}\n${out}`;
-    const h3Matches = [...out.matchAll(/<h3\b[^>]*>/gi)];
-    if (h3Matches.length >= 2) {
-      const idx2 = h3Matches[1].index;
-      out = `${out.slice(0, idx2)}\n${figAlur}\n${out.slice(idx2)}`;
-    } else {
-      out = `${out}\n${figAlur}`;
-    }
-    const evalIdx = out.search(/<h3[^>]*>[^<]*(?:evaluasi|analisis|dampak|kesimpulan|ringkasan)/i);
-    out = evalIdx !== -1
-      ? `${out.slice(0, evalIdx)}\n${figEval}\n${out.slice(evalIdx)}`
-      : `${out}\n${figEval}`;
-  } else if (imgMatches.length < 3) {
-    const missing = [figMain, figAlur, figEval].slice(imgMatches.length);
-    out = `${out}\n${missing.join("\n")}`;
-  }
-
+  // Hapus data:image/svg+xml agar Blogger tidak memblokir atau mengacak thumbnail draf
+  out = out.replace(/<figure[^>]*>\s*<img[^>]*src=["']data:image\/svg\+xml[^"']*["'][^>]*>\s*(?:<figcaption[^>]*>[\s\S]*?<\/figcaption>\s*)?<\/figure>/gi, "");
+  out = out.replace(/<img[^>]*src=["']data:image\/svg\+xml[^"']*["'][^>]*>/gi, "");
   return out.trim();
 }
 
 function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
-  const imgMain = buildSvgFallbackDataUrl(baseTopic, `${label || "TOPIK"} • UTAMA`, "#0f766e");
-  const imgAlur = buildSvgFallbackDataUrl(`Alur & Penerapan: ${baseTopic}`, "TAHAPAN KERJA", "#1d4ed8");
-  const imgEval = buildSvgFallbackDataUrl(`Evaluasi & Dampak: ${baseTopic}`, "HASIL & UKURAN", "#6d28d9");
   return `
 <h2>${title}</h2>
-<figure style="margin:18px 0;">
-  <img src="${imgMain}" alt="Ilustrasi konteks utama ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
-</figure>
 <p>Memahami <strong>${baseTopic}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan pada kondisi ${periodLabel}. Di kategori <strong>${label}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
 <p>Artikel ini merangkum sudut pandang praktis yang membumi agar semangat <em>${SLOGAN}</em> benar-benar terasa dari paragraf pertama hingga bagian evaluasi akhir.</p>
 <h3>1. Mengapa Topik Ini Penting untuk Dipahami Sekarang</h3>
 <p>Setiap perubahan pola kerja, teknologi, atau kebiasaan masyarakat selalu memunculkan peluang sekaligus risiko baru. Saat membahas <strong>${baseTopic}</strong>, hal pertama yang perlu dibedakan adalah antara tren sesaat dan prinsip dasar yang tetap berlaku jangka panjang.</p>
 <h3>2. Alur Penerapan dan Langkah yang Terukur</h3>
-<figure style="margin:18px 0;">
-  <img src="${imgAlur}" alt="Ilustrasi alur dan langkah penerapan ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
-</figure>
 <ul>
   <li><strong>Pemetaan kondisi awal:</strong> catat situasi, sumber daya, dan tujuan paling realistis sebelum melangkah terlalu jauh.</li>
   <li><strong>Uji coba skala kecil:</strong> jalankan satu percobaan terukur agar pola kerja terlihat jelas tanpa risiko besar.</li>
@@ -403,9 +366,6 @@ function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
 </ul>
 ${TIPS_BOX_HTML}
 <h3>3. Dampak, Risiko Umum, dan Cara Mengukur Hasil</h3>
-<figure style="margin:18px 0;">
-  <img src="${imgEval}" alt="Ilustrasi dampak dan evaluasi hasil ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
-</figure>
 <p>Evaluasi yang sehat tidak selalu membutuhkan alat rumit. Cukup tentukan dua hingga tiga indikator utama yang mudah dicek secara rutin—misalnya kualitas hasil, waktu yang dihemat, atau konsistensi manfaat yang dirasakan.</p>
 <h3>Kesimpulan</h3>
 <p>Pembahasan <strong>${baseTopic}</strong> menunjukkan bahwa hasil terbaik lahir dari pemahaman yang jernih, eksekusi bertahap, dan evaluasi yang jujur.</p>
@@ -544,7 +504,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.5",
+        version: "turbo-v6.2.6",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
@@ -683,8 +643,8 @@ export default {
         }
 
         return jsonResponse({
-          ok: true,
-          source: "svg-fallback",
+          ok: false,
+          source: "none",
           prompt,
           dataUrl: buildSvgFallbackDataUrl(prompt, style.toUpperCase(), "#0f766e"),
           debugImageError: imageError,
@@ -782,6 +742,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
 
         html = ensureCalloutBoxes(ensureThreeImages(html, baseTopic, label));
         const wordCount = countWords(html);
+        const isShortDraft = wordCount < 900;
 
         const description = clampDesc(
           `Pembahasan ${baseTopic} yang mendalam, praktis, dan relevan pada kategori ${label}.`,
@@ -798,7 +759,8 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           wordCount,
           currentPeriod: periodLabel,
           source,
-          truncated,
+          truncated: Boolean(truncated || isShortDraft),
+          shortDraft: isShortDraft,
           debugGeminiError,
         });
       }
