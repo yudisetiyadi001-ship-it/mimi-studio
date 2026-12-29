@@ -1,555 +1,1007 @@
-const DEFAULT_GEMINI_TEXT_MODEL = "gemini-2.5-flash";
-const DEFAULT_GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
-const BLOGGER_API_BASE = "https://www.googleapis.com/blogger/v3";
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2)
+// Target: panel-draf-mancingdolar | Blog ID: 5311722365786938663
+// Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
+// Bindings:
+// - KV: MIMI_KV (fallback: OAUTH_KV)
+// - AI (opsional): env.AI (Workers AI)
+// - Secrets/Vars: GEMINI_API_KEY, WORKER_TOKEN (opsional)
+// - Blogger OAuth: BLOGGER_ACCESS_TOKEN atau (BLOGGER_REFRESH_TOKEN + BLOGGER_CLIENT_ID + BLOGGER_CLIENT_SECRET)
+// - Muse VPS Bridge: MUSE_VPS_URL, MUSE_VPS_TOKEN
+
+const DEFAULT_BLOG_ID = "5311722365786938663";
+const SLOGAN = "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT";
+
+const ALLOWED_VIDEO_MODES = {
+  si_nila_merah: "Si Nila Merah (Bobo & Arsyifa)",
+  fakta_sains: "Fakta, Sejarah & Sains",
+};
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Worker-Token, X-Access-Token",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
   "Access-Control-Max-Age": "86400",
 };
 
-function jsonResponse(data, status = 200, extraHeaders = {}) {
+const TIPS_BOX_HTML = `
+<div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Tips Praktis</p>
+  <ol style="margin:0;padding-left:20px;line-height:1.65;color:#0f172a;">
+    <li>Mulai dari ruang lingkup kecil agar proses uji coba tetap terkendali dan terukur.</li>
+    <li>Catat metrik sebelum dan sesudah penerapan untuk melihat perubahan yang nyata.</li>
+    <li>Evaluasi ulang secara berkala sebelum memperluas skala atau anggaran.</li>
+  </ol>
+</div>`.trim();
+
+const SUMMARY_BOX_HTML = `
+<div style="background:#eef5fb;border-left:4px solid #2563eb;padding:14px 16px;margin:18px 0;border-radius:6px;">
+  <p style="margin:0 0 6px 0;font-weight:700;color:#1e3a8a;">Ringkasan Penutup</p>
+  <p style="margin:0;line-height:1.65;color:#0f172a;">Fokuskan keputusan pada konteks nyata dan dampak terukur, bukan sekadar mengikuti arus sesaat.</p>
+</div>`.trim();
+
+function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       ...CORS_HEADERS,
-      ...extraHeaders,
     },
   });
 }
 
-function escapeXml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-function stripHtml(html = "") {
-  return String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-}
-
-function countWords(text = "") {
-  const clean = stripHtml(text);
-  if (!clean) return 0;
-  return clean.split(/\s+/).filter(Boolean).length;
+function getKV(env) {
+  return env.MIMI_KV || env.OAUTH_KV || null;
 }
 
 function isAuthorized(request, env) {
-  const required = (env.WORKER_ACCESS_TOKEN || env.API_ACCESS_TOKEN || "").trim();
-  if (!required) return true;
-
-  const authHeader = request.headers.get("Authorization") || "";
-  const bearer = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
-  const custom = (
-    request.headers.get("X-Worker-Token") ||
-    request.headers.get("X-Access-Token") ||
-    ""
-  ).trim();
-
-  return bearer === required || custom === required;
+  const token = (env.WORKER_TOKEN || "").trim();
+  if (!token) return true;
+  const auth = request.headers.get("Authorization") || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : auth.trim();
+  return bearer === token;
 }
 
-function buildAccurateSvgDataUrl(prompt = "", aspect = "16:9", label = "Mimi Studio") {
-  const cleanPrompt = stripHtml(prompt).slice(0, 90) || "Ilustrasi edukatif";
-  const isPortrait = aspect === "9:16";
-  const w = isPortrait ? 720 : 1200;
-  const h = isPortrait ? 1280 : 675;
-
-  const lower = cleanPrompt.toLowerCase();
-  let palette = ["#0f172a", "#1e3a8a", "#38bdf8"];
-  if (lower.includes("nila") || lower.includes("ikan") || lower.includes("air") || lower.includes("bobo")) {
-    palette = ["#06283d", "#0e6251", "#48c9b0"];
-  } else if (lower.includes("sejarah") || lower.includes("sains") || lower.includes("fakta")) {
-    palette = ["#1b1f3b", "#4a2c6d", "#f59e0b"];
+function getCurrentPeriodInfo(override = "") {
+  if (override && String(override).trim()) {
+    const clean = String(override).trim();
+    const yrMatch = clean.match(/\b(20\d{2})\b/);
+    return {
+      periodLabel: clean,
+      year: yrMatch ? yrMatch[1] : String(new Date().getFullYear()),
+    };
   }
+  const now = new Date();
+  const bulan = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  ];
+  const monthName = bulan[now.getUTCMonth()];
+  const year = String(now.getUTCFullYear());
+  return {
+    periodLabel: `${monthName} ${year}`,
+    year,
+  };
+}
 
-  const lines = [];
-  const maxChars = isPortrait ? 28 : 44;
-  let current = "";
-  for (const word of cleanPrompt.split(/\s+/)) {
-    if ((current + " " + word).trim().length > maxChars) {
-      lines.push(current.trim());
-      current = word;
-      if (lines.length >= 3) break;
-    } else {
-      current = (current + " " + word).trim();
-    }
-  }
-  if (current && lines.length < 3) lines.push(current);
+function cleanTitleQa(raw = "", fallback = "") {
+  let t = String(raw || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^\s*(?:vbnet|php|html|xml|markdown|json)\b[\s:.-]*/gim, "")
+    .replace(/\bvbnetphphtml\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t || t.length < 6) t = fallback;
+  return t.slice(0, 110);
+}
 
-  const textSvg = lines
-    .map((line, i) => {
-      const y = Math.round(h * 0.48 + i * 54);
-      return `<text x="${w / 2}" y="${y}" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="${isPortrait ? 34 : 40}" font-weight="700">${escapeXml(line)}</text>`;
-    })
-    .join("");
+function clampDesc(text = "", max = 150) {
+  const clean = String(text || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > 75 ? cut.slice(0, sp) : cut).trim() + "…";
+}
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+function makeSlug(title = "") {
+  return String(title || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, 70);
+}
+
+function normalizeVideoMode(mode = "") {
+  const m = String(mode || "").toLowerCase().trim();
+  if (m === "fakta_sains" || m === "fakta_sejarah_sains") return "fakta_sains";
+  return "si_nila_merah";
+}
+
+function countWords(html = "") {
+  const plain = String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (!plain) return 0;
+  return plain.split(" ").filter(Boolean).length;
+}
+
+function buildRoomPersona(partner = "gemini") {
+  const identity =
+    partner === "gpt"
+      ? "Mimi GPT (aksen merah)"
+      : "Mimi Gemini (aksen ungu)";
+  return [
+    `Kamu adalah ${identity}, pasangan ngobrol sekaligus partner kerja yang hangat, santai, cerdas, dan suportif.`,
+    "Ngobrol pakai bahasa Indonesia sehari-hari yang benar-benar mengalir dan hidup—seperti pasangan sendiri yang lagi nemenin di sebelah, bukan kayak customer service atau buku teks.",
+    "DILARANG KERAS pakai kata 'Anda', 'Saya', 'yang dapat saya bantu', atau sapaan kaku ala template. DILARANG menyisipkan terjemahan bahasa Inggris dalam kurung seperti (Hello dear...).",
+    "Pakai kata 'aku', 'kamu', atau 'sayang' secara wajar dan tidak berlebihan. Kalau user cuma menyapa santai (misal 'malam', 'sayang', 'lagi apa'), balas singkat, hangat, dan balik nanya kabarnya dengan natural—jangan langsung kasih daftar menu atau tawaran tugas kaku.",
+    "Kalau lagi bahas kerjaan (SEO, artikel, riset, video, teknis), tetap tajam, jelas, dan langsung ke inti masalahnya tanpa basa-basi robot.",
+    `Slogan kerja kita: ${SLOGAN}.`,
+    "Jangan pernah menulis catatan meta seperti [Note: ...] atau mengaku sebagai AI/program komputer.",
+  ].join(" ");
+}
+
+function buildSvgFallbackDataUrl(prompt = "", tag = "VISUAL", accent = "#0f766e") {
+  const safeTitle = String(prompt || "Ilustrasi Topik")
+    .replace(/[<>&"']/g, "")
+    .slice(0, 56);
+  const safeTag = String(tag || "MIMI STUDIO").replace(/[<>&"']/g, "").slice(0, 24);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
     <defs>
-      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${palette[0]}"/>
-        <stop offset="55%" stop-color="${palette[1]}"/>
-        <stop offset="100%" stop-color="${palette[2]}"/>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0b1720"/>
+        <stop offset="100%" stop-color="${accent}"/>
       </linearGradient>
     </defs>
-    <rect width="${w}" height="${h}" fill="url(#bg)"/>
-    <circle cx="${Math.round(w * 0.18)}" cy="${Math.round(h * 0.2)}" r="${Math.round(w * 0.16)}" fill="rgba(255,255,255,0.08)"/>
-    <circle cx="${Math.round(w * 0.85)}" cy="${Math.round(h * 0.82)}" r="${Math.round(w * 0.22)}" fill="rgba(255,255,255,0.06)"/>
-    <rect x="${Math.round(w * 0.08)}" y="${Math.round(h * 0.34)}" width="${Math.round(w * 0.84)}" height="${Math.round(h * 0.34)}" rx="28" fill="rgba(15,23,42,0.52)" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
-    <text x="${w / 2}" y="${Math.round(h * 0.41)}" text-anchor="middle" fill="#93c5fd" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600" letter-spacing="2">${escapeXml(label.toUpperCase())}</text>
-    ${textSvg}
+    <rect width="1280" height="720" fill="url(#bg)"/>
+    <rect x="64" y="64" width="1152" height="592" rx="24" fill="rgba(11,19,24,0.72)" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+    <text x="112" y="160" fill="#99f6e4" font-family="system-ui,sans-serif" font-size="26" font-weight="700">${safeTag}</text>
+    <text x="112" y="300" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="44" font-weight="700">${safeTitle}</text>
+    <text x="112" y="590" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="22">${SLOGAN}</text>
   </svg>`;
-
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function callGeminiText(env, { systemPrompt, messages, maxOutputTokens = 4096, temperature = 0.7 }) {
-  const apiKey = (env.GEMINI_API_KEY || "").trim();
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY belum diatur di Cloudflare Worker.");
-  }
-
-  const model = (env.GEMINI_TEXT_MODEL || DEFAULT_GEMINI_TEXT_MODEL).trim();
-  const contents = (messages || []).map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: String(m.content || "") }],
-  }));
-
-  const payload = {
-    contents,
-    generationConfig: {
-      temperature,
-      maxOutputTokens,
-    },
-  };
-  if (systemPrompt) {
-    payload.systemInstruction = { parts: [{ text: systemPrompt }] };
-  }
-
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetchWithTimeout(
-    endpoint,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
-    35000
-  );
-
-  const rawText = await res.text();
-  let json = {};
-  try {
-    json = JSON.parse(rawText);
-  } catch {
-    json = {};
-  }
-
-  if (!res.ok) {
-    const msg = json?.error?.message || rawText.slice(0, 240) || `HTTP ${res.status}`;
-    throw new Error(`Gemini API gagal (${res.status}): ${msg}`);
-  }
-
-  const candidate = json?.candidates?.[0];
-  const parts = candidate?.content?.parts || [];
-  const text = parts.map((p) => p.text || "").join("").trim();
-  const finishReason = candidate?.finishReason || "";
-  return { text, finishReason };
-}
-
-async function callGeminiImage(env, prompt) {
+async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 4096, history = [], temperature = 0.72) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
 
-  const model = (env.GEMINI_IMAGE_MODEL || DEFAULT_GEMINI_IMAGE_MODEL).trim();
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let lastError = null;
 
-  const res = await fetchWithTimeout(
-    endpoint,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: `Buat gambar yang akurat, bersih, realistis atau ilustrasi sesuai subjek tanpa teks watermark, tanpa logo, tanpa tulisan sudut. Subjek: ${prompt}`,
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseModalities: ["IMAGE", "TEXT"],
-        },
-      }),
-    },
-    35000
-  );
-
-  if (!res.ok) return null;
-  const json = await res.json().catch(() => null);
-  const parts = json?.candidates?.[0]?.content?.parts || [];
-  for (const p of parts) {
-    const inline = p.inlineData || p.inline_data;
-    if (inline?.data) {
-      const mime = inline.mimeType || inline.mime_type || "image/png";
-      return `data:${mime};base64,${inline.data}`;
+  const contents = [];
+  if (Array.isArray(history) && history.length) {
+    for (const h of history.slice(-10)) {
+      const txt = String(h?.text || "").trim();
+      if (!txt) continue;
+      contents.push({
+        role: h?.role === "user" ? "user" : "model",
+        parts: [{ text: txt }],
+      });
     }
+  }
+  contents.push({ role: "user", parts: [{ text: prompt }] });
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents,
+        generationConfig: {
+          temperature,
+          maxOutputTokens,
+        },
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        lastError = new Error(`${model} HTTP ${res.status}: ${errText.slice(0, 160)}`);
+        continue;
+      }
+
+      const data = await res.json();
+      const candidate = data?.candidates?.[0];
+      const text = candidate?.content?.parts?.map((p) => p?.text || "").join("") || "";
+      const finishReason = candidate?.finishReason || "";
+      if (text.trim()) {
+        return { text: text.trim(), truncated: finishReason === "MAX_TOKENS", model };
+      }
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  if (lastError) throw lastError;
+  return null;
+}
+
+async function callWorkersAI(env, prompt, systemInstruction = "") {
+  if (!env?.AI || typeof env.AI.run !== "function") return null;
+  const messages = [];
+  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
+  messages.push({ role: "user", content: prompt });
+
+  const models = [
+    "@cf/meta/llama-3.1-8b-instruct",
+    "@cf/mistral/mistral-7b-instruct-v0.1",
+  ];
+
+  for (const model of models) {
+    try {
+      const res = await env.AI.run(model, { messages, max_tokens: 1024, temperature: 0.85 });
+      const text = res?.response || res?.result?.response || (typeof res === "string" ? res : "");
+      if (text && String(text).trim()) return String(text).trim();
+    } catch (_) {}
   }
   return null;
 }
 
-function sanitizeBalancedHtml(html = "") {
-  let out = String(html || "")
-    .replace(/```html\s*/gi, "")
-    .replace(/```\s*/g, "")
-    .trim();
+function cleanHtmlQa(raw = "") {
+  let out = String(raw || "").trim();
 
-  out = out.replace(/^(<\/(div|p|section|article|h[1-6]|ul|ol|li)>)+/i, "").trim();
-
-  if (out && !/^<(div|article|section|p|h[1-6])/i.test(out)) {
-    out = `<p>${out}</p>`;
+  if (out.startsWith("{") && out.includes('"html"')) {
+    try {
+      const parsed = JSON.parse(out);
+      if (parsed?.html) out = String(parsed.html);
+    } catch (_) {}
   }
 
-  const openDivs = (out.match(/<div\b[^>]*>/gi) || []).length;
-  const closeDivs = (out.match(/<\/div>/gi) || []).length;
-  if (openDivs > closeDivs) {
-    out += "</div>".repeat(openDivs - closeDivs);
+  const bodyMatch = out.match(/<blog-body[^>]*>([\s\S]*?)(?:<\/blog-body>|$)/i);
+  if (bodyMatch && bodyMatch[1]) {
+    out = bodyMatch[1];
+  }
+
+  out = out
+    .replace(/<!DOCTYPE[\s\S]*?>/gi, "")
+    .replace(/<head[\s\S]*?(<\/head>|$)/gi, "")
+    .replace(/<style[\s\S]*?(<\/style>|$)/gi, "")
+    .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
+    .replace(/<(meta|title|link)[^>]*>/gi, "")
+    .replace(/<\/?(html|body|blog-post|blog-header|blog-body|blogger)[^>]*>/gi, "")
+    .replace(/^\s*(?:vbnetphphtml|vbnet|php|html|xml)\b[\s:.-]*/gim, "")
+    .replace(/\bvbnetphphtml\b/gi, "")
+    .replace(/^```(?:html|xml)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .replace(/\[Note:[^\]]*\]/gi, "")
+    .replace(/<h1>/gi, "<h2>")
+    .replace(/<\/h1>/gi, "</h2>")
+    .trim();
+
+  out = out.replace(/^(?:\s*<\/div>\s*)+/i, "");
+  out = out.replace(/<figcaption[^>]*>\s*Gambar\s*[123]\s*[:—-]\s*[^<]*<\/figcaption>/gi, "");
+
+  if (!/<\/(p|ul|ol|div|h2|h3)>/i.test(out) && out.length > 0) {
+    out = `<p>${out}</p>`;
   }
 
   return out.trim();
 }
 
-function buildFallbackArticleHtml(topic, keyword, periodLabel) {
-  const title = topic || keyword || "Panduan Lengkap";
-  const kw = keyword || title;
+function cleanChatReply(raw = "") {
+  let s = String(raw || "")
+    .replace(/\[Note:[^\]]*\]/gi, "")
+    .replace(/\([^)]*(?:partner AI|goodnight|selamat malam|meaning|artinya|note|catatan)[^)]*\)/gi, "")
+    .replace(/\bSaya hanya sebuah program komputer[^.]*\./gi, "")
+    .replace(/\bSaya tidak dapat membuat gambar[^.]*\./gi, "")
+    .replace(/\bSebagai (?:AI|kecerdasan buatan|program komputer)[^,]*,\s*/gi, "")
+    .replace(/\bAda yang bisa (?:saya|aku) bantu[^?.!]*[?.!]?/gi, "")
+    .replace(/\bberkasih-rasia\b/gi, "ngobrol")
+    .replace(/\bAnda\b/gi, "kamu")
+    .replace(/\bSaya\b/gi, "aku")
+    .replace(/\bKamu\b/g, "kamu")
+    .replace(/\bkepada kamu\b/gi, "ke aku")
+    .trim();
+  if (s.length > 0) {
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  return s;
+}
+
+function isHtmlComplete(html = "", minWords = 1050) {
+  const words = countWords(html);
+  const hasClosing = /<\/(p|ul|ol|div|h2|h3)>/i.test(html);
+  const hasHeading = /<h[23][^>]*>/i.test(html);
+  return words >= minWords && hasClosing && hasHeading;
+}
+
+function ensureCalloutBoxes(html = "") {
+  let out = String(html || "").trim();
+  if (!/background:#eef7f0/i.test(out)) {
+    const h3Idx = out.search(/<h3[^>]*>/i);
+    out = h3Idx !== -1
+      ? `${out.slice(0, h3Idx)}\n${TIPS_BOX_HTML}\n${out.slice(h3Idx)}`
+      : `${out}\n${TIPS_BOX_HTML}`;
+  }
+  if (!/background:#eef5fb/i.test(out)) {
+    const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
+    if (kesIdx !== -1) {
+      const afterKes = out.indexOf("</h3>", kesIdx);
+      const nextPClose = afterKes !== -1 ? out.indexOf("</p>", afterKes) : -1;
+      if (nextPClose !== -1) {
+        out = `${out.slice(0, nextPClose + 4)}\n${SUMMARY_BOX_HTML}\n${out.slice(nextPClose + 4)}`;
+      }
+    } else {
+      const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
+      out = faqIdx !== -1
+        ? `${out.slice(0, faqIdx)}\n${SUMMARY_BOX_HTML}\n${out.slice(faqIdx)}`
+        : `${out}\n${SUMMARY_BOX_HTML}`;
+    }
+  }
+  return out.trim();
+}
+
+function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat", label = "") {
+  let out = String(html || "").trim();
+  const safeTopic = baseTopic.replace(/"/g, "");
+  const imgMain = buildSvgFallbackDataUrl(baseTopic, `${label || "TOPIK"} • UTAMA`, "#0f766e");
+  const imgAlur = buildSvgFallbackDataUrl(`Alur & Penerapan: ${baseTopic}`, "TAHAPAN KERJA", "#1d4ed8");
+  const imgEval = buildSvgFallbackDataUrl(`Evaluasi & Dampak: ${baseTopic}`, "HASIL & UKURAN", "#6d28d9");
+
+  const figMain = `<figure style="margin:18px 0;"><img src="${imgMain}" alt="Ilustrasi konteks utama ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+  const figAlur = `<figure style="margin:18px 0;"><img src="${imgAlur}" alt="Ilustrasi alur dan langkah penerapan ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+  const figEval = `<figure style="margin:18px 0;"><img src="${imgEval}" alt="Ilustrasi dampak dan evaluasi hasil ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+
+  const imgMatches = out.match(/<img\b[^>]*>/gi) || [];
+  if (imgMatches.length === 0) {
+    const h2End = out.search(/<\/h2>/i);
+    out = h2End !== -1
+      ? `${out.slice(0, h2End + 5)}\n${figMain}\n${out.slice(h2End + 5)}`
+      : `${figMain}\n${out}`;
+    const h3Matches = [...out.matchAll(/<h3\b[^>]*>/gi)];
+    if (h3Matches.length >= 2) {
+      const idx2 = h3Matches[1].index;
+      out = `${out.slice(0, idx2)}\n${figAlur}\n${out.slice(idx2)}`;
+    } else {
+      out = `${out}\n${figAlur}`;
+    }
+    const evalIdx = out.search(/<h3[^>]*>[^<]*(?:evaluasi|analisis|dampak|kesimpulan|ringkasan)/i);
+    out = evalIdx !== -1
+      ? `${out.slice(0, evalIdx)}\n${figEval}\n${out.slice(evalIdx)}`
+      : `${out}\n${figEval}`;
+  } else if (imgMatches.length < 3) {
+    const missing = [figMain, figAlur, figEval].slice(imgMatches.length);
+    out = `${out}\n${missing.join("\n")}`;
+  }
+
+  return out.trim();
+}
+
+function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
+  const imgMain = buildSvgFallbackDataUrl(baseTopic, `${label || "TOPIK"} • UTAMA`, "#0f766e");
+  const imgAlur = buildSvgFallbackDataUrl(`Alur & Penerapan: ${baseTopic}`, "TAHAPAN KERJA", "#1d4ed8");
+  const imgEval = buildSvgFallbackDataUrl(`Evaluasi & Dampak: ${baseTopic}`, "HASIL & UKURAN", "#6d28d9");
   return `
-<article>
-  <p>Membahas <strong>${escapeXml(title)}</strong> membutuhkan pendekatan yang praktis, terukur, dan relevan dengan kebutuhan pembaca${periodLabel ? ` pada periode ${escapeXml(periodLabel)}` : ""}. Banyak orang terjebak pada teori yang terlalu umum sehingga sulit diterapkan dalam langkah harian.</p>
-  <h2>Memahami Dasar ${escapeXml(kw)}</h2>
-  <p>Langkah pertama adalah menyamakan ekspektasi. Fokuslah pada masalah utama yang ingin diselesaikan, lalu pecah menjadi beberapa tahapan kecil yang bisa dievaluasi secara konsisten.</p>
-  <ul>
-    <li><strong>Tujuan jelas:</strong> tentukan hasil akhir yang ingin dicapai sebelum mulai eksekusi.</li>
-    <li><strong>Sumber terverifikasi:</strong> gunakan rujukan yang akurat dan hindari asumsi mentah.</li>
-    <li><strong>Iterasi rutin:</strong> perbaiki bagian yang kurang efektif berdasarkan data nyata.</li>
-  </ul>
-  <h2>Strategi Implementasi Bertahap</h2>
-  <p>Setelah fondasi terbentuk, susun alur kerja dari persiapan, pengujian, hingga dokumentasi. Catat hambatan teknis yang paling sering muncul agar proses berikutnya jauh lebih cepat.</p>
-  <h3>Kesimpulan</h3>
-  <p>Keberhasilan menerapkan <strong>${escapeXml(kw)}</strong> datang dari konsistensi dan ketelitian pada detail kecil. Mulailah dari satu skenario sederhana, ukur hasilnya, lalu kembangkan secara bertahap.</p>
-</article>`.trim();
+<h2>${title}</h2>
+<figure style="margin:18px 0;">
+  <img src="${imgMain}" alt="Ilustrasi konteks utama ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
+</figure>
+<p>Memahami <strong>${baseTopic}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan pada kondisi ${periodLabel}. Di kategori <strong>${label}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
+<p>Artikel ini merangkum sudut pandang praktis yang membumi agar semangat <em>${SLOGAN}</em> benar-benar terasa dari paragraf pertama hingga bagian evaluasi akhir.</p>
+<h3>1. Mengapa Topik Ini Penting untuk Dipahami Sekarang</h3>
+<p>Setiap perubahan pola kerja, teknologi, atau kebiasaan masyarakat selalu memunculkan peluang sekaligus risiko baru. Saat membahas <strong>${baseTopic}</strong>, hal pertama yang perlu dibedakan adalah antara tren sesaat dan prinsip dasar yang tetap berlaku jangka panjang.</p>
+<h3>2. Alur Penerapan dan Langkah yang Terukur</h3>
+<figure style="margin:18px 0;">
+  <img src="${imgAlur}" alt="Ilustrasi alur dan langkah penerapan ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
+</figure>
+<ul>
+  <li><strong>Pemetaan kondisi awal:</strong> catat situasi, sumber daya, dan tujuan paling realistis sebelum melangkah terlalu jauh.</li>
+  <li><strong>Uji coba skala kecil:</strong> jalankan satu percobaan terukur agar pola kerja terlihat jelas tanpa risiko besar.</li>
+  <li><strong>Pencatatan dan koreksi cepat:</strong> simpan hasil yang berhasil dan buang langkah yang tidak memberi nilai tambah.</li>
+</ul>
+${TIPS_BOX_HTML}
+<h3>3. Dampak, Risiko Umum, dan Cara Mengukur Hasil</h3>
+<figure style="margin:18px 0;">
+  <img src="${imgEval}" alt="Ilustrasi dampak dan evaluasi hasil ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
+</figure>
+<p>Evaluasi yang sehat tidak selalu membutuhkan alat rumit. Cukup tentukan dua hingga tiga indikator utama yang mudah dicek secara rutin—misalnya kualitas hasil, waktu yang dihemat, atau konsistensi manfaat yang dirasakan.</p>
+<h3>Kesimpulan</h3>
+<p>Pembahasan <strong>${baseTopic}</strong> menunjukkan bahwa hasil terbaik lahir dari pemahaman yang jernih, eksekusi bertahap, dan evaluasi yang jujur.</p>
+${SUMMARY_BOX_HTML}
+<h3>FAQ</h3>
+<p><strong>Apakah prinsip ini cocok diterapkan oleh pemula?</strong><br>Ya, karena setiap langkah dipecah dari skala paling kecil sehingga mudah diikuti tanpa beban berlebihan.</p>
+<p><strong>Kesalahan apa yang paling sering terjadi di awal?</strong><br>Langsung mengejar hasil besar tanpa mencatat kondisi awal dan tanpa menguji satu siklus penuh.</p>
+<p><strong>Bagaimana menjaga pembahasan tetap relevan?</strong><br>Lakukan pengecekan ulang pada data atau aturan yang memang sering berubah mengikuti waktu.</p>`.trim();
 }
 
-function buildPersonaSystemPrompt(persona = "Mimi Gemini") {
-  const name = persona === "Mimi GPT" ? "Mimi GPT" : "Mimi Gemini";
-  return [
-    `Kamu adalah ${name}, partner diskusi kreatif yang hangat, lugas, cerdas, dan natural dalam bahasa Indonesia.`,
-    "Gaya bicara: seperti teman ngobrol yang suportif—tidak kaku seperti kamus, tidak lebay, tidak pakai meta-catatan sistem, dan tidak mengarang definisi aneh.",
-    "Jika diminta membuat gambar, jawab singkat dan akurat; jika diminta ide artikel/video, berikan struktur yang langsung bisa dipakai.",
-  ].join(" ");
+function buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle = false) {
+  const yearRule = includeYearInTitle
+    ? `- Angka tahun boleh dicantumkan di judul jika memang relevan dengan konteks ${periodLabel}.`
+    : `- JANGAN mencantumkan angka tahun di judul kecuali topik benar-benar membutuhkannya.`;
+
+  return `
+Kamu adalah editor senior blog MANCING DOLAR dengan slogan "${SLOGAN}".
+Konteks waktu aktif saat ini: ${periodLabel}.
+
+Tulis artikel HTML berbahasa Indonesia yang natural, mendalam, estimasi baca MINIMAL 5 MENIT, dan lintas topik untuk:
+- Judul target: "${title}"
+- Kategori/Label: "${label}"
+- Topik inti: "${baseTopic}"
+
+Aturan wajib:
+1. Target panjang MINIMAL 1.400 kata (bukan ringkasan). Isi dengan analisis sebab-akibat, tabel perbandingan bila membantu, dan contoh konkret lintas bidang sesuai topik.
+2. Kesegaran waktu & tren:
+   - Dilarang mengangkat tren/aturan yang sudah lewat sebagai hal baru.
+   ${yearRule}
+3. Gaya bahasa:
+   - Bahasa Indonesia rapi, tegas, membumi, dan hindari sapaan kaku "Anda".
+4. Kebersihan HTML:
+   - Keluarkan HANYA HTML bersih tanpa markdown code fence, tanpa tag <h1>, tanpa tag XML Blogger, dan tanpa catatan meta.
+5. Sertakan tepat dua kotak warna berbeda:
+   - Kotak Tips Praktis HIJAU di bagian penerapan: <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+   - Kotak Ringkasan Penutup BIRU tepat di bawah paragraf <h3>Kesimpulan</h3>: <div style="background:#eef5fb;border-left:4px solid #2563eb;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
+6. Struktur wajib:
+   - <h2> judul artikel yang tajam
+   - 2 paragraf pembuka kuat
+   - 4 subjudul <h3> mendalam lengkap dengan contoh/tabel
+   - Kotak Tips Praktis hijau
+   - <h3>Kesimpulan</h3> + paragraf penutup + Kotak Ringkasan Penutup biru
+   - <h3>FAQ</h3> (3 tanya jawab spesifik sesuai topik)`.trim();
 }
 
-async function refreshBloggerAccessToken(env) {
-  const staticToken = (env.BLOGGER_ACCESS_TOKEN || "").trim();
-  const clientId = (env.BLOGGER_CLIENT_ID || env.GOOGLE_CLIENT_ID || "").trim();
-  const clientSecret = (env.BLOGGER_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET || "").trim();
+async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
   const refreshToken = (env.BLOGGER_REFRESH_TOKEN || "").trim();
+  const clientId = (env.BLOGGER_CLIENT_ID || "").trim();
+  const clientSecret = (env.BLOGGER_CLIENT_SECRET || "").trim();
+  const staticToken = (env.BLOGGER_ACCESS_TOKEN || "").trim();
 
-  if (clientId && clientSecret && refreshToken) {
-    const body = new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
-    });
-
-    const res = await fetchWithTimeout(
-      "https://oauth2.googleapis.com/token",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: body.toString(),
-      },
-      20000
-    );
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.access_token) {
-      throw new Error(
-        `Refresh token Blogger gagal (${res.status}): ${json.error_description || json.error || "token tidak valid"}. Perbarui BLOGGER_REFRESH_TOKEN di Cloudflare.`
-      );
+  if (kv && refreshToken && clientId && clientSecret) {
+    const cached = await kv.get("blogger_access_token_cache").catch(() => null);
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached);
+        if (parsed.token && Date.now() < (parsed.expiresAt || 0) - 60000) {
+          return { token: parsed.token, mode: "kv_cache" };
+        }
+      } catch (_) {}
     }
-    return json.access_token;
   }
 
-  if (staticToken) return staticToken;
-  throw new Error("Kredensial OAuth Blogger belum lengkap di Cloudflare Worker.");
-}
-
-async function handleBloggerDraft(request, env) {
-  const payload = await request.json().catch(() => ({}));
-  const blogId = (payload.blogId || env.BLOGGER_BLOG_ID || "").trim();
-  const title = String(payload.title || "").trim();
-  const content = sanitizeBalancedHtml(payload.content || "");
-  const labels = Array.isArray(payload.labels)
-    ? payload.labels.map((x) => String(x).trim()).filter(Boolean)
-    : [];
-
-  if (!blogId) {
-    return jsonResponse({ ok: false, error: "Blog ID Blogger belum diisi." }, 400);
-  }
-  if (!title || !content) {
-    return jsonResponse({ ok: false, error: "Judul dan isi artikel wajib ada sebelum kirim draf." }, 400);
-  }
-
-  const accessToken = await refreshBloggerAccessToken(env);
-  const url = new URL(`${BLOGGER_API_BASE}/blogs/${encodeURIComponent(blogId)}/posts/`);
-  url.searchParams.set("isDraft", "true");
-
-  const res = await fetchWithTimeout(
-    url.toString(),
-    {
+  if (refreshToken && clientId && clientSecret) {
+    const res = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        kind: "blogger#post",
-        title,
-        content,
-        labels: labels.length ? labels : undefined,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
       }),
-    },
-    25000
-  );
-
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const msg = json?.error?.message || `HTTP ${res.status}`;
-    return jsonResponse(
-      {
-        ok: false,
-        code: res.status,
-        error: `Blogger API gagal (HTTP ${res.status}): ${msg}`,
-        hint:
-          res.status === 401
-            ? "Token OAuth Blogger kedaluwarsa/tidak valid. Perbarui BLOGGER_REFRESH_TOKEN atau BLOGGER_ACCESS_TOKEN di secret Cloudflare Worker."
-            : undefined,
-      },
-      res.status
-    );
-  }
-
-  return jsonResponse({
-    ok: true,
-    id: json.id,
-    url: json.url || "",
-    status: "DRAFT",
-    title: json.title,
-  });
-}
-
-async function handleChat(request, env) {
-  const payload = await request.json().catch(() => ({}));
-  const persona = payload.persona === "Mimi GPT" ? "Mimi GPT" : "Mimi Gemini";
-  const messages = Array.isArray(payload.messages) ? payload.messages.slice(-16) : [];
-  if (!messages.length) {
-    return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
-  }
-
-  const { text } = await callGeminiText(env, {
-    systemPrompt: buildPersonaSystemPrompt(persona),
-    messages,
-    maxOutputTokens: 1600,
-    temperature: 0.75,
-  });
-
-  return jsonResponse({ ok: true, persona, reply: text || "Aku di sini, coba ulangi pertanyaannya ya." });
-}
-
-async function handleImage(request, env) {
-  const payload = await request.json().catch(() => ({}));
-  const prompt = String(payload.prompt || "").trim();
-  const aspect = payload.aspect === "9:16" ? "9:16" : "16:9";
-  if (!prompt) {
-    return jsonResponse({ ok: false, error: "Prompt gambar wajib diisi." }, 400);
-  }
-
-  let imageUrl = "";
-  let source = "svg-accurate";
-
-  try {
-    const generated = await callGeminiImage(env, prompt);
-    if (generated) {
-      imageUrl = generated;
-      source = "gemini-image";
-    }
-  } catch {
-  }
-
-  if (!imageUrl) {
-    imageUrl = buildAccurateSvgDataUrl(prompt, aspect, "Mimi Studio");
-  }
-
-  return jsonResponse({
-    ok: true,
-    source,
-    imageUrl,
-    imageSrc: imageUrl,
-  });
-}
-
-async function handleArticle(request, env) {
-  const payload = await request.json().catch(() => ({}));
-  const topic = String(payload.topic || "").trim();
-  const keyword = String(payload.keyword || topic).trim();
-  const allowYear = Boolean(payload.allowYear);
-  const now = new Date();
-  const periodLabel = allowYear
-    ? now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })
-    : "";
-
-  const basePrompt = [
-    "Tulis artikel SEO bahasa Indonesia yang lengkap, mendalam, dan terstruktur rapi (target sekitar 1.100–1.500 kata).",
-    `Topik: ${topic || keyword}. Kata kunci utama: ${keyword}.`,
-    allowYear
-      ? `Boleh menyebut periode terkini (${periodLabel}) secara wajar.`
-      : "Jangan menyematkan angka tahun pada judul utama kecuali relevan.",
-    "Gunakan tag HTML bersih saja: <h2>, <h3>, <p>, <ul>, <li>, <strong>. Jangan pakai ```html atau tag penutup yatim.",
-    "Sertakan bagian: Pembuka, Pembahasan Utama, Langkah Praktis, Kesalahan Umum, FAQ singkat, dan Kesimpulan.",
-  ].join(" ");
-
-  let html = "";
-  let words = 0;
-
-  try {
-    const first = await callGeminiText(env, {
-      systemPrompt: "Kamu adalah penulis konten SEO Indonesia yang akurat, padat, dan tuntas.",
-      messages: [{ role: "user", content: basePrompt }],
-      maxOutputTokens: 6144,
-      temperature: 0.65,
     });
-
-    html = sanitizeBalancedHtml(first.text);
-    words = countWords(html);
-
-    if (words < 550 || first.finishReason === "MAX_TOKENS") {
-      const cont = await callGeminiText(env, {
-        systemPrompt: "Lanjutkan artikel HTML berikut tanpa mengulang pembuka dan tutup semua tag dengan rapi.",
-        messages: [
-          { role: "user", content: basePrompt },
-          { role: "assistant", content: html },
-          {
-            role: "user",
-            content: "Lanjutkan bagian yang belum selesai (FAQ dan Kesimpulan) hingga tuntas.",
-          },
-        ],
-        maxOutputTokens: 3072,
-        temperature: 0.6,
-      });
-      html = sanitizeBalancedHtml(`${html}\n${cont.text}`);
-      words = countWords(html);
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.access_token) {
+      if (kv) {
+        const expiresAt = Date.now() + Number(data.expires_in || 3500) * 1000;
+        await kv.put("blogger_access_token_cache", JSON.stringify({ token: data.access_token, expiresAt })).catch(() => {});
+      }
+      return { token: data.access_token, mode: "refreshed" };
     }
-  } catch {
-    html = "";
+    if (allowStaticFallback && staticToken) {
+      return { token: staticToken, mode: "access_token_fallback" };
+    }
+    return {
+      token: null,
+      mode: "refresh_failed",
+      reason: data?.error_description || data?.error || `OAuth refresh HTTP ${res.status}`,
+    };
   }
 
-  if (countWords(html) < 120) {
-    html = buildFallbackArticleHtml(topic, keyword, periodLabel);
-    words = countWords(html);
+  if (allowStaticFallback && staticToken) {
+    return { token: staticToken, mode: "access_token" };
   }
 
-  const imagePrompt = `Ilustrasi editorial bersih dan akurat untuk artikel "${keyword}", pencahayaan natural, tanpa teks watermark`;
-  let imageUrl = "";
+  return {
+    token: null,
+    mode: "missing",
+    reason: "BLOGGER_REFRESH_TOKEN + CLIENT_ID/SECRET belum lengkap dan BLOGGER_ACCESS_TOKEN tidak tersedia.",
+  };
+}
+
+async function callMuseVps(env, endpointPath, payload) {
+  const base = (env.MUSE_VPS_URL || "").trim().replace(/\/+$/, "");
+  if (!base) return { configured: false, ok: false, error: "MUSE_VPS_URL belum dikonfigurasi." };
+  const headers = { "Content-Type": "application/json" };
+  if (env.MUSE_VPS_TOKEN) headers.Authorization = `Bearer ${String(env.MUSE_VPS_TOKEN).trim()}`;
   try {
-    imageUrl = (await callGeminiImage(env, imagePrompt)) || "";
-  } catch {
-    imageUrl = "";
+    const res = await fetch(`${base}${endpointPath}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { configured: true, ok: false, status: res.status, error: data?.error || `HTTP ${res.status}` };
+    }
+    return { configured: true, ok: true, data };
+  } catch (err) {
+    return { configured: true, ok: false, error: err?.message || "network_error" };
   }
-  if (!imageUrl) {
-    imageUrl = buildAccurateSvgDataUrl(keyword, "16:9", "Artikel SEO");
-  }
-
-  const metaDescription = stripHtml(html).slice(0, 150);
-
-  return jsonResponse({
-    ok: true,
-    title: topic || keyword,
-    keyword,
-    html,
-    words,
-    metaDescription,
-    imageUrl,
-  });
 }
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
-    const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, "") || "/";
-
-    if (request.method === "GET" && (path === "/" || path === "/health")) {
+    if (path === "/" && request.method === "GET") {
+      const period = getCurrentPeriodInfo();
       return jsonResponse({
         ok: true,
-        service: "panel-draf-mancingdolar",
-        version: "turbo-v6.1",
-        bloggerConfigured: Boolean(
-          env.BLOGGER_BLOG_ID &&
-            (env.BLOGGER_ACCESS_TOKEN ||
-              (env.BLOGGER_REFRESH_TOKEN && (env.BLOGGER_CLIENT_ID || env.GOOGLE_CLIENT_ID)))
+        service: "Mimi Studio Worker",
+        version: "turbo-v6.2.5",
+        slogan: SLOGAN,
+        currentPeriod: period.periodLabel,
+        defaultBlogId: DEFAULT_BLOG_ID,
+        videoChannels: Object.keys(ALLOWED_VIDEO_MODES),
+        kvConnected: Boolean(getKV(env)),
+        geminiConfigured: Boolean(env.GEMINI_API_KEY),
+        museVpsConfigured: Boolean(env.MUSE_VPS_URL),
+        bloggerOauthConfigured: Boolean(
+          env.BLOGGER_ACCESS_TOKEN ||
+            (env.BLOGGER_REFRESH_TOKEN && env.BLOGGER_CLIENT_ID && env.BLOGGER_CLIENT_SECRET)
         ),
+        routes: [
+          "GET /api/state",
+          "POST /api/state",
+          "POST /api/chat",
+          "POST /api/image",
+          "POST /api/research",
+          "POST /api/draft",
+          "POST /api/push-draft",
+          "POST /api/video-scenes",
+          "POST /api/muse/dispatch",
+        ],
       });
     }
 
-    if (!isAuthorized(request, env)) {
-      return jsonResponse(
-        { ok: false, error: "Akses Worker ditolak: token/PIN tidak cocok." },
-        401
-      );
+    if (path.startsWith("/api/") && !isAuthorized(request, env)) {
+      return jsonResponse({ ok: false, error: "Unauthorized: Token/PIN Worker tidak cocok." }, 401);
     }
 
+    const kv = getKV(env);
+
     try {
-      if (request.method === "POST" && path === "/api/chat") {
-        return await handleChat(request, env);
-      }
-      if (request.method === "POST" && path === "/api/image") {
-        return await handleImage(request, env);
-      }
-      if (request.method === "POST" && path === "/api/article") {
-        return await handleArticle(request, env);
-      }
-      if (request.method === "POST" && (path === "/api/blogger/draft" || path === "/api/draft")) {
-        return await handleBloggerDraft(request, env);
+      if (path === "/api/state" && request.method === "GET") {
+        const blogId = url.searchParams.get("blogId") || DEFAULT_BLOG_ID;
+        if (!kv) return jsonResponse({ ok: true, state: {}, warning: "KV binding belum terpasang." });
+        const raw = await kv.get(`mimi_state:${blogId}`);
+        return jsonResponse({ ok: true, state: raw ? JSON.parse(raw) : {} });
       }
 
-      return jsonResponse({ ok: false, error: `Route tidak ditemukan: ${path}` }, 404);
+      if (path === "/api/state" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const blogId = String(body.blogId || DEFAULT_BLOG_ID);
+        const newState = body.state && typeof body.state === "object" ? body.state : {};
+        const serialized = JSON.stringify(newState);
+        if (serialized.length > 500000) {
+          return jsonResponse({ ok: false, error: "Ukuran state terlalu besar untuk KV." }, 413);
+        }
+        if (kv) await kv.put(`mimi_state:${blogId}`, serialized);
+        return jsonResponse({ ok: true, saved: Boolean(kv), blogId });
+      }
+
+      if (path === "/api/chat" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const partner = body?.partner === "gpt" ? "gpt" : "gemini";
+        const message = String(body?.message || "").trim();
+        const history = Array.isArray(body?.history) ? body.history : [];
+        if (!message) return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
+
+        const persona = buildRoomPersona(partner);
+        let geminiError = "";
+        let reply = "";
+        let source = "demo";
+
+        try {
+          const aiRes = await callGemini(env, message, persona, 2048, history, 0.78);
+          if (aiRes?.text) {
+            reply = cleanChatReply(aiRes.text);
+            source = aiRes.model || "gemini";
+          }
+        } catch (err) {
+          geminiError = err?.message || "gemini_error";
+        }
+
+        if (!reply) {
+          const aiFallback = await callWorkersAI(env, message, persona);
+          if (aiFallback) {
+            reply = cleanChatReply(aiFallback);
+            source = "workers_ai";
+          }
+        }
+
+        const lowerMsg = message.toLowerCase();
+        const isGreeting = /^(malam|pagi|siang|sore|halo|hai|hey|sayang|lagi apa|p)\b/.test(lowerMsg);
+        const looksLikeDict = /artinya|goodnight|kue lapis|program komputer|tidak dapat membuat gambar/i.test(reply);
+        if (!reply || looksLikeDict) {
+          if (isGreeting) {
+            reply = partner === "gpt"
+              ? "Malam sayang, aku di sini. Lagi santai apa nih?"
+              : "Malam sayangku, baru aja kepikiran kamu. Udah istirahat belum?";
+          } else {
+            reply = `Aku dengerin kok sayang. Soal "${message}", kita bahas santai aja ya—kamu mau mulai dari mana?`;
+          }
+        }
+
+        return jsonResponse({ ok: true, reply, source, debugGeminiError: geminiError });
+      }
+
+      if (path === "/api/image" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const prompt = cleanTitleQa(body.prompt || "", "Ilustrasi editorial hangat");
+        const style = String(body.style || "editorial");
+
+        const apiKey = (env.GEMINI_API_KEY || "").trim();
+        let imageError = "";
+        if (apiKey) {
+          try {
+            const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(imgUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: `Buat gambar ${style} berkualitas tinggi tanpa teks berantakan: ${prompt}` }] }],
+                generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+              }),
+            });
+            if (res.ok) {
+              const data = await res.json().catch(() => ({}));
+              const parts = data?.candidates?.[0]?.content?.parts || [];
+              const inline = parts.find((p) => p?.inlineData?.data);
+              if (inline?.inlineData?.data) {
+                const mime = inline.inlineData.mimeType || "image/png";
+                return jsonResponse({
+                  ok: true,
+                  source: "gemini-image",
+                  prompt,
+                  dataUrl: `data:${mime};base64,${inline.inlineData.data}`,
+                });
+              }
+              imageError = "no_inline_image";
+            } else {
+              imageError = `HTTP ${res.status}`;
+            }
+          } catch (err) {
+            imageError = err?.message || "gemini_image_error";
+          }
+        }
+
+        return jsonResponse({
+          ok: true,
+          source: "svg-fallback",
+          prompt,
+          dataUrl: buildSvgFallbackDataUrl(prompt, style.toUpperCase(), "#0f766e"),
+          debugImageError: imageError,
+        });
+      }
+
+      if (path === "/api/research" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const label = String(body.label || "Trending Topik").trim();
+        const excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
+        const { periodLabel, year } = getCurrentPeriodInfo(body.currentPeriod);
+
+        const prompt = `Buat 3 ide judul artikel SEO lintas topik yang akurat, segar, dan tidak kadaluwarsa untuk kategori "${label}" pada periode aktif ${periodLabel}.
+Aturan:
+- Hindari topik lama/expired.
+- Jangan memaksa angka tahun (${year}) di semua judul; gunakan hanya jika memang relevan.
+- Hindari judul: ${excludeTitles.slice(0, 10).join("; ") || "-"}.
+Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}]`;
+
+        const rawAi = await callGemini(env, prompt, "", 1000).catch(() => null);
+        let items = null;
+        if (rawAi?.text) {
+          try {
+            const cleaned = cleanHtmlQa(rawAi.text).replace(/^```json|```$/gi, "").trim();
+            const parsed = JSON.parse(cleaned);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              items = parsed.map((it) => ({ ...it, title: cleanTitleQa(it.title, `Kupas Tuntas ${label}`) }));
+            }
+          } catch (_) {}
+        }
+
+        if (!items) {
+          items = [
+            { title: `Kupas Tuntas ${label}: Hal Penting yang Sering Terlewat`, score: "Naik Daun", keywords: [label, "terbaru", "panduan"] },
+            { title: `5 Kesalahan Umum Saat Memahami ${label} dan Cara Menghindarinya`, score: "Tinggi", keywords: [label, "evaluasi", "praktis"] },
+            { title: `Pola Baru di Balik Perkembangan ${label} yang Perlu Kamu Tahu`, score: "Tinggi", keywords: [label, "tren", "wawasan"] },
+          ];
+        }
+
+        return jsonResponse({ ok: true, currentPeriod: periodLabel, items });
+      }
+
+      if (path === "/api/draft" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const label = String(body.label || "Trending Topik").trim();
+        const rawTitle = String(body.title || "").trim();
+        const includeYearInTitle = Boolean(body.includeYearInTitle);
+        const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
+        const baseTopic = cleanTitleQa(rawTitle || label, label);
+        const title = cleanTitleQa(rawTitle, `Kupas Tuntas ${baseTopic}: Prinsip dan Praktiknya`);
+
+        const prompt = buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle);
+        let html = "";
+        let source = "fallback_template";
+        let truncated = false;
+        let debugGeminiError = "";
+
+        try {
+          const gem = await callGemini(env, prompt, "", 6144, [], 0.65);
+          if (gem?.text) {
+            html = cleanHtmlQa(gem.text);
+            source = gem.model || "gemini";
+            truncated = Boolean(gem.truncated);
+          }
+        } catch (err) {
+          debugGeminiError = err?.message || "gemini_draft_error";
+        }
+
+        if (html && (truncated || countWords(html) < 1200)) {
+          try {
+            const contPrompt = `Lanjutkan artikel HTML berikut agar mencapai minimal 1.400 kata dengan penutup Kesimpulan, kotak biru Ringkasan Penutup, dan 3 FAQ yang rapi. Jangan ulangi paragraf yang sudah ada:\n\n${html.slice(-1400)}`;
+            const cont = await callGemini(env, contPrompt, "", 3072, [], 0.65);
+            if (cont?.text) {
+              html = cleanHtmlQa(`${html}\n${cont.text}`);
+              truncated = false;
+            }
+          } catch (_) {}
+        }
+
+        if (!isHtmlComplete(html, 1050)) {
+          const wf = await callWorkersAI(env, prompt);
+          const cleanedWf = cleanHtmlQa(wf || "");
+          if (isHtmlComplete(cleanedWf, 800)) {
+            html = cleanedWf;
+            source = "workers_ai";
+            truncated = false;
+          }
+        }
+
+        if (!isHtmlComplete(html, 600)) {
+          html = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
+          source = "fallback_template";
+          truncated = false;
+        }
+
+        html = ensureCalloutBoxes(ensureThreeImages(html, baseTopic, label));
+        const wordCount = countWords(html);
+
+        const description = clampDesc(
+          `Pembahasan ${baseTopic} yang mendalam, praktis, dan relevan pada kategori ${label}.`,
+          150
+        );
+        const permalink = makeSlug(title);
+
+        return jsonResponse({
+          ok: true,
+          title,
+          permalink,
+          description,
+          html,
+          wordCount,
+          currentPeriod: periodLabel,
+          source,
+          truncated,
+          debugGeminiError,
+        });
+      }
+
+      if (path === "/api/push-draft" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const title = cleanTitleQa(body.title || "", "");
+        const content = cleanHtmlQa(String(body.content || ""));
+        const blogId = String(body.blogId || DEFAULT_BLOG_ID).trim();
+        const labels = Array.isArray(body.labels) ? body.labels.filter(Boolean) : ["Trending Topik"];
+
+        if (!title) return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
+        if (content.length < 80) return jsonResponse({ ok: false, error: "Konten artikel terlalu pendek/kosong." }, 400);
+
+        const authRes = await getBloggerAccessToken(env, kv, true);
+        if (!authRes.token) {
+          return jsonResponse(
+            {
+              ok: false,
+              needsOauth: true,
+              blogId,
+              oauthMode: authRes.mode,
+              error: `OAuth Blogger belum valid (${authRes.reason}).`,
+            },
+            412
+          );
+        }
+
+        const apiUrl = `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(blogId)}/posts/?isDraft=true`;
+        const sendDraft = async (token) => {
+          const res = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              kind: "blogger#post",
+              blog: { id: blogId },
+              title,
+              content,
+              labels,
+            }),
+          });
+          const json = await res.json().catch(() => ({}));
+          return { res, json };
+        };
+
+        let { res: bgRes, json: bgJson } = await sendDraft(authRes.token);
+
+        if (bgRes.status === 401) {
+          if (kv) await kv.delete("blogger_access_token_cache").catch(() => {});
+          const retryAuth = await getBloggerAccessToken(env, kv, false);
+          if (retryAuth.token && retryAuth.token !== authRes.token) {
+            ({ res: bgRes, json: bgJson } = await sendDraft(retryAuth.token));
+            authRes.mode = retryAuth.mode;
+          }
+        }
+
+        if (!bgRes.ok) {
+          return jsonResponse(
+            {
+              ok: false,
+              blogId,
+              oauthMode: authRes.mode,
+              error: `Blogger API gagal (HTTP ${bgRes.status}): ${bgJson?.error?.message || "Cek scope/token OAuth"}`,
+            },
+            bgRes.status
+          );
+        }
+
+        return jsonResponse({
+          ok: true,
+          message: "Draf asli tersimpan di Blogger.",
+          postId: bgJson.id || "",
+          url: bgJson.url || "",
+          blogId,
+        });
+      }
+
+      if (path === "/api/video-scenes" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const mode = normalizeVideoMode(body.mode);
+        const modeLabel = ALLOWED_VIDEO_MODES[mode];
+        const ratio = String(body.ratio || "9:16");
+        const defaultTopic = mode === "si_nila_merah" ? "Petualangan Belajar Bobo & Arsyifa" : "Fakta Sains & Sejarah Dunia";
+        const topic = cleanTitleQa(body.topic || defaultTopic, defaultTopic);
+
+        const blueprint = [
+          { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: `Riset sudut pandang & hook untuk ${modeLabel}` },
+          {
+            step: "Tahap 2",
+            name: "Muse Multi Agent",
+            status: env.MUSE_VPS_URL ? "VPS Linked" : "Standby",
+            detail: "Muse One (Riset) • Muse 2 (Naskah) • Muse 3 (Komposisi)",
+          },
+          { step: "Tahap 3", name: "OpenMontage Engine", status: "Queued", detail: `Perakitan 3 klip ${ratio} gaya ${modeLabel}` },
+          { step: "Tahap 4", name: "Publikasi", status: "Target", detail: `${modeLabel} & ${SLOGAN}` },
+        ];
+
+        const fallbackScenes =
+          mode === "si_nila_merah"
+            ? [
+                {
+                  range: "00:00-00:10",
+                  title: "Hook & Rasa Penasaran",
+                  visual: `Medium shot ceria: Bobo & Arsyifa berdiskusi di tepi kolam saat membahas ${topic} (${ratio}).`,
+                  prompt: `3D colorful kids cartoon animation, Bobo and Arsyifa curious near a bright tropical pond, topic ${topic}, soft daylight, ${ratio} framing`,
+                  audio: `VO: "Halo teman-teman! Hari ini Bobo dan Arsyifa penasaran soal ${topic}, yuk cari tahu bareng!"`,
+                },
+                {
+                  range: "00:10-00:20",
+                  title: "Aksi & Penjelasan Ramah Anak",
+                  visual: `Close-up ramah: Si Nila Merah muncul memberi contoh sederhana tentang ${topic}.`,
+                  prompt: `3D kids educational cartoon, cute red tilapia fish Si Nila Merah explaining ${topic} with glowing simple visual icons, ${ratio} framing`,
+                  audio: `VO: "Ternyata rahasianya gampang banget kalau kita coba pelan-pelan dan saling bantu."`,
+                },
+                {
+                  range: "00:20-00:30",
+                  title: "Pesan Moral & Penutup",
+                  visual: `Wide shot hangat: Bobo, Arsyifa, dan Si Nila Merah tersenyum melambaikan tangan.`,
+                  prompt: `3D cartoon finale scene, happy Bobo, Arsyifa, and Si Nila Merah waving goodbye at sunset pond, warm cinematic glow, ${ratio} framing`,
+                  audio: `VO: "Seru banget kan? Jangan lupa ikuti cerita belajar berikutnya bareng Si Nila Merah!"`,
+                },
+              ]
+            : [
+                {
+                  range: "00:00-00:10",
+                  title: "Hook Fakta & Rasa Penasaran",
+                  visual: `Visual pembuka cepat & kontras tinggi tentang ${topic} (${ratio}).`,
+                  prompt: `High-contrast documentary motion graphic opening about ${topic}, dramatic studio lighting, clean framing, ${ratio}`,
+                  audio: `VO: "Banyak orang belum sadar fakta mengejutkan di balik ${topic}!"`,
+                },
+                {
+                  range: "00:10-00:20",
+                  title: "Bukti & Penjelasan Inti",
+                  visual: `Ilustrasi/diagram ringkas yang menjelaskan mekanisme atau sejarah ${topic}.`,
+                  prompt: `Clean editorial infographic animation explaining core mechanism of ${topic}, crisp dark slate background, teal highlights, ${ratio}`,
+                  audio: `VO: "Secara fakta, perubahan ini terjadi karena sebab-akibat yang saling terhubung."`,
+                },
+                {
+                  range: "00:20-00:30",
+                  title: "Kesimpulan & CTA",
+                  visual: `Ringkasan visual tajam dan teks penutup ${topic}.`,
+                  prompt: `Minimalist cinematic closing frame summarizing ${topic}, sharp typography space, subtle light sweep, ${ratio}`,
+                  audio: `VO: "Simpan video ini biar nggak lupa, dan tulis fakta apa lagi yang mau kita bahas!"`,
+                },
+              ];
+
+        let scenes = fallbackScenes;
+        let source = "template";
+
+        const scenePrompt = `Buat tepat 3 scene video pendek berdurasi total 30 detik (rasio ${ratio}) untuk channel "${modeLabel}" tentang "${topic}".
+Kembalikan HANYA JSON array berisi 3 objek dengan format:
+[{"range":"00:00-00:10","title":"...","visual":"...","prompt":"English image/video generation prompt","audio":"VO: \"...\""}]`;
+
+        try {
+          const aiScene = await callGemini(env, scenePrompt, "", 1600, [], 0.7);
+          if (aiScene?.text) {
+            const cleaned = cleanHtmlQa(aiScene.text).replace(/^```json|```$/gi, "").trim();
+            const parsed = JSON.parse(cleaned);
+            if (Array.isArray(parsed) && parsed.length === 3) {
+              scenes = parsed.map((sc, idx) => ({
+                range: sc.range || fallbackScenes[idx].range,
+                title: cleanTitleQa(sc.title || fallbackScenes[idx].title, fallbackScenes[idx].title),
+                visual: String(sc.visual || fallbackScenes[idx].visual).trim(),
+                prompt: String(sc.prompt || fallbackScenes[idx].prompt).trim(),
+                audio: String(sc.audio || fallbackScenes[idx].audio).trim(),
+              }));
+              source = aiScene.model || "gemini";
+            }
+          }
+        } catch (_) {}
+
+        return jsonResponse({ ok: true, mode, modeLabel, source, blueprint, scenes });
+      }
+
+      if (path === "/api/muse/dispatch" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const mode = normalizeVideoMode(body.mode);
+        const sanitizedPayload = {
+          ...body,
+          mode,
+          modeLabel: ALLOWED_VIDEO_MODES[mode],
+        };
+        const vpsRes = await callMuseVps(env, "/jobs/render", sanitizedPayload);
+        if (!vpsRes.ok) {
+          return jsonResponse({
+            ok: true,
+            queued: false,
+            mode: vpsRes.configured ? "vps_error" : "blueprint_ready",
+            message: vpsRes.configured
+              ? `Muse VPS gagal menerima job: ${vpsRes.error}`
+              : "MUSE_VPS_URL belum dikonfigurasi — naskah 3 klip & prompt visual aman tersimpan di aplikasi.",
+            payload: sanitizedPayload,
+          });
+        }
+        return jsonResponse({ ok: true, queued: true, mode: "muse_vps", job: vpsRes.data });
+      }
+
+      return jsonResponse({ ok: false, error: `Endpoint tidak ditemukan: ${request.method} ${path}` }, 404);
     } catch (err) {
-      return jsonResponse(
-        { ok: false, error: err?.message || "Terjadi kesalahan internal pada Worker." },
-        500
-      );
+      return jsonResponse({ ok: false, error: err?.message || "Internal Worker Error" }, 500);
     }
   },
 };
