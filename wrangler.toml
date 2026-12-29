@@ -1,0 +1,11 @@
+name = "panel-draf-mancingdolar"
+main = "worker.js"
+compatibility_date = "2025-03-10"
+
+# Workers AI binding (opsional, untuk fallback AI)
+[ai]
+binding = "AI"
+
+# Catatan penting:
+# Biarkan binding KV (MIMI_KV / OAUTH_KV) dan semua secrets (BLOGGER_*, GEMINI_API_KEY, WORKER_TOKEN)
+# tetap terkelola di Dashboard Cloudflare agar tidak tertimpa atau me-reset token OAuth saat auto-deploy.
