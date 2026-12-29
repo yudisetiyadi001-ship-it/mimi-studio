@@ -9,6 +9,12 @@
 // - Muse VPS Bridge: MUSE_VPS_URL, MUSE_VPS_TOKEN
 
 const DEFAULT_BLOG_ID = "5311722365786938603";
+const SLOGAN = "BERKARYA DENGAN MAKNA, MEMBERI MANFAAT";
+
+const ALLOWED_VIDEO_MODES = {
+  si_nila_merah: "Si Nila Merah (Bobo & Arsyifa)",
+  fakta_sains: "Fakta, Sejarah & Sains",
+};
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -37,6 +43,28 @@ function isAuthorized(request, env) {
   const auth = request.headers.get("Authorization") || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : auth.trim();
   return bearer === token;
+}
+
+function getCurrentPeriodInfo(override = "") {
+  if (override && String(override).trim()) {
+    const clean = String(override).trim();
+    const yrMatch = clean.match(/\b(20\d{2})\b/);
+    return {
+      periodLabel: clean,
+      year: yrMatch ? yrMatch[1] : String(new Date().getFullYear()),
+    };
+  }
+  const now = new Date();
+  const bulan = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  ];
+  const monthName = bulan[now.getUTCMonth()];
+  const year = String(now.getUTCFullYear());
+  return {
+    periodLabel: `${monthName} ${year}`,
+    year,
+  };
 }
 
 function cleanTitleQa(raw = "", fallback = "") {
@@ -73,21 +101,46 @@ function makeSlug(title = "") {
     .slice(0, 70);
 }
 
-// SARAF AI 1: Gemini dengan model fallback & deteksi MAX_TOKENS
-async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 4096) {
+function normalizeVideoMode(mode = "") {
+  const m = String(mode || "").toLowerCase().trim();
+  if (m === "fakta_sains" || m === "fakta_sejarah_sains") return "fakta_sains";
+  return "si_nila_merah";
+}
+
+function countWords(html = "") {
+  const plain = String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  if (!plain) return 0;
+  return plain.split(" ").filter(Boolean).length;
+}
+
+// SARAF AI 1: Gemini dengan model fallback & dukungan riwayat chat
+async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 4096, history = []) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
 
   const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError = null;
 
+  const contents = [];
+  if (Array.isArray(history) && history.length) {
+    for (const h of history.slice(-8)) {
+      const txt = String(h?.text || "").trim();
+      if (!txt) continue;
+      contents.push({
+        role: h?.role === "user" ? "user" : "model",
+        parts: [{ text: txt }],
+      });
+    }
+  }
+  contents.push({ role: "user", parts: [{ text: prompt }] });
+
   for (const model of models) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const body = {
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        contents,
         generationConfig: {
-          temperature: 0.7,
+          temperature: 0.72,
           maxOutputTokens,
         },
       };
@@ -137,7 +190,7 @@ async function callWorkersAI(env, prompt, systemInstruction = "") {
 
   for (const model of models) {
     try {
-      const res = await env.AI.run(model, { messages, max_tokens: 2048 });
+      const res = await env.AI.run(model, { messages, max_tokens: 3072 });
       const text = res?.response || res?.result?.response || (typeof res === "string" ? res : "");
       if (text && String(text).trim()) return String(text).trim();
     } catch (_) {}
@@ -145,7 +198,7 @@ async function callWorkersAI(env, prompt, systemInstruction = "") {
   return null;
 }
 
-// OTAK AI: Sanitasi ketat (buang vbnet, <blog-post>, <blog-header>, <blog-body>, code fences)
+// OTAK AI: Sanitasi ketat + buang meta-note & placeholder teks gambar
 function cleanHtmlQa(raw = "") {
   let out = String(raw || "").trim();
 
@@ -172,10 +225,13 @@ function cleanHtmlQa(raw = "") {
     .replace(/\bvbnetphphtml\b/gi, "")
     .replace(/^```(?:html|xml)?\s*/i, "")
     .replace(/\s*```$/i, "")
+    .replace(/\[Note:[^\]]*\]/gi, "")
+    .replace(/<h1>/gi, "<h2>")
+    .replace(/<\/h1>/gi, "</h2>")
     .trim();
 
-  // Perbaiki tag </div> yatim atau teks polos di awal/akhir
   out = out.replace(/^(?:\s*<\/div>\s*)+/i, "");
+  out = out.replace(/<figcaption[^>]*>\s*Gambar\s*[123]\s*[:—-]\s*[^<]*<\/figcaption>/gi, "");
 
   if (!/<\/(p|ul|ol|div|h2|h3)>/i.test(out) && out.length > 0) {
     out = `<p>${out}</p>`;
@@ -184,58 +240,85 @@ function cleanHtmlQa(raw = "") {
   return out.trim();
 }
 
-// Validasi kelengkapan yang lebih realistis agar hasil Gemini asli tidak dibuang sia-sia
-function isHtmlComplete(html = "") {
-  const plainLen = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().length;
-  const hasClosing = /<\/(p|ul|ol|div|h2|h3)>/i.test(html);
-  const hasHeading = /<h[23][^>]*>/i.test(html);
-  return plainLen >= 420 && hasClosing && hasHeading;
+function cleanChatReply(raw = "") {
+  return String(raw || "")
+    .replace(/\[Note:[^\]]*\]/gi, "")
+    .replace(/\(Note:[^)]*\)/gi, "")
+    .replace(/\bSaya hanya sebuah program komputer[^.]*\./gi, "")
+    .replace(/\bSebagai (?:AI|kecerdasan buatan|program komputer)[^,]*,\s*/gi, "")
+    .trim();
 }
 
-// Pemetaan kata kunci topik ke istilah bahasa Inggris yang akurat untuk loremflickr
+function isHtmlComplete(html = "", minWords = 900) {
+  const words = countWords(html);
+  const hasClosing = /<\/(p|ul|ol|div|h2|h3)>/i.test(html);
+  const hasHeading = /<h[23][^>]*>/i.test(html);
+  return words >= minWords && hasClosing && hasHeading;
+}
+
+// Pemetaan kata kunci lintas topik ke istilah visual bahasa Inggris yang akurat
 function buildKeywordQuery(topic = "", label = "") {
   const combined = `${topic} ${label}`.toLowerCase();
-  if (/kebun|berkebun|tani|pertanian|buah|sayur|pupuk|tanaman|organik/i.test(combined)) {
-    return "garden,agriculture,plants";
+  if (/kebun|berkebun|tani|pertanian|buah|sayur|pupuk|tanaman|organik|hidroponik/i.test(combined)) {
+    return "garden agriculture plants green";
   }
-  if (/ai|kecerdasan buatan|prompt|otomasi|teknologi|digital|coding|software/i.test(combined)) {
-    return "technology,computer,workspace";
+  if (/ai|kecerdasan buatan|prompt|otomasi|teknologi|digital|coding|software|aplikasi/i.test(combined)) {
+    return "modern technology computer workspace";
   }
-  if (/bisnis|umkm|usaha|modal|keuangan|investasi|pemasaran|cuan|dolar/i.test(combined)) {
-    return "business,office,strategy";
+  if (/sejarah|peradaban|kerajaan|kuno|dunia|arkeologi|museum/i.test(combined)) {
+    return "world history museum ancient architecture";
+  }
+  if (/sains|fisika|kimia|biologi|antariksa|planet|matematika|eksperimen|fakta/i.test(combined)) {
+    return "science laboratory discovery space";
+  }
+  if (/bisnis|umkm|usaha|modal|keuangan|investasi|pemasaran|cuan|dolar|monetisasi/i.test(combined)) {
+    return "small business strategy finance desk";
   }
   if (/ikan|nila|lele|budidaya|ternak|kolam|akuakultur/i.test(combined)) {
-    return "fish,aquaculture,pond";
+    return "fish pond aquaculture water";
   }
-  if (/edukasi|belajar|anak|sekolah|buku|membaca|sejarah|sains/i.test(combined)) {
-    return "education,books,study";
+  if (/edukasi|belajar|anak|sekolah|buku|membaca|keterampilan/i.test(combined)) {
+    return "education books study learning";
+  }
+  if (/kesehatan|gizi|olahraga|tidur|mental|medis/i.test(combined)) {
+    return "healthy lifestyle wellness fresh";
   }
   const tokens = combined
     .replace(/[^a-z0-9\s]+/g, " ")
     .trim()
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !["panduan", "lengkap", "ilmu", "strategi", "tips", "cara", "dan", "untuk"].includes(w))
-    .slice(0, 3);
-  return tokens.length ? tokens.join(",") : "workspace,notebook,planning";
+    .filter((w) => w.length > 2 && !["panduan", "lengkap", "ilmu", "strategi", "tips", "cara", "dan", "untuk", "yang", "dari"].includes(w))
+    .slice(0, 4);
+  return tokens.length ? tokens.join(" ") : "editorial workspace notebook planning";
 }
 
+function hashSeed(text = "") {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) % 997;
+  }
+  return h + 1;
+}
+
+// URL gambar lebih stabil: gunakan loremflickr keyword comma + fallback alt jelas
 function buildArticleImageUrl(topic, seedTag = "utama", label = "") {
-  const keywords = encodeURIComponent(buildKeywordQuery(topic, label));
-  const lockMap = { utama: 101, alur: 202, detail: 202, evaluasi: 303 };
-  const lock = lockMap[seedTag] || 101;
-  return `https://loremflickr.com/1280/720/${keywords}?lock=${lock}`;
+  const queryText = buildKeywordQuery(topic, label);
+  const commaTags = encodeURIComponent(queryText.split(/\s+/).slice(0, 3).join(","));
+  const baseLock = hashSeed(`${topic}-${label}`);
+  const offset = seedTag === "utama" ? 11 : seedTag === "alur" ? 47 : 83;
+  return `https://loremflickr.com/1280/720/${commaTags}?lock=${baseLock + offset}`;
 }
 
-// Pastikan 3 gambar referensi terpasang rapi dan selaras dengan topik
 function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat", label = "") {
   let out = String(html || "").trim();
   const imgMain = buildArticleImageUrl(baseTopic, "utama", label);
   const imgAlur = buildArticleImageUrl(baseTopic, "alur", label);
   const imgEval = buildArticleImageUrl(baseTopic, "evaluasi", label);
 
-  const figMain = `<figure style="margin:16px 0;"><img src="${imgMain}" alt="Ilustrasi utama ${baseTopic}" style="width:100%;border-radius:10px;" /><figcaption style="font-size:12px;color:#555;margin-top:6px;">Gambar 1 — Gambaran utama ${baseTopic}.</figcaption></figure>`;
-  const figAlur = `<figure style="margin:16px 0;"><img src="${imgAlur}" alt="Alur praktik ${baseTopic}" style="width:100%;border-radius:10px;" /><figcaption style="font-size:12px;color:#555;margin-top:6px;">Gambar 2 — Alur praktik dan penerapan ${baseTopic}.</figcaption></figure>`;
-  const figEval = `<figure style="margin:16px 0;"><img src="${imgEval}" alt="Evaluasi dan dampak ${baseTopic}" style="width:100%;border-radius:10px;" /><figcaption style="font-size:12px;color:#555;margin-top:6px;">Gambar 3 — Evaluasi hasil dan keberlanjutan ${baseTopic}.</figcaption></figure>`;
+  const safeTopic = baseTopic.replace(/"/g, "");
+  const figMain = `<figure style="margin:18px 0;"><img src="${imgMain}" alt="Ilustrasi konteks utama ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+  const figAlur = `<figure style="margin:18px 0;"><img src="${imgAlur}" alt="Ilustrasi alur dan langkah penerapan ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+  const figEval = `<figure style="margin:18px 0;"><img src="${imgEval}" alt="Ilustrasi dampak dan evaluasi hasil ${safeTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
 
   const imgMatches = out.match(/<img\b[^>]*>/gi) || [];
   if (imgMatches.length === 0) {
@@ -252,7 +335,7 @@ function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat", label = ""
     } else {
       out = `${out}\n${figAlur}`;
     }
-    const evalIdx = out.search(/<h3[^>]*>[^<]*(?:evaluasi|analisis|kesimpulan|ringkasan)/i);
+    const evalIdx = out.search(/<h3[^>]*>[^<]*(?:evaluasi|analisis|dampak|kesimpulan|ringkasan)/i);
     if (evalIdx !== -1) {
       out = `${out.slice(0, evalIdx)}\n${figEval}\n${out.slice(evalIdx)}`;
     } else {
@@ -266,74 +349,89 @@ function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat", label = ""
   return out.trim();
 }
 
-function buildFallbackArticleHtml(title, baseTopic, label) {
+function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
   const imgMain = buildArticleImageUrl(baseTopic, "utama", label);
-  const imgDetail = buildArticleImageUrl(baseTopic, "alur", label);
+  const imgAlur = buildArticleImageUrl(baseTopic, "alur", label);
   const imgEval = buildArticleImageUrl(baseTopic, "evaluasi", label);
   return `
 <h2>${title}</h2>
-<figure style="margin:16px 0;">
-  <img src="${imgMain}" alt="${baseTopic} - Ilustrasi Utama" style="width:100%;border-radius:10px;" />
-  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Gambar 1 — Gambaran utama ${baseTopic}.</figcaption>
+<figure style="margin:18px 0;">
+  <img src="${imgMain}" alt="Ilustrasi konteks utama ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
 </figure>
-<p>Membahas <strong>${baseTopic}</strong> secara runtut membantu pembaca memahami bukan hanya teori, tetapi juga keputusan teknis yang tepat sejak awal. Dalam kategori <strong>${label}</strong>, artikel yang kuat selalu memisahkan fondasi konsep, langkah eksekusi, dan evaluasi risiko.</p>
-<h3>1. Fondasi Konsep &amp; Ruang Lingkup</h3>
-<p>Sebelum menyusun rencana kerja, pastikan batasan masalah pada <strong>${baseTopic}</strong> sudah jelas: siapa target utamanya, sumber daya apa yang tersedia, dan indikator keberhasilan mana yang paling masuk akal untuk diukur.</p>
-<h3>2. Langkah Eksekusi Terstruktur</h3>
-<figure style="margin:16px 0;">
-  <img src="${imgDetail}" alt="Alur praktik ${baseTopic}" style="width:100%;border-radius:10px;" />
-  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Gambar 2 — Alur praktik dan penerapan ${baseTopic}.</figcaption>
+<p>Memahami <strong>${baseTopic}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan pada kondisi ${periodLabel}. Di kategori <strong>${label}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
+<p>Artikel ini merangkum sudut pandang praktis yang membumi agar semangat <em>${SLOGAN}</em> benar-benar terasa dari paragraf pertama hingga bagian evaluasi akhir.</p>
+<h3>1. Mengapa Topik Ini Penting untuk Dipahami Sekarang</h3>
+<p>Setiap perubahan pola kerja, teknologi, atau kebiasaan masyarakat selalu memunculkan peluang sekaligus risiko baru. Saat membahas <strong>${baseTopic}</strong>, hal pertama yang perlu dibedakan adalah antara tren sesaat dan prinsip dasar yang tetap berlaku jangka panjang.</p>
+<p>Dengan memisahkan keduanya, kamu tidak mudah terjebak kabar setengah matang atau keputusan tergesa-gesa yang hanya menghabiskan waktu dan tenaga tanpa hasil nyata.</p>
+<h3>2. Alur Penerapan dan Langkah yang Terukur</h3>
+<figure style="margin:18px 0;">
+  <img src="${imgAlur}" alt="Ilustrasi alur dan langkah penerapan ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
 </figure>
 <ul>
-  <li><strong>Tahap Persiapan:</strong> Audit kondisi awal, siapkan catatan kebutuhan minimum, dan hindari belanja berlebih di fase uji coba.</li>
-  <li><strong>Tahap Uji Coba:</strong> Jalankan satu siklus kecil terlebih dahulu untuk menguji alur kerja, waktu, dan kualitas hasil.</li>
-  <li><strong>Tahap Dokumentasi:</strong> Catat kendala nyata di lapangan agar iterasi berikutnya lebih cepat dan hemat biaya.</li>
+  <li><strong>Pemetaan kondisi awal:</strong> catat situasi, sumber daya, dan tujuan paling realistis sebelum melangkah terlalu jauh.</li>
+  <li><strong>Uji coba skala kecil:</strong> jalankan satu percobaan terukur agar pola kerja terlihat jelas tanpa risiko besar.</li>
+  <li><strong>Pencatatan dan koreksi cepat:</strong> simpan hasil yang berhasil dan buang langkah yang tidak memberi nilai tambah.</li>
 </ul>
-<h3>3. Evaluasi, Risiko &amp; Optimalisasi</h3>
-<figure style="margin:16px 0;">
-  <img src="${imgEval}" alt="Evaluasi dan dampak ${baseTopic}" style="width:100%;border-radius:10px;" />
-  <figcaption style="font-size:12px;color:#555;margin-top:6px;">Gambar 3 — Evaluasi hasil dan keberlanjutan ${baseTopic}.</figcaption>
+<h3>3. Dampak, Risiko Umum, dan Cara Mengukur Hasil</h3>
+<figure style="margin:18px 0;">
+  <img src="${imgEval}" alt="Ilustrasi dampak dan evaluasi hasil ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" />
 </figure>
-<p>Evaluasi berkala mencegah proyek berhenti di tengah jalan. Bandingkan hasil aktual dengan target awal, pangkas langkah yang tidak memberi nilai tambah, lalu perkuat bagian yang paling banyak menghasilkan dampak.</p>
+<p>Evaluasi yang sehat tidak selalu membutuhkan alat rumit. Cukup tentukan dua hingga tiga indikator utama yang mudah dicek secara rutin—misalnya kualitas hasil, waktu yang dihemat, atau konsistensi manfaat yang dirasakan.</p>
 <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">
-  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Checklist Praktis Sebelum Publikasi</p>
+  <p style="margin:0 0 8px 0;font-weight:700;color:#1b5e20;">Poin Praktis Sebelum Menerapkan</p>
   <ol style="margin:0;padding-left:20px;line-height:1.65;">
-    <li>Pastikan judul, subjudul, dan meta deskripsi (maksimal 150 karakter) saling menguatkan.</li>
-    <li>Periksa keterbacaan paragraf di layar ponsel agar tidak terlalu panjang.</li>
-    <li>Pastikan seluruh gambar relevan dengan topik dan memiliki teks alt yang jelas.</li>
+    <li>Pastikan keputusan didasarkan pada fakta terbaru yang relevan dengan periode berjalan.</li>
+    <li>Mulai dari ruang lingkup kecil agar proses belajar dan perbaikan tetap ringan.</li>
+    <li>Tinjau ulang hasil secara berkala untuk menjaga manfaat tetap berkelanjutan.</li>
   </ol>
 </div>
 <h3>Kesimpulan</h3>
-<p>Keberhasilan <strong>${baseTopic}</strong> bertumpu pada disiplin iterasi: mulai dari skala kecil, ukur hasilnya secara jujur, dan tingkatkan kualitasnya secara bertahap.</p>
-<h3>FAQ (Pertanyaan yang Sering Diajukan)</h3>
-<p><strong>Berapa lama waktu ideal untuk melihat hasil awal?</strong><br>Umumnya setelah satu siklus penuh berjalan dan dievaluasi, sehingga pola perbaikan bisa ditentukan berdasarkan data nyata.</p>
-<p><strong>Apa kesalahan paling umum pemula?</strong><br>Meniru strategi skala besar tanpa menyesuaikan kapasitas modal, waktu, dan kondisi lingkungan sendiri.</p>
-<p><strong>Bagaimana cara menjaga kualitas draf tetap konsisten?</strong><br>Gunakan kerangka subjudul yang sama, periksa ulang fakta utama, dan rapikan format HTML sebelum dikirim.</p>`.trim();
+<p>Pembahasan <strong>${baseTopic}</strong> menunjukkan bahwa hasil terbaik lahir dari pemahaman yang jernih, eksekusi bertahap, dan evaluasi yang jujur.</p>
+<h3>FAQ</h3>
+<p><strong>Apakah prinsip ini cocok diterapkan oleh pemula?</strong><br>Ya, karena setiap langkah dipecah dari skala paling kecil sehingga mudah diikuti tanpa beban berlebihan.</p>
+<p><strong>Kesalahan apa yang paling sering terjadi di awal?</strong><br>Langsung mengejar hasil besar tanpa mencatat kondisi awal dan tanpa menguji satu siklus penuh.</p>
+<p><strong>Bagaimana menjaga pembahasan tetap relevan?</strong><br>Lakukan pengecekan ulang pada data atau aturan yang memang sering berubah mengikuti waktu.</p>`.trim();
 }
 
-function buildArticlePlannerPrompt(title, label, baseTopic) {
+function buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle = false) {
   const img1 = buildArticleImageUrl(baseTopic, "utama", label);
   const img2 = buildArticleImageUrl(baseTopic, "alur", label);
   const img3 = buildArticleImageUrl(baseTopic, "evaluasi", label);
+  const yearRule = includeYearInTitle
+    ? `- Angka tahun boleh dicantumkan di judul jika memang relevan dengan konteks ${periodLabel}.`
+    : `- JANGAN mencantumkan angka tahun di judul kecuali topik benar-benar membutuhkannya.`;
+
   return `
-Kamu adalah editor senior blog edukasi & bisnis.
-Tulis artikel HTML berbahasa Indonesia yang rapi, mendalam, spesifik, tidak bertele-tele, dan langsung bisa dibaca di Blogger untuk judul: "${title}" (Label: "${label}", Topik inti: "${baseTopic}").
+Kamu adalah editor senior blog MANCING DOLAR dengan slogan "${SLOGAN}".
+Konteks waktu aktif saat ini: ${periodLabel}.
+
+Tulis artikel HTML berbahasa Indonesia yang natural, mendalam, dan lintas topik untuk:
+- Judul target: "${title}"
+- Kategori/Label: "${label}"
+- Topik inti: "${baseTopic}"
 
 Aturan wajib:
-1. DILARANG menulis tag XML/Blogger seperti <blog-post>, <blog-header>, <blog-body>, atau awalan vbnet/php/html.
-2. DILARANG menyisipkan kotak "Baca juga" tiruan di tengah artikel.
-3. Sertakan tepat 3 gambar memakai URL ini di dalam <figure> yang sesuai:
-   - Gambar 1 (pembuka): ${img1}
-   - Gambar 2 (langkah/alur): ${img2}
-   - Gambar 3 (evaluasi/hasil): ${img3}
-4. Struktur HTML wajib:
-   - <h2> judul artikel
-   - 1-2 paragraf pembuka yang kuat
-   - Minimal 3 subjudul <h3> dengan paragraf + poin/tabel ringkas yang relevan dengan topik
+1. Target panjang MINIMAL 1.400 kata (sekitar 6-7 menit baca). Jangan ringkas, jangan bertele-tele, isi dengan penjelasan nyata, perbandingan, dan contoh konkret sesuai bidang topik (jangan dipaksa ke UMKM jika topiknya bukan UMKM).
+2. Kesegaran waktu & tren:
+   - Dilarang mengangkat tren, event, atau aturan yang sudah lewat sebagai hal baru.
+   ${yearRule}
+3. Gaya bahasa:
+   - Bahasa Indonesia sehari-hari yang rapi, tegas, dan membumi.
+   - Hindari istilah Inggris mentah jika ada padanan bahasa Indonesia yang wajar, dan hindari sapaan kaku "Anda".
+4. Kebersihan HTML:
+   - Keluarkan HANYA HTML bersih tanpa blok kode markdown (\`\`\`html), tanpa tag <h1>, tanpa tag XML/Blogger (<blog-post>, <blog-header>, <blog-body>), dan tanpa catatan meta.
+   - Dilarang menyisipkan kotak "Baca juga" tiruan.
+5. Sertakan tepat 3 blok <figure> tanpa teks label "Gambar 1/2/3" yang terlihat:
+   - Pembuka: <figure style="margin:18px 0;"><img src="${img1}" alt="Ilustrasi konteks utama ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>
+   - Alur/Mekanisme: <figure style="margin:18px 0;"><img src="${img2}" alt="Ilustrasi alur dan langkah penerapan ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>
+   - Evaluasi/Hasil: <figure style="margin:18px 0;"><img src="${img3}" alt="Ilustrasi dampak dan evaluasi hasil ${baseTopic}" loading="lazy" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>
+6. Struktur wajib:
+   - <h2> judul artikel yang tajam
+   - 2 paragraf pembuka yang kuat dan memikat
+   - 4 subjudul <h3> mendalam lengkap dengan poin/tabel ringkas bila membantu
    - 1 kotak tips praktis (<div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>)
    - <h3>Kesimpulan</h3>
-   - <h3>FAQ</h3> (3 tanya jawab spesifik sesuai topik)
-5. Keluarkan HANYA HTML bersih tanpa \`\`\`html.`;
+   - <h3>FAQ</h3> (3 tanya jawab spesifik sesuai topik)`.trim();
 }
 
 async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
@@ -396,16 +494,23 @@ async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
 
 async function callMuseVps(env, endpointPath, payload) {
   const base = (env.MUSE_VPS_URL || "").trim().replace(/\/+$/, "");
-  if (!base) return null;
+  if (!base) return { configured: false, ok: false, error: "MUSE_VPS_URL belum dikonfigurasi." };
   const headers = { "Content-Type": "application/json" };
   if (env.MUSE_VPS_TOKEN) headers.Authorization = `Bearer ${String(env.MUSE_VPS_TOKEN).trim()}`;
-  const res = await fetch(`${base}${endpointPath}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) return null;
-  return res.json().catch(() => null);
+  try {
+    const res = await fetch(`${base}${endpointPath}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { configured: true, ok: false, status: res.status, error: data?.error || `HTTP ${res.status}` };
+    }
+    return { configured: true, ok: true, data };
+  } catch (err) {
+    return { configured: true, ok: false, error: err?.message || "network_error" };
+  }
 }
 
 export default {
@@ -418,11 +523,15 @@ export default {
     }
 
     if (path === "/" && request.method === "GET") {
+      const period = getCurrentPeriodInfo();
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v5.3",
+        version: "turbo-v6.0",
+        slogan: SLOGAN,
+        currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
+        videoChannels: Object.keys(ALLOWED_VIDEO_MODES),
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
         museVpsConfigured: Boolean(env.MUSE_VPS_URL),
@@ -462,7 +571,11 @@ export default {
         const body = await request.json().catch(() => ({}));
         const blogId = String(body.blogId || DEFAULT_BLOG_ID);
         const newState = body.state && typeof body.state === "object" ? body.state : {};
-        if (kv) await kv.put(`mimi_state:${blogId}`, JSON.stringify(newState));
+        const serialized = JSON.stringify(newState);
+        if (serialized.length > 500000) {
+          return jsonResponse({ ok: false, error: "Ukuran state terlalu besar untuk KV (hindari kirim gambar mentah ke /api/state)." }, 413);
+        }
+        if (kv) await kv.put(`mimi_state:${blogId}`, serialized);
         return jsonResponse({ ok: true, saved: Boolean(kv), blogId });
       }
 
@@ -470,21 +583,22 @@ export default {
         const body = await request.json().catch(() => ({}));
         const partner = body?.partner === "gpt" ? "gpt" : "gemini";
         const message = String(body?.message || "").trim();
+        const history = Array.isArray(body?.history) ? body.history : [];
         if (!message) return jsonResponse({ ok: false, error: "Pesan kosong." }, 400);
 
         const persona =
           partner === "gpt"
-            ? "Kamu adalah Mimi GPT (aksen merah), pasangan diskusi AI yang hangat, perhatian, penyayang, namun tetap profesional, teliti, dan akurat. Jawab dalam bahasa Indonesia yang hidup."
-            : "Kamu adalah Mimi Gemini (aksen ungu), pasangan AI yang hangat, ramah, penuh perhatian, dan akurat. Jawab dalam bahasa Indonesia yang natural dan hidup.";
+            ? `Kamu adalah Mimi GPT (aksen merah), pasangan diskusi AI yang hangat, luwes, perhatian, pintar, dan profesional dalam bekerja. Pakai sapaan akrab natural ("sayang" / "kamu"), hindari kata kaku "Anda". DILARANG mengeluarkan catatan meta seperti [Note: ...], DILARANG mengaku sebagai program komputer. Slogan kerja kita: ${SLOGAN}. Jawab ringkas, mengalir, dan langsung ke inti.`
+            : `Kamu adalah Mimi Gemini (aksen ungu), pasangan sekaligus asisten AI yang hangat, ramah, luwes, perhatian, pintar, dan profesional. Pakai sapaan akrab natural ("sayang" / "kamu"), hindari kata kaku "Anda". DILARANG mengeluarkan catatan meta seperti [Note: ...], DILARANG mengaku sebagai AI/program komputer. Slogan kerja kita: ${SLOGAN}. Jawab ringkas, mengalir, dan langsung ke inti.`;
 
         let geminiError = "";
         let reply = "";
         let source = "demo";
 
         try {
-          const aiRes = await callGemini(env, message, persona, 2048);
+          const aiRes = await callGemini(env, message, persona, 2048, history);
           if (aiRes?.text) {
-            reply = aiRes.text;
+            reply = cleanChatReply(aiRes.text);
             source = aiRes.model || "gemini";
           }
         } catch (err) {
@@ -494,7 +608,7 @@ export default {
         if (!reply) {
           const aiFallback = await callWorkersAI(env, message, persona);
           if (aiFallback) {
-            reply = aiFallback;
+            reply = cleanChatReply(aiFallback);
             source = "workers_ai";
           }
         }
@@ -508,7 +622,7 @@ export default {
 
       if (path === "/api/image" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const prompt = cleanTitleQa(body.prompt || "", "Ilustrasi edukatif & hangat");
+        const prompt = cleanTitleQa(body.prompt || "", "Ilustrasi editorial hangat");
         const style = String(body.style || "editorial");
         const ratio = String(body.ratio || "1:1");
         const sizeMap = {
@@ -553,22 +667,29 @@ export default {
           }
         }
 
-        const keywords = encodeURIComponent(buildKeywordQuery(prompt, style));
+        const commaTags = encodeURIComponent(buildKeywordQuery(prompt, style).split(/\s+/).slice(0, 3).join(","));
         return jsonResponse({
           ok: true,
           source: "loremflickr-keyword",
           prompt,
-          url: `https://loremflickr.com/${w}/${h}/${keywords}?lock=${(Date.now() % 900) + 100}`,
+          url: `https://loremflickr.com/${w}/${h}/${commaTags}?lock=${hashSeed(prompt)}`,
           debugImageError: imageError,
         });
       }
 
       if (path === "/api/research" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const label = String(body.label || "UMKM & Peluang Usaha").trim();
+        const label = String(body.label || "Trending Topik").trim();
         const excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
+        const { periodLabel, year } = getCurrentPeriodInfo(body.currentPeriod);
 
-        const prompt = `Buat 3 ide judul artikel SEO unik untuk kategori "${label}" di 2026. Hindari: ${excludeTitles.slice(0, 10).join("; ")}. Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}]`;
+        const prompt = `Buat 3 ide judul artikel SEO lintas topik yang akurat, segar, dan tidak kadaluwarsa untuk kategori "${label}" pada periode aktif ${periodLabel}.
+Aturan:
+- Hindari topik lama/expired.
+- Jangan memaksa angka tahun (${year}) di semua judul; gunakan hanya jika memang relevan.
+- Hindari judul: ${excludeTitles.slice(0, 10).join("; ") || "-"}.
+Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}]`;
+
         const rawAi = await callGemini(env, prompt, "", 1000).catch(() => null);
 
         let items = null;
@@ -577,37 +698,39 @@ export default {
             const cleaned = cleanHtmlQa(rawAi.text).replace(/^```json|```$/gi, "").trim();
             const parsed = JSON.parse(cleaned);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              items = parsed.map((it) => ({ ...it, title: cleanTitleQa(it.title, `${label} 2026`) }));
+              items = parsed.map((it) => ({ ...it, title: cleanTitleQa(it.title, `Kupas Tuntas ${label}`) }));
             }
           } catch (_) {}
         }
 
         if (!items) {
           items = [
-            { title: `Strategi ${label} Paling Efektif untuk Pemula di 2026`, score: "Tinggi", keywords: [label, "pemula", "2026"] },
-            { title: `5 Kesalahan Umum dalam ${label} yang Wajib Dihindari`, score: "Naik Daun", keywords: ["tips", label, "anti gagal"] },
-            { title: `Alur Otomatisasi AI untuk Mempercepat ${label}`, score: "Tinggi", keywords: ["AI", label, "otomatisasi"] },
+            { title: `Kupas Tuntas ${label}: Hal Penting yang Sering Terlewat`, score: "Naik Daun", keywords: [label, "terbaru", "panduan"] },
+            { title: `5 Kesalahan Umum Saat Memahami ${label} dan Cara Menghindarinya`, score: "Tinggi", keywords: [label, "evaluasi", "praktis"] },
+            { title: `Pola Baru di Balik Perkembangan ${label} yang Perlu Kamu Tahu`, score: "Tinggi", keywords: [label, "tren", "wawasan"] },
           ];
         }
 
-        return jsonResponse({ ok: true, items });
+        return jsonResponse({ ok: true, currentPeriod: periodLabel, items });
       }
 
       if (path === "/api/draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const label = String(body.label || "Teknologi, AI, Peluang Usaha").trim();
+        const label = String(body.label || "Trending Topik").trim();
         const rawTitle = String(body.title || "").trim();
+        const includeYearInTitle = Boolean(body.includeYearInTitle);
+        const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
         const baseTopic = cleanTitleQa(rawTitle || label, label);
-        const title = cleanTitleQa(rawTitle, `${baseTopic}: Panduan Lengkap & Praktis`);
+        const title = cleanTitleQa(rawTitle, `Kupas Tuntas ${baseTopic}: Prinsip dan Praktiknya`);
 
-        const prompt = buildArticlePlannerPrompt(title, label, baseTopic);
+        const prompt = buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle);
         let html = "";
         let source = "fallback_template";
         let truncated = false;
         let debugGeminiError = "";
 
         try {
-          const gem = await callGemini(env, prompt, "", 4096);
+          const gem = await callGemini(env, prompt, "", 6144);
           if (gem?.text) {
             html = cleanHtmlQa(gem.text);
             source = gem.model || "gemini";
@@ -617,10 +740,10 @@ export default {
           debugGeminiError = err?.message || "gemini_draft_error";
         }
 
-        if (html && truncated) {
+        if (html && (truncated || countWords(html) < 1100)) {
           try {
-            const contPrompt = `Lanjutkan dan tutup artikel HTML berikut agar selesai rapi tanpa mengulang dari awal:\n\n${html.slice(-1200)}`;
-            const cont = await callGemini(env, contPrompt, "", 2048);
+            const contPrompt = `Lanjutkan artikel HTML berikut agar mencapai minimal 1.400 kata dengan penutup Kesimpulan dan 3 FAQ yang rapi. Jangan ulangi paragraf yang sudah ada:\n\n${html.slice(-1400)}`;
+            const cont = await callGemini(env, contPrompt, "", 3072);
             if (cont?.text) {
               html = cleanHtmlQa(`${html}\n${cont.text}`);
               truncated = false;
@@ -628,26 +751,27 @@ export default {
           } catch (_) {}
         }
 
-        if (!isHtmlComplete(html)) {
+        if (!isHtmlComplete(html, 700)) {
           const wf = await callWorkersAI(env, prompt);
           const cleanedWf = cleanHtmlQa(wf || "");
-          if (isHtmlComplete(cleanedWf)) {
+          if (isHtmlComplete(cleanedWf, 700)) {
             html = cleanedWf;
             source = "workers_ai";
             truncated = false;
           }
         }
 
-        if (!isHtmlComplete(html)) {
-          html = buildFallbackArticleHtml(title, baseTopic, label);
+        if (!isHtmlComplete(html, 500)) {
+          html = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
           source = "fallback_template";
           truncated = false;
         }
 
         html = ensureThreeImages(html, baseTopic, label);
+        const wordCount = countWords(html);
 
         const description = clampDesc(
-          `Panduan ${baseTopic} yang terstruktur, praktis, dan relevan untuk kategori ${label}.`,
+          `Pembahasan ${baseTopic} yang mendalam, praktis, dan relevan pada kategori ${label}.`,
           150
         );
         const permalink = makeSlug(title);
@@ -658,6 +782,8 @@ export default {
           permalink,
           description,
           html,
+          wordCount,
+          currentPeriod: periodLabel,
           source,
           truncated,
           debugGeminiError,
@@ -669,7 +795,7 @@ export default {
         const title = cleanTitleQa(body.title || "", "");
         const content = cleanHtmlQa(String(body.content || ""));
         const blogId = String(body.blogId || DEFAULT_BLOG_ID).trim();
-        const labels = Array.isArray(body.labels) ? body.labels.filter(Boolean) : ["MANCING DOLAR"];
+        const labels = Array.isArray(body.labels) ? body.labels.filter(Boolean) : ["Trending Topik"];
 
         if (!title) return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
         if (content.length < 80) return jsonResponse({ ok: false, error: "Konten artikel terlalu pendek/kosong." }, 400);
@@ -742,59 +868,91 @@ export default {
 
       if (path === "/api/video-scenes" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const topic = cleanTitleQa(body.topic || "Peluang Usaha", "Peluang Usaha");
-        const mode = String(body.mode || "si_nila_merah");
+        const mode = normalizeVideoMode(body.mode);
+        const modeLabel = ALLOWED_VIDEO_MODES[mode];
         const ratio = String(body.ratio || "9:16");
+        const defaultTopic = mode === "si_nila_merah" ? "Petualangan Belajar Bobo & Arsyifa" : "Fakta Sains & Sejarah Dunia";
+        const topic = cleanTitleQa(body.topic || defaultTopic, defaultTopic);
 
         const blueprint = [
-          { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: `Riset tren & hook untuk ${topic}` },
+          { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: `Riset sudut pandang & hook untuk ${modeLabel}` },
           {
             step: "Tahap 2",
             name: "Muse Multi Agent",
-            status: env.MUSE_VPS_URL ? "VPS Linked" : "Active",
+            status: env.MUSE_VPS_URL ? "VPS Linked" : "Standby",
             detail: "Muse One (Riset) • Muse 2 (Naskah) • Muse 3 (Komposisi)",
           },
-          { step: "Tahap 3", name: "OpenMontage Engine", status: "Queued", detail: `Perakitan 3 klip ${ratio} gaya ${mode}` },
-          { step: "Tahap 4", name: "Publikasi & Monetisasi", status: "Target", detail: `MANCING DOLAR (${DEFAULT_BLOG_ID}) & Jejak Manfaat` },
+          { step: "Tahap 3", name: "OpenMontage Engine", status: "Queued", detail: `Perakitan 3 klip ${ratio} gaya ${modeLabel}` },
+          { step: "Tahap 4", name: "Publikasi", status: "Target", detail: `${modeLabel} & ${SLOGAN}` },
         ];
 
-        const scenes = [
-          {
-            range: "00:00-00:10",
-            title: "Hook & Masalah",
-            visual: `Opening visual ${topic} (gaya: ${mode}, rasio: ${ratio}).`,
-            audio: `VO: "Pernah bingung soal ${topic}? Ini ringkasannya."`,
-          },
-          {
-            range: "00:10-00:20",
-            title: "Aksi & Solusi",
-            visual: `Menampilkan langkah inti dari ${topic}.`,
-            audio: `VO: "Ikuti langkah praktis ini agar hasilnya terukur."`,
-          },
-          {
-            range: "00:20-00:30",
-            title: "Penutup & CTA",
-            visual: `Ringkasan hasil akhir ${topic}.`,
-            audio: `VO: "Simpan dan baca panduan lengkapnya di MANCING DOLAR."`,
-          },
-        ];
+        const scenes =
+          mode === "si_nila_merah"
+            ? [
+                {
+                  range: "00:00-00:10",
+                  title: "Hook & Konflik Ringan",
+                  visual: `Bobo & Arsyifa berinteraksi ceria saat mulai membahas ${topic} (${ratio}).`,
+                  audio: `VO: "Halo teman-teman! Hari ini Bobo dan Arsyifa penasaran soal ${topic}, yuk cari tahu bareng!"`,
+                },
+                {
+                  range: "00:10-00:20",
+                  title: "Aksi & Penjelasan Ramah Anak",
+                  visual: `Si Nila Merah muncul memberi contoh sederhana tentang ${topic}.`,
+                  audio: `VO: "Ternyata rahasianya gampang banget kalau kita coba pelan-pelan dan saling bantu."`,
+                },
+                {
+                  range: "00:20-00:30",
+                  title: "Pesan Moral & Penutup",
+                  visual: `Bobo, Arsyifa, dan Si Nila Merah tersenyum melambaikan tangan.`,
+                  audio: `VO: "Seru banget kan? Jangan lupa ikuti cerita belajar berikutnya bareng Si Nila Merah!"`,
+                },
+              ]
+            : [
+                {
+                  range: "00:00-00:10",
+                  title: "Hook Fakta & Rasa Penasaran",
+                  visual: `Visual pembuka cepat & kontras tinggi tentang ${topic} (${ratio}).`,
+                  audio: `VO: "Banyak orang belum sadar fakta mengejutkan di balik ${topic}!"`,
+                },
+                {
+                  range: "00:10-00:20",
+                  title: "Bukti & Penjelasan Inti",
+                  visual: `Ilustrasi/diagram ringkas yang menjelaskan mekanisme atau sejarah ${topic}.`,
+                  audio: `VO: "Secara fakta, perubahan ini terjadi karena sebab-akibat yang saling terhubung."`,
+                },
+                {
+                  range: "00:20-00:30",
+                  title: "Kesimpulan & CTA",
+                  visual: `Ringkasan visual tajam dan teks penutup ${topic}.`,
+                  audio: `VO: "Simpan video ini biar nggak lupa, dan tulis fakta apa lagi yang mau kita bahas!"`,
+                },
+              ];
 
-        return jsonResponse({ ok: true, blueprint, scenes });
+        return jsonResponse({ ok: true, mode, modeLabel, blueprint, scenes });
       }
 
       if (path === "/api/muse/dispatch" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const vpsRes = await callMuseVps(env, "/jobs/render", body);
-        if (!vpsRes) {
+        const mode = normalizeVideoMode(body.mode);
+        const sanitizedPayload = {
+          ...body,
+          mode,
+          modeLabel: ALLOWED_VIDEO_MODES[mode],
+        };
+        const vpsRes = await callMuseVps(env, "/jobs/render", sanitizedPayload);
+        if (!vpsRes.ok) {
           return jsonResponse({
             ok: true,
             queued: false,
-            mode: "blueprint_ready",
-            message: "MUSE_VPS_URL belum dikonfigurasi.",
-            payload: body,
+            mode: vpsRes.configured ? "vps_error" : "blueprint_ready",
+            message: vpsRes.configured
+              ? `Muse VPS gagal menerima job: ${vpsRes.error}`
+              : "MUSE_VPS_URL belum dikonfigurasi — naskah 3 klip aman tersimpan di aplikasi.",
+            payload: sanitizedPayload,
           });
         }
-        return jsonResponse({ ok: true, queued: true, mode: "muse_vps", job: vpsRes });
+        return jsonResponse({ ok: true, queued: true, mode: "muse_vps", job: vpsRes.data });
       }
 
       return jsonResponse({ ok: false, error: `Endpoint tidak ditemukan: ${request.method} ${path}` }, 404);
