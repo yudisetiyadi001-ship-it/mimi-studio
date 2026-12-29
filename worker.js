@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.5)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.6)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -343,10 +343,12 @@ function ensureCalloutBoxes(html = "") {
   return out.trim();
 }
 
-function ensureThreeImages(html = "", baseTopic = "ilmu-dan-manfaat", label = "") {
+function ensureThreeImages(html = "") {
   let out = String(html || "").trim();
-  // Hapus data:image/svg+xml agar Blogger tidak memblokir atau mengacak thumbnail draf
-  out = out.replace(/<figure[^>]*>\s*<img[^>]*src=["']data:image\/svg\+xml[^"']*["'][^>]*>\s*(?:<figcaption[^>]*>[\s\S]*?<\/figcaption>\s*)?<\/figure>/gi, "");
+  out = out.replace(
+    /<figure[^>]*>\s*<img[^>]*src=["']data:image\/svg\+xml[^"']*["'][^>]*>\s*(?:<figcaption[^>]*>[\s\S]*?<\/figcaption>\s*)?<\/figure>/gi,
+    ""
+  );
   out = out.replace(/<img[^>]*src=["']data:image\/svg\+xml[^"']*["'][^>]*>/gi, "");
   return out.trim();
 }
@@ -740,7 +742,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           truncated = false;
         }
 
-        html = ensureCalloutBoxes(ensureThreeImages(html, baseTopic, label));
+        html = ensureCalloutBoxes(ensureThreeImages(html));
         const wordCount = countWords(html);
         const isShortDraft = wordCount < 900;
 
