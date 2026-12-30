@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.3.5</title>
+  <title>Mimi Studio — Mesin Turbo v6.3.6</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -563,6 +563,7 @@
         .replace(/\bvbnetphphtml\b/gi, "")
         .replace(/^```(?:html|xml)?\s*/i, "")
         .replace(/\s*```$/i, "")
+        .replace(/<img[^>]+src="data:image\/[^"]+"[^>]*>/gi, "<!-- gambar base64 disembunyikan agar editor bersih -->")
         .replace(/<h1>/gi, "<h2>")
         .replace(/<\/h1>/gi, "</h2>")
         .trim();
