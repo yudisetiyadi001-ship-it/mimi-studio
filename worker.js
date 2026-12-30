@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.13)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.14)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -94,6 +94,12 @@ function cleanTitleQa(raw = "", fallback = "") {
   return t.slice(0, 110);
 }
 
+function isLabelOnlyTitle(title = "", label = "") {
+  const a = String(title || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const b = String(label || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  return !a || a === b || a.length < 14;
+}
+
 function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
   let t = cleanTitleQa(raw, "")
     .replace(/\btrending\s*topik\b/gi, "")
@@ -101,11 +107,15 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
     .replace(/\s*[-|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat)\s*$/i, "")
     .trim();
   const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2026";
-  if (!t || t.length < 10 || /strategi praktis, risiko & cara memulai/i.test(t)) {
-    t = `Arah Terbaru ${label} (${periodLabel || yr}): Peluang & Risiko Nyata`;
-  }
-  if (yr && /\b(seo|algoritma|aturan|pajak|ai|tools|strategi|bisnis|umkm|tren)\b/i.test(t) && !/\b20\d{2}\b/.test(t) && t.length < 56) {
-    t = `${t} (${yr})`;
+  if (isLabelOnlyTitle(t, label) || /strategi praktis, risiko & cara memulai/i.test(t)) {
+    const base = t && t.length >= 4 ? t : label;
+    const angles = [
+      `Panduan ${base} (${periodLabel || yr}): Teknik, Risiko & Cara Mulai`,
+      `Rahasia ${base} yang Jarang Dibahas: Strategi & Contoh Nyata`,
+      `Cara Mengoptimalkan ${base} untuk Pemula hingga Mahir (${yr})`,
+    ];
+    const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    t = angles[seed % angles.length];
   }
   return t.slice(0, 74);
 }
@@ -615,7 +625,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.13",
+        version: "turbo-v6.2.14",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
@@ -777,7 +787,18 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         const includeImages = body.includeImages !== false;
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
         const baseTopic = cleanTitleQa(rawTitle || label, label);
-        const title = sharpenSeoTitle(rawTitle || baseTopic, label, includeYearInTitle ? periodLabel : "");
+        let title = rawTitle ? sharpenSeoTitle(rawTitle, label, includeYearInTitle ? periodLabel : "") : "";
+        if (!title || isLabelOnlyTitle(title, label)) {
+          try {
+            const titlePrompt = `Buatkan 1 judul artikel SEO bahasa Indonesia yang tajam, spesifik, menarik klik, dan BUKAN sekadar nama kategori "${label}" (konteks waktu: ${periodLabel}). Maksimal 70 karakter, tanpa tanda kutip, tanpa awalan "Judul:".`;
+            const tRes = await callGemini(env, titlePrompt, "", 120, [], 0.85);
+            const cand = sharpenSeoTitle(tRes?.text || "", label, includeYearInTitle ? periodLabel : "");
+            if (cand && !isLabelOnlyTitle(cand, label)) title = cand;
+          } catch (_) {}
+        }
+        if (!title || isLabelOnlyTitle(title, label)) {
+          title = sharpenSeoTitle(`${label} — Panduan Praktis & Analisis`, label, includeYearInTitle ? periodLabel : "");
+        }
 
         const prompt = buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle);
         let html = "";
@@ -817,7 +838,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           }
         }
 
-        if (!isHtmlComplete(html, 600)) {
+        if (!isHtmlComplete(html, 850)) {
           const baseFallback = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
           const extraSections = `
 <h3>4. Studi Kasus Lapangan &amp; Matriks Keputusan (${periodLabel})</h3>
