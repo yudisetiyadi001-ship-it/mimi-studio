@@ -190,7 +190,7 @@ async function generateRealImageDataUrl(env, prompt, ratio = "1:1") {
   if (env?.AI && typeof env.AI.run === "function") {
     try {
       const fluxRes = await withTimeout(
-        env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: cleanPrompt, width, height, num_steps: 4 }),
+        env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: cleanPrompt }),
         28000,
         "flux_timeout"
       );
@@ -289,7 +289,7 @@ async function callWorkersAIDetailed(env, prompt, maxTokens = 3800, temperature 
     try {
       const res = await withTimeout(
         env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: maxTokens, temperature }),
-        35000,
+        22000,
         "workers_ai_timeout"
       );
       const text = res?.response || res?.result?.response || "";
@@ -412,7 +412,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.1", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.2", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -480,7 +480,7 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          source: "turbo-v6.3.1",
+          source: "turbo-v6.3.2",
           scenes: [
             { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
             { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
@@ -500,7 +500,14 @@ export default {
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
         const seo = buildSeoTitleAndDesc(body.title || label, label, includeYear);
         const gen = await generateArticleBody(env, seo.title, label, periodLabel, includeYear);
-        const html = ensureClosingAndFaq(gen.html);
+        let html = ensureClosingAndFaq(gen.html);
+        if (body.includeImages !== false && !/<img\b/i.test(html)) {
+          const imgGen = await generateRealImageDataUrl(env, `${seo.title}, ${label}`, "16:9");
+          if (imgGen.ok && imgGen.dataUrl) {
+            const heroImg = `<figure style="margin:14px 0;"><img src="${imgGen.dataUrl}" alt="${escapeHtmlAttr(seo.title)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+            html = html.replace(/(<\/h2>)/i, `$1\n${heroImg}`);
+          }
+        }
         const words = countWords(html);
 
         return jsonResponse({
