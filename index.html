@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.5.2</title>
+  <title>Mimi Studio — Mesin Turbo v6.5.3</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -533,8 +533,8 @@
       const headers = { "Content-Type": "application/json" };
       if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
       const controller = new AbortController();
-      const timeoutMs = (path === "/api/draft" || path === "/api/generate") ? 110000 : 45000;
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timeoutMs = path === "/api/chat" ? 120000 : (path === "/api/draft" || path === "/api/generate") ? 180000 : 75000;
+      const timer = setTimeout(() => controller.abort("client-timeout"), timeoutMs);
       try {
         const res = await fetch(`${base}${path}`, {
           method, headers, signal: controller.signal,
