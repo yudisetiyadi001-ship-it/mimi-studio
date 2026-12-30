@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.25)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.28)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 
@@ -38,7 +38,7 @@ const FAQ_BOX_HTML = `
   <h3 style="margin:0 0 10px 0;color:#0f172a;">FAQ</h3>
   <p style="margin:0 0 8px 0;"><strong>Apakah topik ini cocok untuk pemula?</strong><br>Ya, karena langkahnya bertahap dan bisa diuji dari skala kecil.</p>
   <p style="margin:0 0 8px 0;"><strong>Apa kesalahan paling umum saat memulai?</strong><br>Langsung mengejar hasil besar tanpa mencatat kondisi awal dan evaluasi berkala.</p>
-  <p style="margin:0;"><strong>Bagaimana menjaga informasi tetap relevan?</strong><br>Perbarui data, aturan, atau catatan lapangan secara rutin sesuai konteks terbaru.</p>
+  <p style="margin:0;"><strong>Bagaimana menjaga informasi tetap relevan?</strong><br>Perbarui data, aturan, atau catatan lapangan secara rutin sesuai konteks 2027.</p>
 </div>`.trim();
 
 function jsonResponse(data, status = 200) {
@@ -75,7 +75,8 @@ function getCurrentPeriodInfo(override = "") {
   if (override && String(override).trim()) {
     const clean = String(override).trim();
     const yrMatch = clean.match(/\b(20\d{2})\b/);
-    return { periodLabel: clean, year: yrMatch ? yrMatch[1] : "2027", eraLabel: "era 2027 ke depan" };
+    const yr = yrMatch && Number(yrMatch[1]) >= 2027 ? yrMatch[1] : "2027";
+    return { periodLabel: clean.replace(/\b202[0-6]\b/g, "2027"), year: yr, eraLabel: "era 2027 ke depan" };
   }
   return { periodLabel: "2027", year: "2027", eraLabel: "era 2027 ke depan" };
 }
@@ -120,6 +121,8 @@ function cleanHtmlQa(raw = "") {
       .replace(/\s*```$/i, "")
       .replace(/<h1>/gi, "<h2>")
       .replace(/<\/h1>/gi, "</h2>")
+      .replace(/\b202[0-6]\b/g, "2027")
+      .replace(/menjelang\s+desember\s+202[0-6]/gi, "memasuki 2027")
       .trim()
   );
 }
@@ -137,25 +140,6 @@ function ensureClosingAndFaq(html = "") {
     out = `${out}\n${FAQ_BOX_HTML}`;
   }
   return out.trim();
-}
-
-function buildDomainImagePrompt(topic = "", label = "", style = "editorial") {
-  const combined = `${topic} ${label}`.toLowerCase();
-  if (/lingkungan|ekologi|hutan|sungai|sampah|daur ulang|kompos|iklim|alam/.test(combined)) {
-    return style === "infografis"
-      ? "clean aerial view of lush green forest canopy and winding river, natural daylight, no people, no portrait, no text, no watermark"
-      : "eco-friendly recycling sorting bins, compost soil, green leaves in morning sunlight, documentary photography, no people, no portrait, no text, no watermark";
-  }
-  if (/berkebun|kebun|tanaman|tani|sayur|pupuk|kompos|panen/.test(combined)) {
-    return "lush organic home garden beds with green vegetables, morning sunlight, no people, no portrait, no text, no watermark";
-  }
-  if (/kuliner|masak|resep|makanan|olahan|kopi/.test(combined)) {
-    return "Indonesian dish plated on ceramic bowl with fresh herbs, food photography, no people, no text, no watermark";
-  }
-  if (/bandara|pesawat|travel|wisata|nataru|ekonomi/.test(combined)) {
-    return "busy international airport terminal at sunset with modern airplanes, editorial photography, no text, no watermark";
-  }
-  return `${String(topic || label).slice(0, 90)}, documentary editorial photography, no people, no portrait, no text, no watermark`;
 }
 
 function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "2027") {
@@ -187,7 +171,7 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "2027"
 
 function buildTopicPhotoQuery(topic = "", label = "") {
   const c = `${topic} ${label}`.toLowerCase();
-  if (/hasil bumi|komoditas|panen|rempah|kopi|kakao|porang|jahe/.test(c)) return "harvest,spices,agriculture";
+  if (/hasil bumi|komoditas|panen|rempah|kopi|kakao|porang|jahe|tani/.test(c)) return "harvest,spices,agriculture";
   if (/makanan|kuliner|resep|olahan|umkm|warung|toko/.test(c)) return "food,market,business";
   if (/lingkungan|ekologi|hutan|sungai|sampah|daur|kompos/.test(c)) return "forest,nature,recycling";
   if (/bandara|pesawat|travel|wisata|nataru|ekonomi/.test(c)) return "airport,travel,economy";
@@ -198,7 +182,6 @@ function buildTopicPhotoQuery(topic = "", label = "") {
 function buildDomainImageUrls(topic = "", label = "", seed = 101) {
   const tags = buildTopicPhotoQuery(topic, label);
   const safeSeed = `${encodeURIComponent((label || "md").toLowerCase().replace(/[^a-z0-9]+/g, "-"))}-${seed}`;
-  // Use loremflickr/picsum topic-keyed URLs without pollinations watermark/portrait drift
   const src = `https://loremflickr.com/1200/675/${tags}?lock=${seed}`;
   const fallbackSrc = `https://picsum.photos/seed/${safeSeed}/1200/675`;
   return { src, fallbackSrc };
@@ -219,13 +202,13 @@ function attachArticleFigures(html, title, label) {
   return out;
 }
 
-async function callWorkersAI(env, prompt, maxTokens = 3200, temperature = 0.65) {
+async function callWorkersAI(env, prompt, maxTokens = 3600, temperature = 0.65) {
   if (!env?.AI || typeof env.AI.run !== "function") return null;
   for (const model of ["@cf/meta/llama-3.1-8b-instruct", "@cf/mistral/mistral-7b-instruct-v0.1"]) {
     try {
       const res = await withTimeout(
         env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: maxTokens, temperature }),
-        11000,
+        12000,
         "workers_ai_timeout"
       );
       const text = res?.response || res?.result?.response || "";
@@ -233,6 +216,68 @@ async function callWorkersAI(env, prompt, maxTokens = 3200, temperature = 0.65) 
     } catch (_) {}
   }
   return null;
+}
+
+async function callGemini(env, prompt, maxTokens = 3600, temperature = 0.65) {
+  const key = (env.GEMINI_API_KEY || "").trim();
+  if (!key) return null;
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const res = await withTimeout(
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: maxTokens, temperature },
+        }),
+      }),
+      14000,
+      "gemini_timeout"
+    );
+    const data = await res.json().catch(() => ({}));
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    if (res.ok && text.trim()) return { text: text.trim(), model: "gemini-2.5-flash" };
+  } catch (_) {}
+  return null;
+}
+
+async function generateArticleBody(env, title, label, periodLabel) {
+  const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, aplikatif, dan mendalam (minimal 850 kata) untuk blog MANCING DOLAR pada konteks ${periodLabel} (jangan bahas tren yang sudah lewat). Judul: "${title}", Kategori: "${label}". Gunakan <h2> judul, 4 subjudul <h3> bernomor dengan paragraf padat, daftar <ul> berbasis angka/indikator nyata, lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>.`;
+  const ai = await callWorkersAI(env, prompt, 3600, 0.65);
+  if (ai?.text && countWords(cleanHtmlQa(ai.text)) >= 450) {
+    return { html: cleanHtmlQa(ai.text), source: ai.model };
+  }
+  const gem = await callGemini(env, prompt, 3600, 0.65);
+  if (gem?.text && countWords(cleanHtmlQa(gem.text)) >= 350) {
+    return { html: cleanHtmlQa(gem.text), source: gem.model };
+  }
+  const combined = `${title} ${label}`.toLowerCase();
+  const safeT = escapeHtmlAttr(title);
+  const safeL = escapeHtmlAttr(label);
+  const domainFocus = /hasil bumi|komoditas|panen|rempah|tani/.test(combined)
+    ? "kadar air pascapanen, sertifikasi mutu, kontrak offtaker, dan biaya logistik antarpulau"
+    : /makanan|kuliner|resep|olahan|umkm/.test(combined)
+    ? "HPP bahan baku, umur simpan kemasan, kanal pre-order lokal, dan margin bersih per porsi"
+    : /lingkungan|sampah|daur|kompos/.test(combined)
+    ? "pemilahan dari sumber, nilai jual fraksi anorganik, biaya angkut, dan kepatuhan regulasi daerah"
+    : "validasi permintaan pasar, struktur biaya tetap, retensi pelanggan, dan arus kas bulanan";
+
+  const html = `<h2>${safeT}</h2>
+<p>Membahas <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> untuk tahun 2027 menuntut fokus pada eksekusi yang bisa dihitung, bukan sekadar mengulang narasi lama. Pelaku usaha dan pembaca membutuhkan peta kerja yang mengaitkan ${domainFocus}.</p>
+<h3>1. Peta Kebutuhan & Titik Kritis 2027</h3>
+<p>Perubahan biaya distribusi dan ekspektasi pembeli membuat pendekatan lama semakin rapuh. Margin sering tergerus bukan karena kurang promosi, melainkan karena kebocoran di proses hulu dan pencatatan yang tidak terpisah.</p>
+<ul><li>Audit 3 sumber biaya terbesar sebelum menambah kapasitas produksi.</li><li>Tetapkan standar kualitas minimum (reject rate di bawah 3%) per batch.</li><li>Pisahkan rekening operasional harian dengan dana cadangan darurat.</li></ul>
+<h3>2. Model Monetisasi & Struktur Margin</h3>
+<p>Agar tetap bertahan sepanjang 2027, susun skema harga berbasis nilai tambah: paket reguler untuk perputaran cepat dan paket khusus/borongan untuk mengunci volume.</p>
+<ul><li>Hitung titik impas (BEP) mingguan, bukan hanya rekap akhir bulan.</li><li>Gunakan skema PO/kontrak jangka pendek untuk meredam fluktuasi harga.</li></ul>
+<h3>3. SOP Eksekusi 30 Hari Pertama</h3>
+<p>Mulai dari satu lini produk atau satu wilayah uji coba. Catat waktu pengerjaan, komplain pelanggan, dan rasio repeat order setiap 7 hari sebagai dasar koreksi.</p>
+<h3>4. Risiko Utama & Mitigasi</h3>
+<p>Risiko terbesar datang dari ketergantungan pada satu pemasok, lonjakan ongkos kirim, serta penundaan penagihan. Siapkan pemasok cadangan minimal dua titik dan aturan termin yang tegas.</p>
+<h3>Kesimpulan</h3>
+<p>Keberhasilan <strong>${safeT}</strong> pada 2027 ditentukan oleh disiplin satuan unit, ketepatan waktu kirim, dan evaluasi angka secara konsisten.</p>`;
+  return { html, source: ai?.model || gem?.model || "structured_fallback_2027" };
 }
 
 async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
@@ -279,7 +324,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.27", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.28", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -287,31 +332,69 @@ export default {
 
     const kv = getKV(env);
     try {
+      if (path === "/api/state" && request.method === "GET") {
+        const raw = kv ? await kv.get("mimi_studio_state").catch(() => null) : null;
+        return jsonResponse({ ok: true, state: raw ? JSON.parse(raw) : {} });
+      }
+      if (path === "/api/state" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        if (kv) await kv.put("mimi_studio_state", JSON.stringify(body)).catch(() => {});
+        return jsonResponse({ ok: true, saved: Boolean(kv) });
+      }
+
+      if (path === "/api/research" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const topic = String(body.topic || body.label || "Peluang 2027").trim();
+        const prompt = `Berikan 5 sudut pandang artikel SEO 2027 yang segar dan belum basi untuk topik "${topic}" di blog MANCING DOLAR.`;
+        const ai = (await callWorkersAI(env, prompt, 1200, 0.7)) || (await callGemini(env, prompt, 1200, 0.7));
+        return jsonResponse({ ok: true, topic, ideasText: ai?.text || "", source: ai?.model || "fallback" });
+      }
+
+      if (path === "/api/chat" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const persona = body.persona === "gpt" ? "Mimi GPT Merah" : "Mimi Gemini Ungu";
+        const message = String(body.message || "").trim();
+        const prompt = `Kamu adalah ${persona} di Mimi Studio (fokus 2027, praktis, tanpa basa-basi). Jawab pesan berikut dalam bahasa Indonesia: ${message}`;
+        const ai = (await callWorkersAI(env, prompt, 1400, 0.7)) || (await callGemini(env, prompt, 1400, 0.7));
+        return jsonResponse({ ok: true, persona, reply: ai?.text || "Koneksi AI sedang sibuk, coba ulangi sebentar lagi.", source: ai?.model || "fallback" });
+      }
+
+      if (path === "/api/image" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const prompt = String(body.prompt || body.topic || "editorial").trim();
+        const label = String(body.label || "MANCING DOLAR").trim();
+        const urls = buildDomainImageUrls(prompt, label, Number(body.seed || 404));
+        return jsonResponse({ ok: true, imageUrl: urls.src, fallbackUrl: urls.fallbackSrc, source: "topic_photo_router" });
+      }
+
+      if (path === "/api/video-scenes" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const mode = ALLOWED_VIDEO_MODES[body.mode] ? body.mode : "si_nila_merah";
+        const topic = String(body.topic || "Petualangan 2027").trim();
+        return jsonResponse({
+          ok: true,
+          mode,
+          modeLabel: ALLOWED_VIDEO_MODES[mode],
+          scenes: [
+            { scene: 1, visual: `${topic} — pembuka visual 2027`, narration: `Mari mulai bahas ${topic} dengan cara paling sederhana.` },
+            { scene: 2, visual: `${topic} — contoh praktik di lapangan`, narration: `Lihat bagaimana langkah kecil memberi dampak nyata.` },
+            { scene: 3, visual: `${topic} — ringkasan & ajakan aksi`, narration: `${SLOGAN}.` },
+          ],
+        });
+      }
+
+      if (path === "/api/muse/dispatch" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        return jsonResponse({ ok: true, dispatched: true, target: body.target || "article", slogan: SLOGAN });
+      }
+
       if (path === "/api/draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const label = String(body.label || "Trending Topik").trim();
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
         const title = sharpenSeoTitle(body.title || label, label, periodLabel);
-        const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, mendalam, minimal 900 kata untuk blog MANCING DOLAR (${periodLabel}). Judul: "${title}", Label: "${label}". Gunakan <h2> judul, 4 subjudul <h3> (masing-masing minimal 2 paragraf dan daftar <ul>), lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>, tanpa watermark.`;
-
-        const ai = await callWorkersAI(env, prompt, 3600, 0.65);
-        let html = ai?.text ? cleanHtmlQa(ai.text) : "";
-        if (countWords(html) < 350) {
-          const safeT = escapeHtmlAttr(title);
-          const safeL = escapeHtmlAttr(label);
-          html = `<h2>${safeT}</h2>
-<p>Isu <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> menuntut perhatian yang lebih terukur memasuki tahun 2027. Pembahasan tidak cukup berhenti pada slogan, melainkan perlu mengurai pemicu di lapangan, beban biaya, serta dampak jangka panjang bagi masyarakat.</p>
-<h3>1. Kondisi Aktual & Akar Masalah</h3>
-<p>Di berbagai daerah, perubahan pola konsumsi dan tekanan iklim membuat pengelolaan <strong>${safeL}</strong> menghadapi tantangan ganda. Ketidakselarasan antara regulasi, infrastruktur dasar, dan kebiasaan harian sering memperlebar jarak antara rencana dan hasil nyata.</p>
-<ul><li>Pemetaan titik rawan belum diperbarui secara berkala.</li><li>Koordinasi lintas pihak masih berjalan parsial.</li><li>Evaluasi dampak sering baru dilakukan setelah masalah membesar.</li></ul>
-<h3>2. Dampak Ekonomi & Sosial</h3>
-<p>Ketika masalah dibiarkan berlarut, biaya pemulihan selalu lebih mahal dibanding pencegahan. Pelaku usaha kecil, komunitas lokal, dan rumah tangga menjadi pihak pertama yang merasakan imbasnya.</p>
-<h3>3. Strategi Eksekusi yang Realistis</h3>
-<p>Pendekatan paling masuk akal adalah memulai dari proyek percontohan dengan indikator jelas, anggaran terkontrol, dan pelaporan terbuka agar publik bisa memantau kemajuannya.</p>
-<h3>Kesimpulan</h3>
-<p>Menjawab tantangan <strong>${safeT}</strong> membutuhkan disiplin data, konsistensi lintas sektor, serta keberanian menghentikan program yang tidak berdampak.</p>`;
-        }
-        html = attachArticleFigures(html, title, label);
+        const gen = await generateArticleBody(env, title, label, periodLabel);
+        let html = attachArticleFigures(gen.html, title, label);
         html = ensureClosingAndFaq(html);
 
         return jsonResponse({
@@ -319,11 +402,11 @@ export default {
           title,
           html,
           wordCount: countWords(html),
-          source: ai?.model || "structured_fallback",
+          source: gen.source,
         });
       }
 
-      if (path === "/api/push-draft" && request.method === "POST") {
+if (path === "/api/push-draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const title = cleanTitleQa(body.title || "", "");
         const content = ensureClosingAndFaq(cleanHtmlQa(body.content || ""));
