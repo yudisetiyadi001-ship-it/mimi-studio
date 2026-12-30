@@ -363,33 +363,115 @@ async function generateArticleBody(env, title, label, periodLabel, includeYear) 
 
   const safeT = escapeHtmlAttr(title);
   const safeL = escapeHtmlAttr(label);
-  const isFood = /makanan|kuliner|resep|olahan|porsi|umkm/i.test(`${title} ${label}`);
-  const sec1Title = isFood ? "1. Standar Porsi, Gramasi &amp; HPP per Sajian" : "1. Peluang Nilai &amp; Sumber Cuan Nyata";
-  const sec1Bullets = isFood
-    ? `<li><strong>Timbangan digital wajib:</strong> tetapkan gramasi protein, bumbu, dan kemasan agar margin tidak bocor.</li><li><strong>Varian bundling:</strong> gabungkan menu utama + minuman/pelengkap dengan kenaikan nilai tambah 15–25%.</li><li><strong>Kontrol susut bahan:</strong> catat sisa potong/pre-order harian agar stok tidak mengendap.</li>`
-    : `<li><strong>Identifikasi masalah nyata:</strong> pilih kebutuhan harian yang berulang dengan biaya akuisisi rendah.</li><li><strong>Paket bernilai tambah:</strong> kombinasikan panduan, template, atau layanan pendampingan singkat.</li><li><strong>Uji pasar mikro:</strong> validasi 10–20 pembeli awal sebelum menambah stok besar.</li>`;
+  const combined = `${title} ${label}`.toLowerCase();
+
+  // Deteksi domain universal (bukan cuma otomotif/kuliner/tani)
+  const domain =
+    /makanan|kuliner|resep|olahan|porsi|umkm|kopi|snack|kue/.test(combined) ? "kuliner" :
+    /otomotif|mobil|motor|bengkel|mesin|oli|bbm/.test(combined) ? "otomotif" :
+    /tani|kebun|budidaya|berkebun|porang|jahe|maggot|pupuk|ternak/.test(combined) ? "agribisnis" :
+    /ai|aplikasi|software|digital|seo|blogger|kode|web|data|teknologi|keamanan/.test(combined) ? "teknologi" :
+    /sejarah|fakta|sains|fisika|matematika|astronomi|edukasi|penelitian/.test(combined) ? "sains_sejarah" :
+    /kesehatan|mental|tidur|nutrisi|olahraga|gaya hidup/.test(combined) ? "kesehatan_edukasi" :
+    /keuangan|investasi|saham|reksa|pajak|anggaran|cuan|monetisasi/.test(combined) ? "keuangan" :
+    "umum";
+
+  const profiles = {
+    kuliner: {
+      sec1: "1. Standar Porsi, Gramasi &amp; Biaya Bahan",
+      lead1: "Kualitas rasa yang stabil lahir dari takaran yang terukur, penyimpanan bahan yang benar, dan alur masak yang tidak berubah saat ramai.",
+      b1: "<strong>Timbangan &amp; takaran baku:</strong> catat gramasi bahan utama dan bumbu agar rasa konsisten.",
+      b2: "<strong>Bundling bernilai tambah:</strong> padukan menu inti dengan pelengkap yang margin-nya sehat.",
+      b3: "<strong>Kontrol susut harian:</strong> pisahkan stok siap jual dengan cadangan agar tidak terbuang.",
+      m1: ["Batch Kecil / Pre-Order", "Minim stok mati", "Dapur rumahan &amp; uji rasa", "Jadwal kirim ketat"],
+      m2: ["Paket Langganan", "Arus kas berulang", "Kantor &amp; komunitas", "Konsistensi kemasan"],
+      m3: ["Edukasi Resep + Produk", "Kepercayaan tinggi", "Kreator &amp; UMKM", "Klaim harus jujur"],
+    },
+    otomotif: {
+      sec1: "1. Diagnostik Gejala, Komponen &amp; Estimasi Biaya",
+      lead1: "Membaca gejala sejak dini mencegah kerusakan berantai yang jauh lebih mahal daripada perawatan rutin.",
+      b1: "<strong>Pisahkan gejala &amp; akar masalah:</strong> bedakan bunyi/getaran ringan dari keausan komponen inti.",
+      b2: "<strong>Rincian biaya transparan:</strong> pisahkan jasa, suku cadang, dan cadangan tak terduga.",
+      b3: "<strong>Catatan servis berkala:</strong> simpan riwayat kilometer dan penggantian fluida.",
+      m1: ["Inspeksi &amp; Tune-Up", "Cegah mogok mendadak", "Pemilik kendaraan harian", "Salah baca kode"],
+      m2: ["Layanan Panggilan", "Hemat waktu antre", "Pekerja &amp; keluarga", "Batas alat lapangan"],
+      m3: ["Panduan + Suku Cadang", "Edukasi kuat", "Bengkel &amp; kanal ulasan", "Stok part lambat"],
+    },
+    agribisnis: {
+      sec1: "1. Kesesuaian Lahan, Bibit &amp; Manajemen Panen",
+      lead1: "Keberhasilan budidaya sangat ditentukan oleh kecocokan varietas dengan kondisi mikro dan ketepatan waktu panen.",
+      b1: "<strong>Seleksi bibit adaptif:</strong> sesuaikan dengan pH, drainase, dan iklim setempat.",
+      b2: "<strong>Pemupukan &amp; pemantauan:</strong> jadwalkan cek hama rutin sebelum serangan meluas.",
+      b3: "<strong>Jalur serap hasil:</strong> petakan pembeli atau pengolahan lanjutan sejak awal.",
+      m1: ["Uji Petak / Media", "Risiko modal rendah", "Petani pemula", "Cuaca ekstrem"],
+      m2: ["Kontrak / Kemitraan", "Kepastian serap", "Kelompok tani", "Syarat mutu ketat"],
+      m3: ["Olahan Pascapanen", "Nilai jual naik", "UMKM lokal", "Biaya simpan"],
+    },
+    teknologi: {
+      sec1: "1. Arsitektur Kebutuhan, Latensi &amp; Total Biaya",
+      lead1: "Alat yang paling canggih belum tentu paling tepat jika menambah beban perawatan atau mengunci data.",
+      b1: "<strong>Fokus pada alur inti:</strong> ukur waktu selesai tugas nyata, bukan jumlah fitur.",
+      b2: "<strong>Hitung biaya tersembunyi:</strong> perhitungkan kuota, penyimpanan, dan batas API.",
+      b3: "<strong>Cadangan &amp; portabilitas:</strong> pastikan ekspor data mudah dipindahkan.",
+      m1: ["Stack Minimalis", "Cepat di-deploy", "Tim kecil &amp; solo", "Batas limit gratis"],
+      m2: ["Hybrid Cloud", "Keseimbangan biaya", "Produk bertumbuh", "Kompleksitas ops"],
+      m3: ["Template &amp; Workflow", "Mudah direplikasi", "Kreator &amp; agensi", "Perlu update rutin"],
+    },
+    sains_sejarah: {
+      sec1: "1. Konteks Peristiwa, Bukti &amp; Cara Membaca Data",
+      lead1: "Memahami latar belakang dan keterbatasan metode pengukuran membantu kita menarik kesimpulan yang proporsional.",
+      b1: "<strong>Telusuri sumber primer:</strong> bedakan laporan langsung, ringkasan, dan tafsir ulang.",
+      b2: "<strong>Perhatikan skala &amp; definisi:</strong> cek satuan, rentang waktu, dan pengecualian.",
+      b3: "<strong>Hindari anakronisme:</strong> nilai keputusan masa lalu sesuai konteks zamannya.",
+      m1: ["Kronologi Berbasis Sumber", "Akurasi tinggi", "Pembaca umum &amp; pelajar", "Arsip terbatas"],
+      m2: ["Perbandingan Lintas Era", "Pola berulang terlihat", "Riset &amp; konten", "Bias seleksi"],
+      m3: ["Ringkasan Visual &amp; Glosarium", "Mudah dicerna", "Kelas &amp; media sosial", "Penyederhanaan berlebih"],
+    },
+    kesehatan_edukasi: {
+      sec1: "1. Prinsip Dasar, Kebiasaan &amp; Batas Aman",
+      lead1: "Perubahan kebiasaan yang bertahan lama biasanya bertumpu pada konsistensi kecil, bukan ekstrem sesaat.",
+      b1: "<strong>Patokan realistis:</strong> mulai dari durasi pendek yang bisa dipertahankan setiap hari.",
+      b2: "<strong>Pantau sinyal tubuh:</strong> hentikan atau sesuaikan jika muncul kelelahan berlebih.",
+      b3: "<strong>Rujukan profesional:</strong> konsultasikan kondisi khusus ke tenaga ahli terkait.",
+      m1: ["Rutinitas Bertahap", "Mudah diikuti", "Pemula", "Mudah bosan"],
+      m2: ["Jurnal Evaluasi Mingguan", "Terukur", "Pelaku mandiri", "Butuh disiplin"],
+      m3: ["Pendampingan Terstruktur", "Akuntabilitas kuat", "Komunitas", "Biaya program"],
+    },
+    keuangan: {
+      sec1: "1. Arus Kas, Risiko Likuiditas &amp; Horizon Waktu",
+      lead1: "Keputusan finansial yang sehat selalu menempatkan keamanan dana darurat sebelum mengejar imbal hasil tinggi.",
+      b1: "<strong>Pisahkan pos dana:</strong> bedakan kebutuhan wajib, cadangan, dan alokasi risiko.",
+      b2: "<strong>Pahami biaya &amp; pajak:</strong> hitung hasil bersih setelah potongan dan inflasi.",
+      b3: "<strong>Disiplin porsi:</strong> hindari menempatkan seluruh dana pada satu instrumen.",
+      m1: ["Akumulasi Bertahap", "Menekan timing risk", "Pekerja &amp; keluarga", "Imbal bertahap"],
+      m2: ["Diversifikasi Lintas Kelas", "Redam volatilitas", "Portofolio menengah", "Perlu rebalancing"],
+      m3: ["Riset Fundamental", "Keputusan sadar", "Investor mandiri", "Informasi bias"],
+    },
+    umum: {
+      sec1: "1. Kerangka Utama, Indikator &amp; Titik Kritis",
+      lead1: "Setiap topik menjadi lebih mudah dikuasai ketika dipecah menjadi kriteria yang bisa diuji dan dibandingkan.",
+      b1: "<strong>Definisi operasional:</strong> tetapkan ukuran sukses sejak awal.",
+      b2: "<strong>Cek asumsi tersembunyi:</strong> uji bagian yang paling mahal jika salah.",
+      b3: "<strong>Catatan evaluasi:</strong> simpan alasan di balik setiap perubahan.",
+      m1: ["Pendekatan Bertahap", "Minim kejutan", "Eksplorasi awal", "Lebih lambat di awal"],
+      m2: ["Standar Terdokumentasi", "Mudah diwariskan", "Operasional rutin", "Butuh review berkala"],
+      m3: ["Kolaborasi &amp; Umpan Balik", "Koreksi cepat", "Proyek lintas peran", "Koordinasi ekstra"],
+    },
+  };
+
+  const p = profiles[domain] || profiles.umum;
+  const paras = [
+    `<p>Sesuai semangat <strong>${SLOGAN}</strong>, artikel <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> disusun agar tetap relevan lintas topik—tanpa mengunci pembahasan pada satu sektor sempit.</p>`,
+    `<h3>${p.sec1}</h3><p>${p.lead1}</p><ul><li>${p.b1}</li><li>${p.b2}</li><li>${p.b3}</li></ul>`,
+    `<h3>2. Perbandingan Pendekatan &amp; Trade-Off</h3><table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;"><thead><tr style="background:#f1f5f9;text-align:left;"><th style="border:1px solid #cbd5e1;padding:8px;">Pendekatan</th><th style="border:1px solid #cbd5e1;padding:8px;">Keunggulan</th><th style="border:1px solid #cbd5e1;padding:8px;">Cocok Untuk</th><th style="border:1px solid #cbd5e1;padding:8px;">Risiko Utama</th></tr></thead><tbody><tr><td style="border:1px solid #cbd5e1;padding:8px;">${p.m1[0]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m1[1]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m1[2]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m1[3]}</td></tr><tr><td style="border:1px solid #cbd5e1;padding:8px;">${p.m2[0]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m2[1]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m2[2]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m2[3]}</td></tr><tr><td style="border:1px solid #cbd5e1;padding:8px;">${p.m3[0]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m3[1]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m3[2]}</td><td style="border:1px solid #cbd5e1;padding:8px;">${p.m3[3]}</td></tr></tbody></table>`,
+    `<h3>3. Rencana Eksekusi 30–60–90 Hari</h3><p><strong>Hari 1–30:</strong> tetapkan target terukur, kumpulkan bukti awal, dan jalankan uji coba kecil.</p><p><strong>Hari 31–60:</strong> rapikan bagian yang paling sering menimbulkan hambatan atau pertanyaan.</p><p><strong>Hari 61–90:</strong> perluas cakupan hanya setelah metrik utama stabil.</p>`,
+    `<h3>4. Mitigasi Risiko &amp; Keberlanjutan</h3><p>Jaga batas aman kapasitas, hindari keputusan impulsif saat tren memuncak, dan dokumentasikan setiap perubahan agar tidak mengulang kesalahan yang sama.</p>`,
+    `<h3>Kesimpulan</h3><p><strong>${safeT}</strong> akan memberi hasil yang jauh lebih konsisten ketika kerangka evaluasinya seragam di semua bidang, lalu diisi dengan detail spesifik topik yang sedang dikerjakan.</p>`,
+  ];
   const html = `<h2>${safeT}</h2>
-<p>Sesuai semangat <strong>${SLOGAN}</strong>, pembahasan <strong>${safeT}</strong> di kategori <strong>${safeL}</strong> diarahkan pada manfaat praktis, ide peluang usaha yang bisa dieksekusi, serta perlindungan margin.</p>
-<h3>${sec1Title}</h3>
-<p>Banyak usaha kehilangan keuntungan bukan karena kurang pembeli, melainkan karena variasi eksekusi yang tidak terdokumentasi dan biaya tersembunyi yang baru disadari di akhir bulan.</p>
-<ul>${sec1Bullets}</ul>
-<h3>2. Perbandingan Model Bisnis &amp; Peluang</h3>
-<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;">
-  <thead><tr style="background:#f1f5f9;text-align:left;"><th style="border:1px solid #cbd5e1;padding:8px;">Model</th><th style="border:1px solid #cbd5e1;padding:8px;">Keunggulan</th><th style="border:1px solid #cbd5e1;padding:8px;">Cocok Untuk</th><th style="border:1px solid #cbd5e1;padding:8px;">Catatan Risiko</th></tr></thead>
-  <tbody>
-    <tr><td style="border:1px solid #cbd5e1;padding:8px;">Pre-Order Terukur</td><td style="border:1px solid #cbd5e1;padding:8px;">Minim stok mati</td><td style="border:1px solid #cbd5e1;padding:8px;">Pemula &amp; rumahan</td><td style="border:1px solid #cbd5e1;padding:8px;">Disiplin jadwal kirim</td></tr>
-    <tr><td style="border:1px solid #cbd5e1;padding:8px;">Paket Langganan</td><td style="border:1px solid #cbd5e1;padding:8px;">Arus kas berulang</td><td style="border:1px solid #cbd5e1;padding:8px;">Komunitas &amp; lokal</td><td style="border:1px solid #cbd5e1;padding:8px;">Jaga konsistensi mutu</td></tr>
-    <tr><td style="border:1px solid #cbd5e1;padding:8px;">Edukasi + Produk</td><td style="border:1px solid #cbd5e1;padding:8px;">Kepercayaan tinggi</td><td style="border:1px solid #cbd5e1;padding:8px;">Kreator &amp; UMKM</td><td style="border:1px solid #cbd5e1;padding:8px;">Kejujuran klaim</td></tr>
-  </tbody>
-</table>
-<h3>3. Langkah Eksekusi 30 Hari</h3>
-<p><strong>Minggu 1–2:</strong> susun lembar HPP, foto produk asli tanpa teks menyesatkan, dan siapkan skrip penawaran singkat.</p>
-<p><strong>Minggu 3–4:</strong> kumpulkan testimoni nyata, perbaiki titik komplain terbanyak, dan alokasikan sebagian laba untuk cadangan modal.</p>
-<h3>4. Mitigasi Risiko &amp; Keberlanjutan</h3>
-<p>Hindari perang harga; menangkan loyalitas lewat kejelasan manfaat, ketepatan waktu, dan pelayanan purna jual.</p>
-<h3>Kesimpulan</h3>
-<p><strong>${safeT}</strong> akan memberi dampak berkelanjutan ketika ide peluang dipadukan dengan disiplin hitung biaya dan kebermanfaatan bagi pembaca.</p>`;
-  return { html, source: "structured_fallback_2027", debug: { workersAiOk: false, geminiOk: false, aiErr: ai?.error || "", gemErr: gem?.error || "" } };
+${paras.join("
+")}`;
+  return { html, source: `universal_fallback_${domain}`, debug: { domain, workersAiOk: false, geminiOk: false, aiErr: ai?.error || "", gemErr: gem?.error || "" } };  return { html, source: "structured_fallback_2027", debug: { workersAiOk: false, geminiOk: false, aiErr: ai?.error || "", gemErr: gem?.error || "" } };
 }
 
 async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
@@ -436,7 +518,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.7", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.9", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -518,7 +600,7 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          source: "turbo-v6.3.7",
+          source: "turbo-v6.3.9",
           scenes: [
             { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
             { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
@@ -543,30 +625,14 @@ export default {
         let html = ensureClosingAndFaq(gen.html);
         let imgDebug = null;
         if (body.includeImages !== false && !/<img\b/i.test(html)) {
-          const combined = `${seo.title} ${label}`.toLowerCase();
-          const isFoodTopic = /makanan|kuliner|resep|olahan|porsi|umkm|kopi|snack|kue/.test(combined);
-          const isTechTopic = /ai|aplikasi|software|digital|seo|blogger|kode|web|data/.test(combined);
-          const isAgriTopic = /tani|kebun|budidaya|porang|jahe|maggot|pupuk|ternak|berkebun/.test(combined);
-          const heroPrompt = isFoodTopic
-            ? `Authentic Indonesian food photography for "${seo.title}", plated dish & fresh ingredients, natural daylight, editorial magazine style`
-            : isTechTopic
-              ? `Modern digital creator setup showing clean analytics dashboard & notebook, "${seo.title}", crisp editorial photography`
-              : isAgriTopic
-                ? `Indonesian sustainable agriculture & harvest inspection, "${seo.title}", natural daylight documentary photography`
-                : `Documentary editorial photography directly depicting "${seo.title}" in Indonesia, realistic context, no generic stock office`;
+          const heroPrompt = `Editorial documentary photography representing "${seo.title}" in the context of "${label}" in Indonesia, natural lighting, realistic details, clean composition, no text, no watermark`;
           const heroGen = await generateRealImageDataUrl(env, heroPrompt, "16:9");
           imgDebug = { heroSource: heroGen.source, heroErr: heroGen.error || "" };
           if (heroGen.ok && heroGen.dataUrl) {
             const heroImg = `<figure style="margin:14px 0;"><img src="${heroGen.dataUrl}" alt="${escapeHtmlAttr(seo.title)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
             html = html.replace(/(<\/h2>)/i, `$1\n${heroImg}`);
           }
-          const midPrompt = isFoodTopic
-            ? `Close-up ingredient weighing scale and recipe prep notes for "${seo.title}", clean kitchen counter`
-            : isTechTopic
-              ? `Workflow diagram sketch on desk with smartphone & laptop for "${seo.title}", crisp overhead photo`
-              : isAgriTopic
-                ? `Soil quality check and harvest sorting crates for "${seo.title}", realistic field photo`
-                : `Practical checklist and unit cost notes related to "${seo.title}", clean flatlay photography`;
+          const midPrompt = `Close-up practical workspace or field evidence related to "${seo.title}" (${label}), crisp overhead editorial photo, no text, no watermark`;
           const midGen = await generateRealImageDataUrl(env, midPrompt, "16:9");
           imgDebug.midSource = midGen.source;
           imgDebug.midErr = midGen.error || "";
