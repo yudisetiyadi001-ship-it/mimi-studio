@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.3.4</title>
+  <title>Mimi Studio — Mesin Turbo v6.3.5</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -231,6 +231,7 @@
           </div>
         </div>
 
+        <div id="artPreviewStrip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
         <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 5 menit baca, gambar akurat, kotak tips hijau & kotak ringkasan biru) akan muncul di sini..."></textarea>
 
         <div class="action-bar-4">
@@ -910,7 +911,12 @@
         saveCache();
         const words = data.wordCount || countWords(cleanHtml);
         const mins = data.readingMinutes || Math.max(5, Math.ceil(words / 220));
-        $("pushStatusBox").textContent = `Gambar tersemat: ${imgCount} • Sumber: ${data.source || "ok"}`;
+        const strip = $("artPreviewStrip");
+        if (strip) {
+          const srcs = [...cleanHtml.matchAll(/<img[^>]+src="([^"]+)"/gi)].map(m => m[1]);
+          strip.innerHTML = srcs.map((src, i) => `<img src="${escapeHtml(src)}" alt="Preview ${i+1}" style="height:72px;border-radius:8px;border:1px solid var(--border);object-fit:cover;" />`).join("");
+        }
+        $("pushStatusBox").textContent = `Gambar tersemat: ${imgCount} • Sumber: ${data.source || "ok"} • Slogan aktif`;
         toast(`Draf siap (${words} kata • ${imgCount} gambar • ~${mins} mnt baca)`);
       } catch (err) {
         toast(`Gagal buat AI: ${err.message}`);
