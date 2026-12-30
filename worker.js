@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.15)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.16)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -99,14 +99,14 @@ function cleanTitleQa(raw = "", fallback = "") {
     .replace(/\bvbnetphphtml\b/gi, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!t || t.length < 6) t = fallback;
+  if (!t || t.length < 4) t = fallback;
   return t.slice(0, 110);
 }
 
 function isLabelOnlyTitle(title = "", label = "") {
   const a = String(title || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const b = String(label || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  return !a || a === b || a.length < 10;
+  return !a || a === b || a === "strategi" || a.length < 10;
 }
 
 function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
@@ -116,8 +116,8 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
     .replace(/\s*[-—|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat|panduan praktis\s*&\s*analisis)\s*$/i, "")
     .trim();
   const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2026";
-  if (isLabelOnlyTitle(t, label) || /strategi praktis, risiko & cara memulai/i.test(t)) {
-    const base = t && t.length >= 4 ? t : label;
+  if (isLabelOnlyTitle(t, label) || /strategi praktis, risiko & cara memulai/i.test(t) || /^strategi\s*\(/i.test(t)) {
+    const base = t && t.length >= 4 && !/^strategi$/i.test(t) ? t : label;
     const angles = [
       `Cara Memulai ${base} yang Menguntungkan (${periodLabel || yr})`,
       `Strategi ${base}: Risiko Nyata & Langkah Eksekusi`,
@@ -446,7 +446,7 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
         errors.push("gemini-image:no_inline_data");
       } else {
         const errTxt = await res.text().catch(() => "");
-        errors.push(`gemini-image:HTTP_${res.status}:${errTxt.slice(0, 90)}`);
+        errors.push(`gemini-image:HTTP_${res.status}:${errTxt.slice(0, 80)}`);
       }
     } catch (err) {
       errors.push(`gemini-image:${err?.message || "fetch_error"}`);
@@ -456,40 +456,33 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
   }
 
   if (env?.AI && typeof env.AI.run === "function") {
-    const fluxModels = [
-      "@cf/black-forest-labs/flux-1-schnell",
-      "@cf/stabilityai/stable-diffusion-xl-base-1.0",
-    ];
-    for (const model of fluxModels) {
-      try {
-        const fluxRes = await env.AI.run(model, {
-          prompt: cleanPrompt,
-          num_steps: 4,
-        });
-        if (fluxRes instanceof ArrayBuffer || ArrayBuffer.isView(fluxRes)) {
-          const bytes = fluxRes instanceof ArrayBuffer ? new Uint8Array(fluxRes) : new Uint8Array(fluxRes.buffer, fluxRes.byteOffset, fluxRes.byteLength);
-          let bin = "";
-          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-          return {
-            src: `data:image/jpeg;base64,${btoa(bin)}`,
-            caption: safeCaption,
-            source: "workers-ai-flux",
-            error: "",
-          };
-        }
-        const b64 = extractImageBase64(fluxRes);
-        if (b64) {
-          return {
-            src: `data:image/jpeg;base64,${b64}`,
-            caption: safeCaption,
-            source: "workers-ai-flux",
-            error: "",
-          };
-        }
-        errors.push(`${model}:empty_image`);
-      } catch (err) {
-        errors.push(`${model}:${err?.message || "ai_error"}`);
+    try {
+      const fluxRes = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+        prompt: cleanPrompt,
+      });
+      if (fluxRes instanceof ArrayBuffer || ArrayBuffer.isView(fluxRes)) {
+        const bytes = fluxRes instanceof ArrayBuffer ? new Uint8Array(fluxRes) : new Uint8Array(fluxRes.buffer, fluxRes.byteOffset, fluxRes.byteLength);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return {
+          src: `data:image/jpeg;base64,${btoa(bin)}`,
+          caption: safeCaption,
+          source: "workers-ai-flux",
+          error: "",
+        };
       }
+      const b64 = extractImageBase64(fluxRes);
+      if (b64) {
+        return {
+          src: `data:image/jpeg;base64,${b64}`,
+          caption: safeCaption,
+          source: "workers-ai-flux",
+          error: "",
+        };
+      }
+      errors.push("flux-1-schnell:empty_image");
+    } catch (err) {
+      errors.push(`flux-1-schnell:${err?.message || "ai_error"}`);
     }
   } else {
     errors.push("workers-ai:missing_binding");
@@ -708,7 +701,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.15",
+        version: "turbo-v6.2.16",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
@@ -884,7 +877,13 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           } catch (_) {}
         }
         if (!title || isLabelOnlyTitle(title, label)) {
-          title = sharpenSeoTitle(`Strategi ${baseTopic} (${periodLabel})`, label, includeYearInTitle ? periodLabel : "");
+          title = sharpenSeoTitle(
+            baseTopic && baseTopic.toLowerCase() !== label.toLowerCase()
+              ? `Cara Menerapkan ${baseTopic} Secara Konsisten`
+              : `Peluang & Risiko ${label} yang Sering Terlewat`,
+            label,
+            includeYearInTitle ? periodLabel : ""
+          );
         }
 
         const prompt = buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle);
@@ -946,7 +945,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
     </tr>
     <tr>
       <td style="border:1px solid #cbd5e1;padding:8px;">Minggu 2–3</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Uji draf, 3 visual bersih &amp; struktur FAQ</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Uji draf, visual bersih &amp; struktur FAQ</td>
       <td style="border:1px solid #cbd5e1;padding:8px;">Retensi baca naik &amp; klik stabil</td>
     </tr>
   </tbody>
@@ -979,7 +978,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         const usedFallbackImages = imageSources.some((s) => s === "svg_fallback");
 
         const description = clampDesc(
-          `${title}. Panduan mendalam, analisis nyata, dan langkah praktis untuk kategori ${label}.`,
+          `${title}: analisis dampak, risiko utama, dan langkah praktis ${label}.`,
           150
         );
         const permalink = makeSlug(title);
