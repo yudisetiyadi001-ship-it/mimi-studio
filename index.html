@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.3.0</title>
+  <title>Mimi Studio — Mesin Turbo v6.3.1</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -313,8 +313,8 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_3_0";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_3_0";
+    const CACHE_KEY = "mimi_turbo_cache_v6_3_1";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_3_1";
 
     const DEFAULT_BLUEPRINT = [
       { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: "Riset sudut pandang & hook" },
@@ -405,24 +405,77 @@
       });
     }
 
-    function saveCache() {
+    const WP_DB_NAME = "mimi_studio_wp_db";
+    const WP_STORE = "wallpapers";
+
+    function openWallpaperDb() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) return reject(new Error("no_idb"));
+        const req = indexedDB.open(WP_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(WP_STORE)) db.createObjectStore(WP_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("idb_open_error"));
+      });
+    }
+
+    async function saveWallpaperToDb(dataUrl) {
       try {
-        const core = { ...state, wallpaperDataUrl: "" };
-        localStorage.setItem(CACHE_KEY, JSON.stringify(core));
+        const db = await openWallpaperDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(WP_STORE, "readwrite");
+          const store = tx.objectStore(WP_STORE);
+          if (dataUrl) store.put(dataUrl, WALLPAPER_KEY);
+          else store.delete(WALLPAPER_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        return true;
+      } catch (_) {
+        try {
+          if (dataUrl) localStorage.setItem(WALLPAPER_KEY, dataUrl);
+          else localStorage.removeItem(WALLPAPER_KEY);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+    }
+
+    async function loadWallpaperFromDb() {
+      try {
+        const db = await openWallpaperDb();
+        const val = await new Promise((resolve, reject) => {
+          const tx = db.transaction(WP_STORE, "readonly");
+          const req = tx.objectStore(WP_STORE).get(WALLPAPER_KEY);
+          req.onsuccess = () => resolve(req.result || "");
+          req.onerror = () => reject(req.error);
+        });
+        if (val) return val;
       } catch (_) {}
       try {
-        if (state.wallpaperDataUrl) {
-          localStorage.setItem(WALLPAPER_KEY, state.wallpaperDataUrl);
-          if (state.wallpaperDataUrl.length < 350000) {
-            window.name = "MIMI_WP:" + state.wallpaperDataUrl;
-          }
-        } else {
-          localStorage.removeItem(WALLPAPER_KEY);
-          if (window.name && window.name.startsWith("MIMI_WP:")) window.name = "";
-        }
+        return localStorage.getItem(WALLPAPER_KEY) || "";
       } catch (_) {
-        toast("Memori browser penuh — coba pilih gambar wallpaper yang lebih kecil.");
+        return "";
       }
+    }
+
+    function saveCache() {
+      try {
+        const slimMessages = (state.messages || []).slice(-25).map(m => ({
+          ...m,
+          imageSrc: (m.imageSrc && m.imageSrc.length > 250000) ? "" : m.imageSrc
+        }));
+        const core = { ...state, wallpaperDataUrl: "", messages: slimMessages };
+        localStorage.setItem(CACHE_KEY, JSON.stringify(core));
+      } catch (_) {}
+      saveWallpaperToDb(state.wallpaperDataUrl).then((ok) => {
+        if (!ok && state.wallpaperDataUrl) {
+          toast("Penyimpanan wallpaper gagal — coba gambar lebih kecil.");
+        }
+      });
     }
 
     function loadCache() {
@@ -438,13 +491,12 @@
           }
         }
       } catch (_) {}
-      try {
-        const wp = localStorage.getItem(WALLPAPER_KEY);
-        if (wp) state.wallpaperDataUrl = wp;
-        else if (window.name && window.name.startsWith("MIMI_WP:")) {
-          state.wallpaperDataUrl = window.name.slice("MIMI_WP:".length);
+      loadWallpaperFromDb().then((wp) => {
+        if (wp) {
+          state.wallpaperDataUrl = wp;
+          applyWallpaper();
         }
-      } catch (_) {}
+      });
     }
 
     function applyWallpaper() {
@@ -945,7 +997,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        state.wallpaperDataUrl = await compressImageToDataUrl(file, 1080, 0.72);
+        state.wallpaperDataUrl = await compressImageToDataUrl(file, 800, 0.65);
         applyWallpaper();
         saveCache();
         toast("Wallpaper dikompres & disimpan");

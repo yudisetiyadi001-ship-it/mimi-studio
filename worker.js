@@ -185,13 +185,13 @@ async function generateRealImageDataUrl(env, prompt, ratio = "1:1") {
   const cleanPrompt = `${String(prompt || "editorial photography").slice(0, 260)}, sharp focus, natural lighting, no text, no watermark`;
   const width = ratio === "9:16" ? 768 : ratio === "16:9" ? 1280 : 1024;
   const height = ratio === "9:16" ? 1344 : ratio === "16:9" ? 720 : 1024;
+  const errors = [];
 
-  // 1. Workers AI FLUX (returns PNG/JPEG binary or base64)
   if (env?.AI && typeof env.AI.run === "function") {
     try {
       const fluxRes = await withTimeout(
         env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: cleanPrompt, width, height, num_steps: 4 }),
-        22000,
+        28000,
         "flux_timeout"
       );
       if (fluxRes?.image) {
@@ -200,40 +200,46 @@ async function generateRealImageDataUrl(env, prompt, ratio = "1:1") {
           : uint8ToBase64(new Uint8Array(fluxRes.image));
         return { ok: true, dataUrl: `data:image/jpeg;base64,${b64}`, source: "workers-ai-flux" };
       }
+      errors.push("flux_empty_image");
     } catch (err) {
-      // continue to Gemini Image
+      errors.push(`flux:${err?.message || "err"}`);
     }
+  } else {
+    errors.push("workers_ai_binding_missing");
   }
 
-  // 2. Gemini Image API
   const key = (env.GEMINI_API_KEY || "").trim();
   if (key) {
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(key)}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(key)}`;
       const res = await withTimeout(
         fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            instances: [{ prompt: cleanPrompt }],
-            parameters: { sampleCount: 1, aspectRatio: ratio === "9:16" ? "9:16" : ratio === "16:9" ? "16:9" : "1:1" },
+            contents: [{ parts: [{ text: cleanPrompt }] }],
+            generationConfig: { responseModalities: ["IMAGE"] },
           }),
         }),
-        22000,
+        28000,
         "gemini_image_timeout"
       );
       const data = await res.json().catch(() => ({}));
-      const b64 = data?.predictions?.[0]?.bytesBase64Encoded || "";
-      if (res.ok && b64) {
-        return { ok: true, dataUrl: `data:image/png;base64,${b64}`, source: "gemini-image" };
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const inline = parts.find(p => p?.inlineData?.data)?.inlineData;
+      if (res.ok && inline?.data) {
+        const mime = inline.mimeType || "image/png";
+        return { ok: true, dataUrl: `data:${mime};base64,${inline.data}`, source: "gemini-image" };
       }
-      return { ok: false, dataUrl: "", source: "fallback", error: data?.error?.message || `HTTP ${res.status}` };
+      errors.push(`gemini_img:${data?.error?.message || `HTTP ${res.status}`}`);
     } catch (err) {
-      return { ok: false, dataUrl: "", source: "fallback", error: err?.message || "gemini_image_error" };
+      errors.push(`gemini_img:${err?.message || "err"}`);
     }
+  } else {
+    errors.push("gemini_key_missing");
   }
 
-  return { ok: false, dataUrl: "", source: "fallback", error: "no_image_provider_configured" };
+  return { ok: false, dataUrl: "", source: "fallback", error: errors.join(" | ") };
 }
 
 async function callWorkersAI(env, prompt, maxTokens = 3600, temperature = 0.65) {
@@ -276,17 +282,63 @@ async function callGemini(env, prompt, maxTokens = 3600, temperature = 0.65) {
   return null;
 }
 
+async function callWorkersAIDetailed(env, prompt, maxTokens = 3800, temperature = 0.65) {
+  if (!env?.AI || typeof env.AI.run !== "function") return { ok: false, error: "workers_ai_binding_missing" };
+  const errs = [];
+  for (const model of ["@cf/meta/llama-3.1-8b-instruct", "@cf/mistral/mistral-7b-instruct-v0.1"]) {
+    try {
+      const res = await withTimeout(
+        env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: maxTokens, temperature }),
+        35000,
+        "workers_ai_timeout"
+      );
+      const text = res?.response || res?.result?.response || "";
+      if (text && String(text).trim()) return { ok: true, text: String(text).trim(), model };
+      errs.push(`${model}:empty`);
+    } catch (err) {
+      errs.push(`${model}:${err?.message || "err"}`);
+    }
+  }
+  return { ok: false, error: errs.join(" | ") };
+}
+
+async function callGeminiDetailed(env, prompt, maxTokens = 3800, temperature = 0.65) {
+  const key = (env.GEMINI_API_KEY || "").trim();
+  if (!key) return { ok: false, error: "gemini_key_missing" };
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const res = await withTimeout(
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: maxTokens, temperature },
+        }),
+      }),
+      40000,
+      "gemini_timeout"
+    );
+    const data = await res.json().catch(() => ({}));
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    if (res.ok && text.trim()) return { ok: true, text: text.trim(), model: "gemini-2.5-flash" };
+    return { ok: false, error: data?.error?.message || `HTTP ${res.status}` };
+  } catch (err) {
+    return { ok: false, error: err?.message || "gemini_err" };
+  }
+}
+
 async function generateArticleBody(env, title, label, periodLabel, includeYear) {
   const yearRule = includeYear ? "Boleh menyebut konteks 2027 secara wajar." : "Jangan menempelkan angka tahun di judul; fokus pada prinsip evergreen yang relevan untuk 2027.";
   const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, detail, aplikatif, dan mendalam (target 1100+ kata) untuk blog MANCING DOLAR. Judul: "${title}", Label: "${label}". ${yearRule} Gunakan <h2> judul, 4 subjudul <h3> bernomor dengan paragraf padat, tabel perbandingan <table>, daftar <ul> berbasis indikator nyata, lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>, tanpa tag <svg>.`;
 
-  const ai = await callWorkersAI(env, prompt, 3800, 0.65);
-  if (ai?.text && countWords(cleanHtmlQa(ai.text)) >= 550) {
+  const ai = await callWorkersAIDetailed(env, prompt, 3800, 0.65);
+  if (ai?.ok && countWords(cleanHtmlQa(ai.text)) >= 120) {
     return { html: cleanHtmlQa(ai.text), source: ai.model, debug: { workersAiOk: true, geminiOk: false } };
   }
-  const gem = await callGemini(env, prompt, 3800, 0.65);
-  if (gem?.text && countWords(cleanHtmlQa(gem.text)) >= 450) {
-    return { html: cleanHtmlQa(gem.text), source: gem.model, debug: { workersAiOk: false, geminiOk: true } };
+  const gem = await callGeminiDetailed(env, prompt, 3800, 0.65);
+  if (gem?.ok && countWords(cleanHtmlQa(gem.text)) >= 120) {
+    return { html: cleanHtmlQa(gem.text), source: gem.model, debug: { workersAiOk: false, geminiOk: true, aiErr: ai?.error || "" } };
   }
 
   const safeT = escapeHtmlAttr(title);
@@ -313,7 +365,7 @@ async function generateArticleBody(env, title, label, periodLabel, includeYear) 
 <p>Jaga minimal dua pemasok aktif untuk komponen kritis, batasi penjualan kredit tanpa syarat, dan siapkan dana cadangan operasional minimal tiga minggu.</p>
 <h3>Kesimpulan</h3>
 <p>Keberhasilan <strong>${safeT}</strong> ditentukan oleh disiplin satuan unit, konsistensi mutu, dan evaluasi angka secara berkala.</p>`;
-  return { html, source: "structured_fallback_2027", debug: { workersAiOk: false, geminiOk: false } };
+  return { html, source: "structured_fallback_2027", debug: { workersAiOk: false, geminiOk: false, aiErr: ai?.error || "", gemErr: gem?.error || "" } };
 }
 
 async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
@@ -360,7 +412,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.0", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.1", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -428,7 +480,7 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          source: "turbo-v6.3.0",
+          source: "turbo-v6.3.1",
           scenes: [
             { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
             { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
