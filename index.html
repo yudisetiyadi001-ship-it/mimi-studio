@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.3.3</title>
+  <title>Mimi Studio — Mesin Turbo v6.3.4</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -897,6 +897,7 @@
           includeImages: true
         });
         const cleanHtml = sanitizeArticleHtml(data.html || "");
+        const imgCount = Number(data.imageCount || (cleanHtml.match(/<img\b/gi) || []).length || 0);
         const finalTitle = cleanTitleUi(data.title || $("artTitle").value || "");
         $("artTitle").value = finalTitle;
         $("artDesc").value = clampMetaDesc(data.description || cleanHtml, 150);
@@ -909,7 +910,8 @@
         saveCache();
         const words = data.wordCount || countWords(cleanHtml);
         const mins = data.readingMinutes || Math.max(5, Math.ceil(words / 220));
-        toast(`Draf siap (${words} kata • ~${mins} mnt baca • ${data.source || "ok"})`);
+        $("pushStatusBox").textContent = `Gambar tersemat: ${imgCount} • Sumber: ${data.source || "ok"}`;
+        toast(`Draf siap (${words} kata • ${imgCount} gambar • ~${mins} mnt baca)`);
       } catch (err) {
         toast(`Gagal buat AI: ${err.message}`);
       }

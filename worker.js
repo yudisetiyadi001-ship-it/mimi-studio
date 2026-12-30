@@ -140,7 +140,7 @@ function ensureClosingAndFaq(html = "") {
   return out.trim();
 }
 
-function buildSeoTitleAndDesc(rawTitle = "", label = "MANCING DOLAR", includeYear = false) {
+function buildSeoTitleAndDesc(rawTitle = "", label = "MANCING DOLAR", includeYear = false, seed = 0) {
   const baseRaw = cleanTitleQa(rawTitle, label)
     .replace(/\btrending\s*topik\b/gi, "")
     .replace(/\b202[0-6]\b/g, "2027")
@@ -148,24 +148,44 @@ function buildSeoTitleAndDesc(rawTitle = "", label = "MANCING DOLAR", includeYea
   const yrSuffix = includeYear ? " 2027" : "";
   const lower = `${baseRaw} ${label}`.toLowerCase();
 
+  const templatesByLabel = {
+    aplikasi: [
+      `Rekomendasi ${label} Produktivitas${yrSuffix}: Fitur Inti, Biaya & Alternatif`,
+      `Cara Memilih ${label} Ringan di HP${yrSuffix}: Performa, Privasi & Efisiensi`,
+      `Audit ${label} untuk Kerja Harian${yrSuffix}: Kelebihan, Batasan & Alur Pakai`,
+    ],
+    informasi: [
+      `Bedah ${label} Publik${yrSuffix}: Sumber Valid, Dampak & Cara Verifikasi`,
+      `Peta ${label} yang Wajib Dipahami${yrSuffix}: Fakta Kunci & Implikasinya`,
+      `Panduan Membaca ${label} Secara Kritis${yrSuffix}: Hindari Hoaks & Bias`,
+    ],
+    kuliner: [
+      `Strategi ${label}${yrSuffix}: Hitung HPP, Kemasan & Repeat Order`,
+      `Resep & Standar Porsi ${label}${yrSuffix}: Konsistensi Rasa & Margin`,
+    ],
+  };
+
   let title = baseRaw;
   if (title.length < 18 || title.toLowerCase() === label.toLowerCase()) {
-    if (/hasil bumi|komoditas|panen|rempah|tani|pertanian/.test(lower)) {
-      title = `Panduan ${label}${yrSuffix}: Standar Mutu, HPP & Strategi Jual`;
-    } else if (/kuliner|makanan|resep|olahan|umkm/.test(lower)) {
-      title = `Strategi ${label}${yrSuffix}: Hitung HPP, Kemasan & Repeat Order`;
-    } else if (/lingkungan|sampah|daur|kompos/.test(lower)) {
-      title = `Solusi ${label}${yrSuffix}: Pemilahan Efektif, Biaya & Dampak`;
-    } else if (/otomotif|mobil|motor/.test(lower)) {
-      title = `Analisis ${label}${yrSuffix}: Biaya Perawatan, Efisiensi & Risiko`;
+    let bank = null;
+    if (/aplikasi|software|tools/.test(lower)) bank = templatesByLabel.aplikasi;
+    else if (/informasi|berita|edukasi/.test(lower)) bank = templatesByLabel.informasi;
+    else if (/kuliner|makanan|resep|olahan|umkm/.test(lower)) bank = templatesByLabel.kuliner;
+    if (bank) {
+      title = bank[Math.abs(seed) % bank.length];
     } else {
-      title = `Panduan ${label}${yrSuffix}: Peluang Nyata, Risiko & Langkah Kerja`;
+      const generic = [
+        `Bedah ${label}${yrSuffix}: Mekanisme, Biaya Nyata & Jebakan Umum`,
+        `Panduan Praktis ${label}${yrSuffix}: Checklist Eksekusi & Evaluasi Hasil`,
+        `Studi Kasus ${label}${yrSuffix}: Pola Berhasil vs Penyebab Gagal`,
+      ];
+      title = generic[Math.abs(seed) % generic.length];
     }
   } else if (!includeYear) {
     title = title.replace(/\s*\b202\d\b/g, "").replace(/\s+:/g, ":").trim();
   }
 
-  const desc = `Bahas tuntas ${title.slice(0, 72)} untuk kategori ${label}: struktur biaya, langkah eksekusi, dan mitigasi risiko.`;
+  const desc = `${title.slice(0, 88)} — ringkasan indikator utama, langkah kerja, dan catatan penting untuk ${label}.`;
   return {
     title: title.slice(0, 82),
     description: desc.slice(0, 148),
@@ -412,7 +432,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.3", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.4", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -457,14 +477,19 @@ export default {
         const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
         const histTxt = history.map(h => `${h.role === "user" ? "User" : persona}: ${String(h.text || "").slice(0, 220)}`).join("\n");
         const prompt = [
-          `Kamu adalah ${persona}, asisten pasangan yang hangat, natural, jelas, dan praktis di Mimi Studio (konteks 2027).`,
-          `Aturan bahasa: WAJIB pakai bahasa Indonesia santai tapi jelas. Jangan terjemahkan ulang jawabanmu sendiri. Jangan pakai kata aneh/typo seperti "sagalah". Jawab langsung ke inti.`,
+          `Kamu adalah ${persona}, pasangan ngobrol yang hangat, singkat, jelas, dan membumi di Mimi Studio (2027).`,
+          `Gaya bicara: bahasa Indonesia santai (pakai "aku/kamu" atau "aku/sayang" wajar), tidak kaku, tidak menggurui, tidak sok puitis/filosofis, dan langsung menjawab sapaan/pertanyaan user.`,
+          `Jika user menyapa ("malem sayang", "halo", dll), balas sapaan hangat lalu tawarkan 1-2 hal praktis (ide artikel, gambar, atau video).`,
           histTxt ? `Riwayat singkat:\n${histTxt}` : "",
           `Pesan user: ${message}`
         ].filter(Boolean).join("\n\n");
-        const ai = (await callWorkersAI(env, prompt, 900, 0.65)) || (await callGemini(env, prompt, 900, 0.65));
+        const ai = (await callWorkersAI(env, prompt, 520, 0.55)) || (await callGemini(env, prompt, 520, 0.55));
         let reply = (ai?.text || "").trim();
-        reply = reply.replace(/\n*Translation:[\s\S]*$/i, "").replace(/sagalah/gi, "adalah").trim();
+        reply = reply
+          .replace(/\n*Translation:[\s\S]*$/i, "")
+          .replace(/\(Saya sadar bahwa[^)]*\)/gi, "")
+          .replace(/sagalah/gi, "adalah")
+          .trim();
         return jsonResponse({ ok: true, persona, reply: reply || "Siap, aku di sini. Mau bahas ide artikel, gambar, atau video apa?", source: ai?.model || "fallback" });
       }
 
@@ -489,7 +514,7 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          source: "turbo-v6.3.3",
+          source: "turbo-v6.3.4",
           scenes: [
             { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
             { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
@@ -507,7 +532,9 @@ export default {
         const label = String(body.label || "Trending Topik").trim();
         const includeYear = Boolean(body.includeYearInTitle);
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
-        const seo = buildSeoTitleAndDesc(body.title || label, label, includeYear);
+        const excludeArr = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
+        const seed = excludeArr.length + label.length;
+        const seo = buildSeoTitleAndDesc(body.title || label, label, includeYear, seed);
         const gen = await generateArticleBody(env, seo.title, label, periodLabel, includeYear);
         let html = ensureClosingAndFaq(gen.html);
         if (body.includeImages !== false && !/<img\b/i.test(html)) {
@@ -531,11 +558,13 @@ export default {
         }
         const words = countWords(html);
 
+        const imgCount = (html.match(/<img\b/gi) || []).length;
         return jsonResponse({
           ok: true,
           title: seo.title,
           description: seo.description,
           html,
+          imageCount: imgCount,
           wordCount: words,
           readingMinutes: Math.max(5, Math.ceil(words / 200)),
           source: gen.source,

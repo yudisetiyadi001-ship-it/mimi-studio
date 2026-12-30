@@ -1,4 +1,4 @@
-const CACHE_NAME = "mimi-studio-turbo-v6-3-3";
+const CACHE_NAME = "mimi-studio-turbo-v6-3-4";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
