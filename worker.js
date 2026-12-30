@@ -583,7 +583,7 @@ function attachArticleFigures(html, heroImg, midImg) {
     if (!img?.src || !isValidImageDataUrl(img.src)) return "";
     const safeAlt = escapeHtmlAttr(img.caption);
     const safeCap = escapeHtmlAttr(img.caption);
-    return `<figure style="margin:${margin};overflow:hidden;border-radius:8px;"><div style="overflow:hidden;border-radius:8px;"><img src="${img.src}" alt="${safeAlt}" style="display:block;width:100%;height:auto;object-fit:cover;" /></div><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${safeCap}</figcaption></figure>`;
+    return `<figure style="margin:${margin};overflow:hidden;border-radius:8px;"><img src="${img.src}" alt="${safeAlt}" style="display:block;width:100%;height:auto;border-radius:8px;" /><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${safeCap}</figcaption></figure>`;
   };
 
   if (heroImg?.src && (out.match(/<img\b/gi) || []).length < 1) {
@@ -749,7 +749,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.23",
+        version: "turbo-v6.2.24",
         defaultImageCount: 2,
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
@@ -982,6 +982,7 @@ export default {
           }
         }
 
+        html = ensureCalloutBoxes(sanitizeOrphanDivs(html));
         const wordCount = countWords(html);
         const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
         const description = clampDesc(`${title}: analisis dampak, risiko utama, dan langkah praktis ${label}.`, 150);
@@ -1013,6 +1014,7 @@ export default {
 
         if (!title) return jsonResponse({ ok: false, error: "Judul artikel masih kosong." }, 400);
         if (content.length < 80) return jsonResponse({ ok: false, error: "Konten artikel terlalu pendek/kosong." }, 400);
+        const sanitizedContent = sanitizeOrphanDivs(content);
 
         const authRes = await getBloggerAccessToken(env, kv, true);
         if (!authRes.token) {
@@ -1040,7 +1042,7 @@ export default {
               kind: "blogger#post",
               blog: { id: blogId },
               title,
-              content,
+              content: sanitizedContent,
               labels,
             }),
           });
