@@ -75,19 +75,14 @@ function getCurrentPeriodInfo(override = "") {
     const yrMatch = clean.match(/\b(20\d{2})\b/);
     return {
       periodLabel: clean,
-      year: yrMatch ? yrMatch[1] : String(new Date().getUTCFullYear()),
+      year: yrMatch ? yrMatch[1] : "2027",
+      eraLabel: "era 2027 ke depan",
     };
   }
-  const now = new Date();
-  const bulan = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-  ];
-  const monthName = bulan[now.getUTCMonth()];
-  const year = String(now.getUTCFullYear());
   return {
-    periodLabel: `${monthName} ${year}`,
-    year,
+    periodLabel: "2027",
+    year: "2027",
+    eraLabel: "era 2027 ke depan",
   };
 }
 
@@ -123,13 +118,13 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
     .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
     .replace(/\s*[-—|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat|panduan praktis\s*&\s*analisis)\s*$/i, "")
     .trim();
-  const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2026";
+  const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2027";
   if (isLabelOnlyTitle(t, label) || /strategi praktis, risiko & cara memulai/i.test(t) || /^strategi\s*\(/i.test(t)) {
     const base = t && t.length >= 4 && !/^strategi$/i.test(t) ? t : label;
     const angles = [
-      `Cara Memulai ${base} yang Menguntungkan (${periodLabel || yr})`,
-      `Strategi ${base}: Risiko Nyata & Langkah Eksekusi`,
-      `Pola ${base} Paling Efektif untuk Hasil Terukur (${yr})`,
+      `Arah Baru ${base} 2027: Peluang & Transisi Era Modern`,
+      `Masa Depan ${base}: Adaptasi Cerdas Menuju ${yr}`,
+      `Strategi ${base} Era Baru: Cara Bertahan & Tumbuh`,
     ];
     const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     t = angles[seed % angles.length];
@@ -385,14 +380,18 @@ function isHtmlComplete(html = "", minWords = 700) {
 
 function ensureClosingOrder(html = "") {
   let out = String(html || "").trim();
-  const kesMatch = out.match(/<h3[^>]*>\s*Kesimpulan\b[\s\S]*?(?=<h3[^>]*>\s*FAQ\b|$)/i);
-  const faqMatch = out.match(/<h3[^>]*>\s*FAQ\b[\s\S]*$/i);
-  if (kesMatch && faqMatch) {
-    const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
-    const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
+  const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
+  const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
+  if (kesIdx !== -1 && faqIdx !== -1) {
+    const kesBlock = out.slice(kesIdx, faqIdx > kesIdx ? faqIdx : out.length).trim();
+    const faqBlock = faqIdx > kesIdx ? out.slice(faqIdx).trim() : "";
+    const prefix = out.slice(0, Math.min(kesIdx, faqIdx)).trim();
     if (faqIdx < kesIdx) {
-      const prefix = out.slice(0, faqIdx).trim();
-      out = `${prefix}\n${kesMatch[0].trim()}\n${faqMatch[0].trim()}`;
+      const faqSection = out.slice(faqIdx, kesIdx).trim();
+      const kesSection = out.slice(kesIdx).trim();
+      out = `${prefix}\n${kesSection}\n${faqSection}`;
+    } else if (faqBlock) {
+      out = `${prefix}\n${kesBlock}\n${faqBlock}`;
     }
   }
   return out;
@@ -408,20 +407,24 @@ function ensureCalloutBoxes(html = "") {
   }
   if (!/background:#eef5fb/i.test(out)) {
     const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
+    const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
     if (kesIdx !== -1) {
-      const afterKes = out.indexOf("</h3>", kesIdx);
-      const nextPClose = afterKes !== -1 ? out.indexOf("</p>", afterKes) : -1;
-      if (nextPClose !== -1) {
-        out = `${out.slice(0, nextPClose + 4)}\n${SUMMARY_BOX_HTML}\n${out.slice(nextPClose + 4)}`;
+      const endLimit = faqIdx > kesIdx ? faqIdx : out.length;
+      const kesSlice = out.slice(kesIdx, endLimit);
+      const pCloseRel = kesSlice.toLowerCase().lastIndexOf("</p>");
+      if (pCloseRel !== -1) {
+        const insertAt = kesIdx + pCloseRel + 4;
+        out = `${out.slice(0, insertAt)}\n${SUMMARY_BOX_HTML}\n${out.slice(insertAt)}`;
+      } else {
+        out = `${out.slice(0, endLimit)}\n${SUMMARY_BOX_HTML}\n${out.slice(endLimit)}`;
       }
+    } else if (faqIdx !== -1) {
+      out = `${out.slice(0, faqIdx)}\n${SUMMARY_BOX_HTML}\n${out.slice(faqIdx)}`;
     } else {
-      const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
-      out = faqIdx !== -1
-        ? `${out.slice(0, faqIdx)}\n${SUMMARY_BOX_HTML}\n${out.slice(faqIdx)}`
-        : `${out}\n${SUMMARY_BOX_HTML}`;
+      out = `${out}\n${SUMMARY_BOX_HTML}`;
     }
   }
-  return sanitizeOrphanDivs(out).trim();
+  return ensureClosingOrder(sanitizeOrphanDivs(out)).trim();
 }
 
 function extractImageBase64(resData) {
@@ -561,7 +564,7 @@ function attachArticleFigures(html, heroImg, midImg) {
 function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
   return `
 <h2>${escapeHtmlAttr(title)}</h2>
-<p>Memahami <strong>${escapeHtmlAttr(baseTopic)}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan pada kondisi ${escapeHtmlAttr(periodLabel)}. Di kategori <strong>${escapeHtmlAttr(label)}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
+<p>Memahami <strong>${escapeHtmlAttr(baseTopic)}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan menyongsong era 2027 ke depan. Di kategori <strong>${escapeHtmlAttr(label)}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
 <p>Artikel ini merangkum sudut pandang praktis yang membumi agar semangat <em>${escapeHtmlAttr(SLOGAN)}</em> benar-benar terasa dari paragraf pertama hingga bagian evaluasi akhir.</p>
 <h3>1. Mengapa Topik Ini Penting untuk Dipahami Sekarang</h3>
 <p>Setiap perubahan pola kerja, teknologi, atau kebiasaan masyarakat selalu memunculkan peluang sekaligus risiko baru. Saat membahas <strong>${escapeHtmlAttr(baseTopic)}</strong>, hal pertama yang perlu dibedakan adalah antara tren sesaat dan prinsip dasar yang tetap berlaku jangka panjang.</p>
@@ -598,6 +601,7 @@ Tulis artikel HTML berbahasa Indonesia yang natural, mendalam, estimasi baca MIN
 - Topik inti: "${baseTopic}"
 
 Aturan wajib:
+0. Jika kategori adalah "Trending Topik", wajib tulis sebagai BERITA TERKINI / HANGAT / VIRAL LINTAS TOPIK (ekonomi, teknologi, kebijakan publik, gaya hidup, sosial, atau hiburan) yang sedang ramai dibahas saat ini menuju 2027—bukan berita basi masa lalu dan bukan template tutorial kaku.
 1. Keluarkan HANYA HTML bersih tanpa markdown code fence, tanpa tag <h1>, tanpa tag XML Blogger, tanpa catatan meta, dan tanpa tag </div> yatim.
 2. ${yearRule}
 3. Sertakan tepat dua kotak warna berbeda:
@@ -703,7 +707,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.20",
+        version: "turbo-v6.2.22",
         defaultImageCount: 2,
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
@@ -823,9 +827,13 @@ export default {
         const label = String(body.label || "Trending Topik").trim();
         const excludeTitles = Array.isArray(body.excludeTitles) ? body.excludeTitles : [];
         const { periodLabel, year } = getCurrentPeriodInfo(body.currentPeriod);
+        const isTrendingLabel = /trending/i.test(label);
 
-        const prompt = `Buat 3 ide judul artikel SEO lintas topik yang tajam untuk kategori "${label}" pada periode ${periodLabel}. Hindari judul: ${excludeTitles.slice(0, 8).join("; ") || "-"}. Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..."]}]`;
-        const rawAi = (await callWorkersAI(env, prompt, "", 900, 0.75)) || (await callGemini(env, prompt, "", 900).catch(() => null));
+        const prompt = isTrendingLabel
+          ? `Buat 3 ide judul artikel berita terkini, viral, dan hangat LINTAS TOPIK (ekonomi, teknologi, gaya hidup, kebijakan publik, sosial, atau hiburan) untuk kategori "Trending Topik" periode ${periodLabel} (saat ini akhir Desember 2026 menuju 2027). DILARANG membahas berita lama/masa lalu. DILARANG memakai judul generik seperti "Pola Trending Topik". Hindari judul: ${excludeTitles.slice(0, 8).join("; ") || "-"}. Kembalikan HANYA JSON array: [{"title":"...","score":"Viral","keywords":["..."]}]`
+          : `Buat 3 ide judul artikel SEO lintas topik yang tajam dan relevan ke depan untuk kategori "${label}" pada periode ${periodLabel}. Hindari judul: ${excludeTitles.slice(0, 8).join("; ") || "-"}. Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..."]}]`;
+
+        const rawAi = (await callWorkersAI(env, prompt, "", 900, 0.78)) || (await callGemini(env, prompt, "", 900).catch(() => null));
         let items = null;
         if (rawAi?.text) {
           try {
@@ -837,11 +845,17 @@ export default {
           } catch (_) {}
         }
         if (!items) {
-          items = [
-            { title: `${label}: Strategi Inti, Risiko & Cara Mulai Efektif (${year})`, score: "Naik Daun", keywords: [label, "strategi"] },
-            { title: `5 Kesalahan Fatal di ${label} yang Menurunkan Hasil`, score: "Tinggi", keywords: [label, "evaluasi"] },
-            { title: `Pola Kerja ${label} Paling Relevan untuk Pertumbuhan`, score: "Tinggi", keywords: [label, "tren"] },
-          ];
+          items = isTrendingLabel
+            ? [
+                { title: `Lonjakan Arus Wisata & Ekonomi Digital Jelang Pergantian ${year}: Siapa yang Paling Diuntungkan?`, score: "Viral", keywords: ["berita terkini", "ekonomi digital", "viral"] },
+                { title: `Aturan Baru Platform AI & Dampaknya bagi Kreator Indonesia Memasuki ${year}`, score: "Hangat", keywords: ["teknologi", "AI", "kreator"] },
+                { title: `Perubahan Gaya Hidup & Pola Belanja Masyarakat yang Ramai Dibahas Jelang ${year}`, score: "Naik Daun", keywords: ["tren", "gaya hidup", "viral"] },
+              ]
+            : [
+                { title: `Arah Baru ${label} ${year}: Peluang & Transisi Era Modern`, score: "Naik Daun", keywords: [label, "strategi"] },
+                { title: `5 Kesalahan di ${label} yang Perlu Dihindari Memasuki ${year}`, score: "Tinggi", keywords: [label, "evaluasi"] },
+                { title: `Masa Depan ${label}: Adaptasi Cerdas untuk Pertumbuhan`, score: "Tinggi", keywords: [label, "tren"] },
+              ];
         }
         return jsonResponse({ ok: true, currentPeriod: periodLabel, items });
       }
@@ -856,7 +870,11 @@ export default {
         const imageCount = Math.min(2, Math.max(0, Number(body.imageCount ?? 2)));
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
         const baseTopic = cleanTitleQa(rawTitle || label, label);
-        const title = sharpenSeoTitle(rawTitle || baseTopic, label, includeYearInTitle ? periodLabel : "");
+        const isTrendingBare = /^trending\s*topik$/i.test(baseTopic.trim());
+        const eraTopic = isTrendingBare
+          ? "Isu Terhangat Lintas Topik: Teknologi, Ekonomi & Gaya Hidup Jelang 2027"
+          : baseTopic;
+        const title = sharpenSeoTitle(rawTitle || eraTopic, label, includeYearInTitle ? periodLabel : "2027");
 
         const prompt = buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle);
         let html = "";
