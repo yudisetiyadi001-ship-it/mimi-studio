@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.14)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.15)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -83,6 +83,15 @@ function getCurrentPeriodInfo(override = "") {
   };
 }
 
+function escapeHtmlAttr(str = "") {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function cleanTitleQa(raw = "", fallback = "") {
   let t = String(raw || "")
     .replace(/<[^>]+>/g, " ")
@@ -97,22 +106,22 @@ function cleanTitleQa(raw = "", fallback = "") {
 function isLabelOnlyTitle(title = "", label = "") {
   const a = String(title || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
   const b = String(label || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
-  return !a || a === b || a.length < 14;
+  return !a || a === b || a.length < 10;
 }
 
 function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
   let t = cleanTitleQa(raw, "")
     .replace(/\btrending\s*topik\b/gi, "")
     .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
-    .replace(/\s*[-|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat)\s*$/i, "")
+    .replace(/\s*[-—|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat|panduan praktis\s*&\s*analisis)\s*$/i, "")
     .trim();
   const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2026";
   if (isLabelOnlyTitle(t, label) || /strategi praktis, risiko & cara memulai/i.test(t)) {
     const base = t && t.length >= 4 ? t : label;
     const angles = [
-      `Panduan ${base} (${periodLabel || yr}): Teknik, Risiko & Cara Mulai`,
-      `Rahasia ${base} yang Jarang Dibahas: Strategi & Contoh Nyata`,
-      `Cara Mengoptimalkan ${base} untuk Pemula hingga Mahir (${yr})`,
+      `Cara Memulai ${base} yang Menguntungkan (${periodLabel || yr})`,
+      `Strategi ${base}: Risiko Nyata & Langkah Eksekusi`,
+      `Pola ${base} Paling Efektif untuk Hasil Terukur (${yr})`,
     ];
     const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     t = angles[seed % angles.length];
@@ -168,23 +177,43 @@ function buildRoomPersona(partner = "gemini") {
   ].join(" ");
 }
 
+function wrapSvgLines(text = "", maxChars = 34, maxLines = 2) {
+  const words = String(text || "").replace(/[<>&"']/g, " ").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length <= maxChars) {
+      cur = next;
+    } else {
+      if (cur) lines.push(cur);
+      cur = w.slice(0, maxChars);
+      if (lines.length >= maxLines) break;
+    }
+  }
+  if (lines.length < maxLines && cur) lines.push(cur);
+  return lines.length ? lines : ["Ilustrasi Topik"];
+}
+
 function buildSvgFallbackDataUrl(prompt = "", tag = "VISUAL", accent = "#0f766e") {
-  const safeTitle = String(prompt || "Ilustrasi Topik")
-    .replace(/[<>&"']/g, "")
-    .slice(0, 56);
-  const safeTag = String(tag || "MIMI STUDIO").replace(/[<>&"']/g, "").slice(0, 24);
+  const lines = wrapSvgLines(prompt || "Ilustrasi Topik", 34, 2);
+  const safeTag = escapeHtmlAttr(String(tag || "MIMI STUDIO").slice(0, 24));
+  const safeSlogan = escapeHtmlAttr(SLOGAN);
+  const line1 = escapeHtmlAttr(lines[0] || "Ilustrasi Topik");
+  const line2 = lines[1] ? `<text x="112" y="362" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="40" font-weight="600">${escapeHtmlAttr(lines[1])}</text>` : "";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#0b1720"/>
-        <stop offset="100%" stop-color="${accent}"/>
+        <stop offset="100%" stop-color="${escapeHtmlAttr(accent)}"/>
       </linearGradient>
     </defs>
     <rect width="1280" height="720" fill="url(#bg)"/>
     <rect x="64" y="64" width="1152" height="592" rx="24" fill="rgba(11,19,24,0.72)" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
     <text x="112" y="160" fill="#99f6e4" font-family="system-ui,sans-serif" font-size="26" font-weight="700">${safeTag}</text>
-    <text x="112" y="300" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="44" font-weight="700">${safeTitle}</text>
-    <text x="112" y="590" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="22">${SLOGAN}</text>
+    <text x="112" y="300" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="44" font-weight="700">${line1}</text>
+    ${line2}
+    <text x="112" y="590" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="22">${safeSlogan}</text>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
@@ -337,7 +366,7 @@ function cleanChatReply(raw = "") {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-function isHtmlComplete(html = "", minWords = 1050) {
+function isHtmlComplete(html = "", minWords = 900) {
   const words = countWords(html);
   const hasClosing = /<\/(p|ul|ol|div|h2|h3|table)>/i.test(html);
   const hasHeading = /<h[23][^>]*>/i.test(html);
@@ -370,10 +399,23 @@ function ensureCalloutBoxes(html = "") {
   return sanitizeOrphanDivs(out).trim();
 }
 
+function extractImageBase64(resData) {
+  if (!resData) return "";
+  if (typeof resData === "string") {
+    return resData.startsWith("data:image") ? resData.split(",")[1] || "" : resData;
+  }
+  if (resData?.image) return extractImageBase64(resData.image);
+  if (resData?.result?.image) return extractImageBase64(resData.result.image);
+  if (resData?.data?.image) return extractImageBase64(resData.data.image);
+  if (Array.isArray(resData?.images) && resData.images[0]) return extractImageBase64(resData.images[0]);
+  return "";
+}
+
 async function generateAccurateArticleImage(env, prompt, caption, style = "editorial") {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   const safeCaption = cleanTitleQa(caption || prompt, "Ilustrasi Topik");
   const cleanPrompt = `${String(prompt || "Ilustrasi topik").slice(0, 160)}, ${style} photography, sharp focus, realistic lighting, ultra clean composition, zero text, zero logos, zero watermark`;
+  const errors = [];
 
   if (apiKey) {
     try {
@@ -384,7 +426,7 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
         body: JSON.stringify({
           contents: [{
             role: "user",
-            parts: [{ text: cleanPrompt }]
+            parts: [{ text: cleanPrompt }],
           }],
           generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
         }),
@@ -394,52 +436,93 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
         const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
         if (inline?.inlineData?.data) {
           const mime = inline.inlineData.mimeType || "image/png";
-          return { src: `data:${mime};base64,${inline.inlineData.data}`, caption: safeCaption, source: "gemini-image" };
+          return {
+            src: `data:${mime};base64,${inline.inlineData.data}`,
+            caption: safeCaption,
+            source: "gemini-image",
+            error: "",
+          };
         }
+        errors.push("gemini-image:no_inline_data");
+      } else {
+        const errTxt = await res.text().catch(() => "");
+        errors.push(`gemini-image:HTTP_${res.status}:${errTxt.slice(0, 90)}`);
       }
-    } catch (_) {}
+    } catch (err) {
+      errors.push(`gemini-image:${err?.message || "fetch_error"}`);
+    }
+  } else {
+    errors.push("gemini-image:missing_api_key");
   }
 
   if (env?.AI && typeof env.AI.run === "function") {
-    try {
-      const fluxRes = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-        prompt: cleanPrompt,
-        num_steps: 4,
-      });
-      const b64 = fluxRes?.image || fluxRes?.result?.image || "";
-      if (b64) {
-        return { src: `data:image/jpeg;base64,${b64}`, caption: safeCaption, source: "workers-ai-flux" };
+    const fluxModels = [
+      "@cf/black-forest-labs/flux-1-schnell",
+      "@cf/stabilityai/stable-diffusion-xl-base-1.0",
+    ];
+    for (const model of fluxModels) {
+      try {
+        const fluxRes = await env.AI.run(model, {
+          prompt: cleanPrompt,
+          num_steps: 4,
+        });
+        if (fluxRes instanceof ArrayBuffer || ArrayBuffer.isView(fluxRes)) {
+          const bytes = fluxRes instanceof ArrayBuffer ? new Uint8Array(fluxRes) : new Uint8Array(fluxRes.buffer, fluxRes.byteOffset, fluxRes.byteLength);
+          let bin = "";
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return {
+            src: `data:image/jpeg;base64,${btoa(bin)}`,
+            caption: safeCaption,
+            source: "workers-ai-flux",
+            error: "",
+          };
+        }
+        const b64 = extractImageBase64(fluxRes);
+        if (b64) {
+          return {
+            src: `data:image/jpeg;base64,${b64}`,
+            caption: safeCaption,
+            source: "workers-ai-flux",
+            error: "",
+          };
+        }
+        errors.push(`${model}:empty_image`);
+      } catch (err) {
+        errors.push(`${model}:${err?.message || "ai_error"}`);
       }
-    } catch (_) {}
+    }
+  } else {
+    errors.push("workers-ai:missing_binding");
   }
 
   return {
     src: buildSvgFallbackDataUrl(safeCaption, style.toUpperCase(), "#0f766e"),
     caption: safeCaption,
     source: "svg_fallback",
+    error: errors.join(" | "),
   };
 }
 
 function attachArticleFigures(html, heroImg, midImg, closeImg) {
   let out = sanitizeOrphanDivs(html);
-  const makeFig = (img, margin = "18px 0") =>
-    `<figure style="margin:${margin};overflow:hidden;border-radius:8px;"><div style="overflow:hidden;border-radius:8px;"><img src="${img.src}" alt="${img.caption}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${img.caption}</figcaption></figure>`;
+  const makeFig = (img, margin = "18px 0") => {
+    const safeAlt = escapeHtmlAttr(img.caption);
+    const safeCap = escapeHtmlAttr(img.caption);
+    return `<figure style="margin:${margin};overflow:hidden;border-radius:8px;"><div style="overflow:hidden;border-radius:8px;"><img src="${img.src}" alt="${safeAlt}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${safeCap}</figcaption></figure>`;
+  };
 
-  // 1) Hero image right after first </h2>
   if (heroImg?.src && (out.match(/<img\b/gi) || []).length < 1) {
     const h2End = out.indexOf("</h2>");
     const heroFig = makeFig(heroImg, "16px 0");
     out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${heroFig}\n${out.slice(h2End + 5)}` : `${heroFig}\n${out}`;
   }
 
-  // 2) Mid image before first <h3>
   if (midImg?.src && (out.match(/<img\b/gi) || []).length < 2) {
     const midIdx = out.search(/<h3[^>]*>/i);
     const midFig = makeFig(midImg, "18px 0");
     out = midIdx !== -1 ? `${out.slice(0, midIdx)}\n${midFig}\n${out.slice(midIdx)}` : `${out}\n${midFig}`;
   }
 
-  // 3) Closing image before <h3>Kesimpulan</h3> (or before <h3>FAQ</h3>, or at end)
   if (closeImg?.src && (out.match(/<img\b/gi) || []).length < 3) {
     const closeFig = makeFig(closeImg, "18px 0");
     const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
@@ -453,11 +536,11 @@ function attachArticleFigures(html, heroImg, midImg, closeImg) {
 
 function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
   return `
-<h2>${title}</h2>
-<p>Memahami <strong>${baseTopic}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan pada kondisi ${periodLabel}. Di kategori <strong>${label}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
-<p>Artikel ini merangkum sudut pandang praktis yang membumi agar semangat <em>${SLOGAN}</em> benar-benar terasa dari paragraf pertama hingga bagian evaluasi akhir.</p>
+<h2>${escapeHtmlAttr(title)}</h2>
+<p>Memahami <strong>${escapeHtmlAttr(baseTopic)}</strong> secara utuh membantu pembaca mengambil keputusan yang lebih jernih dan relevan pada kondisi ${escapeHtmlAttr(periodLabel)}. Di kategori <strong>${escapeHtmlAttr(label)}</strong>, banyak pembahasan berhenti di permukaan tanpa menjelaskan hubungan sebab-akibat, batasan nyata, serta langkah yang bisa langsung diuji.</p>
+<p>Artikel ini merangkum sudut pandang praktis yang membumi agar semangat <em>${escapeHtmlAttr(SLOGAN)}</em> benar-benar terasa dari paragraf pertama hingga bagian evaluasi akhir.</p>
 <h3>1. Mengapa Topik Ini Penting untuk Dipahami Sekarang</h3>
-<p>Setiap perubahan pola kerja, teknologi, atau kebiasaan masyarakat selalu memunculkan peluang sekaligus risiko baru. Saat membahas <strong>${baseTopic}</strong>, hal pertama yang perlu dibedakan adalah antara tren sesaat dan prinsip dasar yang tetap berlaku jangka panjang.</p>
+<p>Setiap perubahan pola kerja, teknologi, atau kebiasaan masyarakat selalu memunculkan peluang sekaligus risiko baru. Saat membahas <strong>${escapeHtmlAttr(baseTopic)}</strong>, hal pertama yang perlu dibedakan adalah antara tren sesaat dan prinsip dasar yang tetap berlaku jangka panjang.</p>
 <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
   <thead>
     <tr style="background:#f1f5f9;">
@@ -489,7 +572,7 @@ ${TIPS_BOX_HTML}
 <h3>3. Dampak, Risiko Umum, dan Cara Mengukur Hasil</h3>
 <p>Evaluasi yang sehat tidak selalu membutuhkan alat rumit. Cukup tentukan dua hingga tiga indikator utama yang mudah dicek secara rutin—misalnya kualitas hasil, waktu yang dihemat, atau konsistensi manfaat yang dirasakan.</p>
 <h3>Kesimpulan</h3>
-<p>Pembahasan <strong>${baseTopic}</strong> menunjukkan bahwa hasil terbaik lahir dari pemahaman yang jernih, eksekusi bertahap, dan evaluasi yang jujur.</p>
+<p>Pembahasan <strong>${escapeHtmlAttr(baseTopic)}</strong> menunjukkan bahwa hasil terbaik lahir dari pemahaman yang jernih, eksekusi bertahap, dan evaluasi yang jujur.</p>
 ${SUMMARY_BOX_HTML}
 <h3>FAQ</h3>
 <p><strong>Apakah prinsip ini cocok diterapkan oleh pemula?</strong><br>Ya, karena setiap langkah dipecah dari skala paling kecil sehingga mudah diikuti tanpa beban berlebihan.</p>
@@ -506,20 +589,20 @@ function buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, include
 Kamu adalah editor senior blog MANCING DOLAR dengan slogan "${SLOGAN}".
 Konteks waktu aktif saat ini: ${periodLabel}.
 
-Tulis artikel HTML berbahasa Indonesia yang natural, mendalam, estimasi baca MINIMAL 5 MENIT (target 1.350–1.700 kata), dan tajam untuk indeks Google:
+Tulis artikel HTML berbahasa Indonesia yang natural, mendalam, estimasi baca MINIMAL 5 MENIT (target 1.250–1.600 kata), dan tajam untuk indeks Google:
 - Judul target: "${title}"
 - Kategori/Label: "${label}"
 - Topik inti: "${baseTopic}"
 
 Aturan wajib:
-1. Target panjang MINIMAL 1.350 kata (bukan ringkasan). Sertakan analisis sebab-akibat, tabel perbandingan HTML, studi kasus/contoh konkret, serta langkah eksekusi yang bisa langsung diuji.
+1. Target panjang MINIMAL 1.200 kata (bukan ringkasan). Sertakan analisis sebab-akibat, tabel perbandingan HTML, studi kasus/contoh konkret, serta langkah eksekusi yang bisa langsung diuji.
 2. Kesegaran waktu & tren:
    - Dilarang mengangkat tren/aturan yang sudah lewat sebagai hal baru.
    ${yearRule}
 3. Gaya bahasa:
    - Bahasa Indonesia rapi, tegas, membumi, dan hindari sapaan kaku "Anda".
 4. Kebersihan HTML:
-   - Keluarkan HANYA HTML bersih tanpa markdown code fence, tanpa tag <h1>, tanpa tag XML Blogger, tanpa catatan meta, dan tanpa tag </div> yatim.
+   - Keluarkan HANYA HTML bersih tanpa markdown code fence, tanpa tag <h1>, tanpa tag XML Blogger, tanpa catatan meta, tanpa checklist internal, dan tanpa tag </div> yatim.
 5. Sertakan tepat dua kotak warna berbeda:
    - Kotak Tips Praktis HIJAU di bagian penerapan: <div style="background:#eef7f0;border-left:4px solid #2e7d32;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
    - Kotak Ringkasan Penutup BIRU tepat di bawah paragraf <h3>Kesimpulan</h3>: <div style="background:#eef5fb;border-left:4px solid #2563eb;padding:14px 16px;margin:18px 0;border-radius:6px;">...</div>
@@ -625,13 +708,14 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.14",
+        version: "turbo-v6.2.15",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
         videoChannels: Object.keys(ALLOWED_VIDEO_MODES),
         kvConnected: Boolean(getKV(env)),
         geminiConfigured: Boolean(env.GEMINI_API_KEY),
+        workersAiConfigured: Boolean(env?.AI && typeof env.AI.run === "function"),
         museVpsConfigured: Boolean(env.MUSE_VPS_URL),
         bloggerOauthConfigured: Boolean(
           env.BLOGGER_ACCESS_TOKEN ||
@@ -734,12 +818,15 @@ export default {
 
         const gen = await generateAccurateArticleImage(env, prompt, prompt, style);
         const isRealAi = gen.source === "gemini-image" || gen.source === "workers-ai-flux";
+        const croppedHtml = `<div style="overflow:hidden;border-radius:8px;"><img src="${gen.src}" alt="${escapeHtmlAttr(prompt)}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div>`;
         return jsonResponse({
           ok: isRealAi,
           source: gen.source,
+          usedFallback: !isRealAi,
           prompt,
           dataUrl: gen.src,
-          debugImageError: isRealAi ? "" : "no_inline_image_or_quota",
+          croppedHtml,
+          debugImageError: isRealAi ? "" : gen.error || "no_inline_image_or_quota",
         });
       }
 
@@ -797,7 +884,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           } catch (_) {}
         }
         if (!title || isLabelOnlyTitle(title, label)) {
-          title = sharpenSeoTitle(`${label} — Panduan Praktis & Analisis`, label, includeYearInTitle ? periodLabel : "");
+          title = sharpenSeoTitle(`Strategi ${baseTopic} (${periodLabel})`, label, includeYearInTitle ? periodLabel : "");
         }
 
         const prompt = buildArticlePlannerPrompt(title, label, baseTopic, periodLabel, includeYearInTitle);
@@ -817,9 +904,9 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           debugGeminiError = err?.message || "gemini_draft_error";
         }
 
-        if (html && (truncated || countWords(html) < 1200)) {
+        if (html && (truncated || countWords(html) < 1100)) {
           try {
-            const contPrompt = `Lanjutkan artikel HTML berikut agar mencapai minimal 1.400 kata dengan penutup Kesimpulan, kotak biru Ringkasan Penutup, dan 3 FAQ yang rapi. Jangan ulangi paragraf yang sudah ada:\n\n${html.slice(-1400)}`;
+            const contPrompt = `Lanjutkan artikel HTML berikut agar mencapai minimal 1.300 kata dengan penutup Kesimpulan, kotak biru Ringkasan Penutup, dan 3 FAQ yang rapi. Jangan ulangi paragraf yang sudah ada:\n\n${html.slice(-1400)}`;
             const cont = await callGemini(env, contPrompt, "", 3072, [], 0.65);
             if (cont?.text) {
               html = cleanHtmlQa(`${html}\n${cont.text}`);
@@ -828,10 +915,10 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           } catch (_) {}
         }
 
-        if (!isHtmlComplete(html, 1050)) {
+        if (!isHtmlComplete(html, 950)) {
           const wf = await callWorkersAI(env, prompt);
           const cleanedWf = cleanHtmlQa(wf || "");
-          if (isHtmlComplete(cleanedWf, 800)) {
+          if (isHtmlComplete(cleanedWf, 750)) {
             html = cleanedWf;
             source = "workers_ai";
             truncated = false;
@@ -841,8 +928,8 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         if (!isHtmlComplete(html, 850)) {
           const baseFallback = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
           const extraSections = `
-<h3>4. Studi Kasus Lapangan &amp; Matriks Keputusan (${periodLabel})</h3>
-<p>Pada konteks <strong>${label}</strong> di periode <strong>${periodLabel}</strong>, pembaca biasanya menghadapi dilema antara kecepatan eksekusi dan akurasi data. Tim yang memisahkan tahap validasi dari tahap distribusi terbukti lebih tahan terhadap perubahan algoritma maupun fluktuasi biaya.</p>
+<h3>4. Studi Kasus Lapangan &amp; Matriks Keputusan (${escapeHtmlAttr(periodLabel)})</h3>
+<p>Pada konteks <strong>${escapeHtmlAttr(label)}</strong> di periode <strong>${escapeHtmlAttr(periodLabel)}</strong>, pembaca biasanya menghadapi dilema antara kecepatan eksekusi dan akurasi data. Tim yang memisahkan tahap validasi dari tahap distribusi terbukti lebih tahan terhadap perubahan algoritma maupun fluktuasi biaya.</p>
 <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
   <thead>
     <tr style="background:#f1f5f9;">
@@ -854,7 +941,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
   <tbody>
     <tr>
       <td style="border:1px solid #cbd5e1;padding:8px;">Minggu 1</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Audit topik &amp; relevansi ${periodLabel}</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Audit topik &amp; relevansi ${escapeHtmlAttr(periodLabel)}</td>
       <td style="border:1px solid #cbd5e1;padding:8px;">Daftar sudut pandang bebas isu basi</td>
     </tr>
     <tr>
@@ -863,23 +950,18 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
       <td style="border:1px solid #cbd5e1;padding:8px;">Retensi baca naik &amp; klik stabil</td>
     </tr>
   </tbody>
-</table>
-<h3>5. Checklist Audit Sebelum Publikasi</h3>
-<ul>
-  <li><strong>Cek kesegaran fakta:</strong> pastikan angka, regulasi, dan rujukan mengacu pada ${periodLabel}, bukan arsip lama.</li>
-  <li><strong>Cek kualitas visual:</strong> gunakan 3 gambar tajam tanpa watermark pihak ketiga dan pastikan rasio sesuai layout.</li>
-  <li><strong>Cek kedalaman jawaban:</strong> jawab keberatan pembaca sejak paragraf awal lalu tutup dengan ringkasan yang dapat ditindaklanjuti.</li>
-</ul>`;
+</table>`;
           html = baseFallback.replace("<h3>Kesimpulan</h3>", `${extraSections}\n<h3>Kesimpulan</h3>`);
           source = "fallback_template_expanded";
           truncated = false;
         } else if (countWords(html) < 900) {
-          html = `${html}\n<h3>4. Studi Kasus Singkat &amp; Checklist Eksekusi</h3>\n<p>Dalam praktik harian di kategori <strong>${label}</strong> pada ${periodLabel}, artikel yang bertahan di halaman hasil pencarian memadukan data ringkas, contoh nyata, audit keakuratan, serta pembaruan berkala sesuai kebutuhan pembaca.</p>`;
+          html = `${html}\n<h3>4. Studi Kasus Singkat &amp; Evaluasi</h3>\n<p>Dalam praktik harian di kategori <strong>${escapeHtmlAttr(label)}</strong> pada ${escapeHtmlAttr(periodLabel)}, artikel yang bertahan di halaman hasil pencarian memadukan data ringkas, contoh nyata, audit keakuratan, serta pembaruan berkala sesuai kebutuhan pembaca.</p>`;
         }
 
         html = ensureCalloutBoxes(html);
 
         let imageSources = [];
+        let imageErrors = [];
         if (includeImages) {
           const [heroImg, midImg, closeImg] = await Promise.all([
             generateAccurateArticleImage(env, `${title} — ${label}`, `Ilustrasi utama: ${title}`, "editorial"),
@@ -888,11 +970,13 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           ]);
           html = attachArticleFigures(html, heroImg, midImg, closeImg);
           imageSources = [heroImg.source, midImg.source, closeImg.source];
+          imageErrors = [heroImg.error, midImg.error, closeImg.error].filter(Boolean);
         }
 
         const wordCount = countWords(html);
         const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
         const isShortDraft = wordCount < 900;
+        const usedFallbackImages = imageSources.some((s) => s === "svg_fallback");
 
         const description = clampDesc(
           `${title}. Panduan mendalam, analisis nyata, dan langkah praktis untuk kategori ${label}.`,
@@ -909,6 +993,8 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           wordCount,
           readingMinutes,
           imageSources,
+          usedFallbackImages,
+          imageErrors,
           currentPeriod: periodLabel,
           source,
           truncated: Boolean(truncated || isShortDraft),
