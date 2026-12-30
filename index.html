@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.2.14</title>
+  <title>Mimi Studio — Mesin Turbo v6.3.0</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -313,8 +313,8 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_2_14";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_2_14";
+    const CACHE_KEY = "mimi_turbo_cache_v6_3_0";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_3_0";
 
     const DEFAULT_BLUEPRINT = [
       { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: "Riset sudut pandang & hook" },
@@ -411,8 +411,15 @@
         localStorage.setItem(CACHE_KEY, JSON.stringify(core));
       } catch (_) {}
       try {
-        if (state.wallpaperDataUrl) localStorage.setItem(WALLPAPER_KEY, state.wallpaperDataUrl);
-        else localStorage.removeItem(WALLPAPER_KEY);
+        if (state.wallpaperDataUrl) {
+          localStorage.setItem(WALLPAPER_KEY, state.wallpaperDataUrl);
+          if (state.wallpaperDataUrl.length < 350000) {
+            window.name = "MIMI_WP:" + state.wallpaperDataUrl;
+          }
+        } else {
+          localStorage.removeItem(WALLPAPER_KEY);
+          if (window.name && window.name.startsWith("MIMI_WP:")) window.name = "";
+        }
       } catch (_) {
         toast("Memori browser penuh — coba pilih gambar wallpaper yang lebih kecil.");
       }
@@ -434,6 +441,9 @@
       try {
         const wp = localStorage.getItem(WALLPAPER_KEY);
         if (wp) state.wallpaperDataUrl = wp;
+        else if (window.name && window.name.startsWith("MIMI_WP:")) {
+          state.wallpaperDataUrl = window.name.slice("MIMI_WP:".length);
+        }
       } catch (_) {}
     }
 
@@ -623,7 +633,7 @@
       renderChat();
       try {
         const imgRes = await callWorker("/api/image", { prompt, style: "editorial hangat", ratio: "1:1" });
-        const src = imgRes.dataUrl || "";
+        const src = imgRes.dataUrl || imgRes.imageUrl || "";
         const isRealAi = imgRes.source === "gemini-image" || imgRes.source === "workers-ai-flux";
         state.messages.push({
           role: state.partner,

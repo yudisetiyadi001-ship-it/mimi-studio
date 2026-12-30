@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.28)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.3.0)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 
@@ -63,7 +63,7 @@ function isAuthorized(request, env) {
   return bearer === token;
 }
 
-function withTimeout(promise, ms = 12000, label = "timeout") {
+function withTimeout(promise, ms = 15000, label = "timeout") {
   let timer;
   const timeoutPromise = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(label)), ms);
@@ -73,10 +73,8 @@ function withTimeout(promise, ms = 12000, label = "timeout") {
 
 function getCurrentPeriodInfo(override = "") {
   if (override && String(override).trim()) {
-    const clean = String(override).trim();
-    const yrMatch = clean.match(/\b(20\d{2})\b/);
-    const yr = yrMatch && Number(yrMatch[1]) >= 2027 ? yrMatch[1] : "2027";
-    return { periodLabel: clean.replace(/\b202[0-6]\b/g, "2027"), year: yr, eraLabel: "era 2027 ke depan" };
+    const clean = String(override).trim().replace(/\b202[0-6]\b/g, "2027");
+    return { periodLabel: clean, year: "2027", eraLabel: "era 2027 ke depan" };
   }
   return { periodLabel: "2027", year: "2027", eraLabel: "era 2027 ke depan" };
 }
@@ -142,81 +140,100 @@ function ensureClosingAndFaq(html = "") {
   return out.trim();
 }
 
-function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "2027") {
-  const targetYr = "2027";
-  let t = cleanTitleQa(raw, label)
+function buildSeoTitleAndDesc(rawTitle = "", label = "MANCING DOLAR", includeYear = false) {
+  const baseRaw = cleanTitleQa(rawTitle, label)
     .replace(/\btrending\s*topik\b/gi, "")
-    .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
-    .replace(/\b202[0-6]\b/g, targetYr)
-    .replace(/menjelang\s+desember\s+202[0-6]/gi, `menyambut ${targetYr}`)
+    .replace(/\b202[0-6]\b/g, "2027")
     .trim();
-  const norm = t.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
-  const lblNorm = String(label || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
-  if (!norm || norm === lblNorm || norm.length < 12) {
-    const base = t || label || "Topik Utama";
-    const lower = base.toLowerCase();
-    if (/hasil bumi|komoditas|panen|rempah|pertanian|tani/.test(lower)) {
-      return `Rantai Pasok ${base} ${targetYr}: Standar Mutu, Harga & Peluang Ekspor`;
+  const yrSuffix = includeYear ? " 2027" : "";
+  const lower = `${baseRaw} ${label}`.toLowerCase();
+
+  let title = baseRaw;
+  if (title.length < 18 || title.toLowerCase() === label.toLowerCase()) {
+    if (/hasil bumi|komoditas|panen|rempah|tani|pertanian/.test(lower)) {
+      title = `Panduan ${label}${yrSuffix}: Standar Mutu, HPP & Strategi Jual`;
+    } else if (/kuliner|makanan|resep|olahan|umkm/.test(lower)) {
+      title = `Strategi ${label}${yrSuffix}: Hitung HPP, Kemasan & Repeat Order`;
+    } else if (/lingkungan|sampah|daur|kompos/.test(lower)) {
+      title = `Solusi ${label}${yrSuffix}: Pemilahan Efektif, Biaya & Dampak`;
+    } else if (/otomotif|mobil|motor/.test(lower)) {
+      title = `Analisis ${label}${yrSuffix}: Biaya Perawatan, Efisiensi & Risiko`;
+    } else {
+      title = `Panduan ${label}${yrSuffix}: Peluang Nyata, Risiko & Langkah Kerja`;
     }
-    if (/makanan|kuliner|resep|olahan|umkm/.test(lower)) {
-      return `Arah Baru ${base} ${targetYr}: Margin Usaha, Kemasan & Daya Saing`;
+  } else if (!includeYear) {
+    title = title.replace(/\s*\b202\d\b/g, "").replace(/\s+:/g, ":").trim();
+  }
+
+  const desc = `Bahas tuntas ${title.slice(0, 72)} untuk kategori ${label}: struktur biaya, langkah eksekusi, dan mitigasi risiko.`;
+  return {
+    title: title.slice(0, 82),
+    description: desc.slice(0, 148),
+  };
+}
+
+function uint8ToBase64(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function generateRealImageDataUrl(env, prompt, ratio = "1:1") {
+  const cleanPrompt = `${String(prompt || "editorial photography").slice(0, 260)}, sharp focus, natural lighting, no text, no watermark`;
+  const width = ratio === "9:16" ? 768 : ratio === "16:9" ? 1280 : 1024;
+  const height = ratio === "9:16" ? 1344 : ratio === "16:9" ? 720 : 1024;
+
+  // 1. Workers AI FLUX (returns PNG/JPEG binary or base64)
+  if (env?.AI && typeof env.AI.run === "function") {
+    try {
+      const fluxRes = await withTimeout(
+        env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: cleanPrompt, width, height, num_steps: 4 }),
+        22000,
+        "flux_timeout"
+      );
+      if (fluxRes?.image) {
+        const b64 = typeof fluxRes.image === "string"
+          ? fluxRes.image
+          : uint8ToBase64(new Uint8Array(fluxRes.image));
+        return { ok: true, dataUrl: `data:image/jpeg;base64,${b64}`, source: "workers-ai-flux" };
+      }
+    } catch (err) {
+      // continue to Gemini Image
     }
-    if (/lingkungan|ekologi|alam|sampah|daur/.test(lower)) {
-      return `Transisi ${base} ${targetYr}: Sirkularitas, Biaya Efektif & Aksi Warga`;
+  }
+
+  // 2. Gemini Image API
+  const key = (env.GEMINI_API_KEY || "").trim();
+  if (key) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(key)}`;
+      const res = await withTimeout(
+        fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            instances: [{ prompt: cleanPrompt }],
+            parameters: { sampleCount: 1, aspectRatio: ratio === "9:16" ? "9:16" : ratio === "16:9" ? "16:9" : "1:1" },
+          }),
+        }),
+        22000,
+        "gemini_image_timeout"
+      );
+      const data = await res.json().catch(() => ({}));
+      const b64 = data?.predictions?.[0]?.bytesBase64Encoded || "";
+      if (res.ok && b64) {
+        return { ok: true, dataUrl: `data:image/png;base64,${b64}`, source: "gemini-image" };
+      }
+      return { ok: false, dataUrl: "", source: "fallback", error: data?.error?.message || `HTTP ${res.status}` };
+    } catch (err) {
+      return { ok: false, dataUrl: "", source: "fallback", error: err?.message || "gemini_image_error" };
     }
-    return `Strategi ${base} ${targetYr}: Peluang Pasar, Risiko & Rencana Eksekusi`;
   }
-  return t.slice(0, 82);
-}
 
-function buildDomainTheme(topic = "", label = "") {
-  const c = `${topic} ${label}`.toLowerCase();
-  if (/hasil bumi|komoditas|panen|rempah|kopi|kakao|porang|jahe|tani|pertanian/.test(c)) {
-    return { badge: "HASIL BUMI 2027", c1: "#14532d", c2: "#15803d", accent: "#bbf7d0", note: "Mutu Pascapanen • Offtaker • Logistik" };
-  }
-  if (/makanan|kuliner|resep|olahan|umkm|warung|toko/.test(c)) {
-    return { badge: "KULINER & UMKM 2027", c1: "#7c2d12", c2: "#c2410c", accent: "#fed7aa", note: "HPP Unit • Kemasan • Repeat Order" };
-  }
-  if (/lingkungan|ekologi|hutan|sungai|sampah|daur|kompos/.test(c)) {
-    return { badge: "LINGKUNGAN 2027", c1: "#064e3b", c2: "#0f766e", accent: "#99f6e4", note: "Sirkularitas • Biaya Efektif • Aksi Warga" };
-  }
-  if (/otomotif|mobil|motor|kendaraan|transport/.test(c)) {
-    return { badge: "OTOMOTIF 2027", c1: "#0f172a", c2: "#334155", accent: "#cbd5e1", note: "Efisiensi • Perawatan • Suku Cadang" };
-  }
-  if (/teknologi|ai|digital|data|aplikasi/.test(c)) {
-    return { badge: "DIGITAL & AI 2027", c1: "#1e1b4b", c2: "#4338ca", accent: "#c7d2fe", note: "Otomatisasi • Produktivitas • Keamanan" };
-  }
-  return { badge: "MANCING DOLAR 2027", c1: "#1e3a8a", c2: "#0284c7", accent: "#bae6fd", note: "Analisis • Eksekusi • Arus Kas" };
-}
-
-function buildCleanSvgDataUri(title = "", label = "", subLabel = "Ilustrasi Utama") {
-  const th = buildDomainTheme(title, label);
-  const shortTitle = escapeHtmlAttr(String(title || label || "Analisis 2027").slice(0, 68));
-  const shortSub = escapeHtmlAttr(`${th.badge} • ${subLabel}`);
-  const shortNote = escapeHtmlAttr(th.note);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${th.c1}"/><stop offset="100%" stop-color="${th.c2}"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><circle cx="1040" cy="120" r="220" fill="#ffffff" fill-opacity="0.06"/><circle cx="160" cy="590" r="260" fill="#ffffff" fill-opacity="0.05"/><rect x="72" y="72" width="1056" height="531" rx="24" fill="#000000" fill-opacity="0.22" stroke="${th.accent}" stroke-opacity="0.35" stroke-width="2"/><text x="120" y="155" fill="${th.accent}" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="2">${shortSub}</text><text x="120" y="290" fill="#ffffff" font-family="Arial,sans-serif" font-size="52" font-weight="700">${shortTitle}</text><line x1="120" y1="455" x2="1080" y2="455" stroke="${th.accent}" stroke-opacity="0.4" stroke-width="2"/><text x="120" y="515" fill="#f8fafc" font-family="Arial,sans-serif" font-size="28">${shortNote}</text><text x="1080" y="565" text-anchor="end" fill="${th.accent}" font-family="Arial,sans-serif" font-size="22">MANCING DOLAR</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-function buildDomainImageUrls(topic = "", label = "", seed = 101) {
-  const sub = seed % 2 === 0 ? "Ringkasan Visual" : "Peta Analisis";
-  const src = buildCleanSvgDataUri(topic, label, sub);
-  return { src, fallbackSrc: src };
-}
-
-function attachArticleFigures(html, title, label) {
-  let out = sanitizeOrphanDivs(html);
-  if ((out.match(/<img\b/gi) || []).length > 0) return out;
-  const img1 = buildDomainImageUrls(title, label, 202);
-  const img2 = buildDomainImageUrls(`${title} analisis`, label, 303);
-  const safeAlt = escapeHtmlAttr(title);
-  const fig1 = `<figure style="margin:18px 0;text-align:center;"><img src="${img1.src}" alt="${safeAlt}" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto;" /><figcaption style="font-size:13px;color:#475569;margin-top:6px;">Ilustrasi: ${safeAlt}</figcaption></figure>`;
-  const fig2 = `<figure style="margin:20px 0;text-align:center;"><img src="${img2.src}" alt="${safeAlt}" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto;" /><figcaption style="font-size:13px;color:#475569;margin-top:6px;">Visual analisis: ${safeAlt}</figcaption></figure>`;
-  const h2End = out.indexOf("</h2>");
-  out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${fig1}\n${out.slice(h2End + 5)}` : `${fig1}\n${out}`;
-  const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
-  out = kesIdx !== -1 ? `${out.slice(0, kesIdx)}\n${fig2}\n${out.slice(kesIdx)}` : `${out}\n${fig2}`;
-  return out;
+  return { ok: false, dataUrl: "", source: "fallback", error: "no_image_provider_configured" };
 }
 
 async function callWorkersAI(env, prompt, maxTokens = 3600, temperature = 0.65) {
@@ -225,7 +242,7 @@ async function callWorkersAI(env, prompt, maxTokens = 3600, temperature = 0.65) 
     try {
       const res = await withTimeout(
         env.AI.run(model, { messages: [{ role: "user", content: prompt }], max_tokens: maxTokens, temperature }),
-        12000,
+        14000,
         "workers_ai_timeout"
       );
       const text = res?.response || res?.result?.response || "";
@@ -249,7 +266,7 @@ async function callGemini(env, prompt, maxTokens = 3600, temperature = 0.65) {
           generationConfig: { maxOutputTokens: maxTokens, temperature },
         }),
       }),
-      14000,
+      16000,
       "gemini_timeout"
     );
     const data = await res.json().catch(() => ({}));
@@ -259,72 +276,44 @@ async function callGemini(env, prompt, maxTokens = 3600, temperature = 0.65) {
   return null;
 }
 
-async function generateArticleBody(env, title, label, periodLabel) {
-  const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, aplikatif, dan mendalam (minimal 850 kata) untuk blog MANCING DOLAR pada konteks ${periodLabel} (jangan bahas tren yang sudah lewat). Judul: "${title}", Kategori: "${label}". Gunakan <h2> judul, 4 subjudul <h3> bernomor dengan paragraf padat, daftar <ul> berbasis angka/indikator nyata, lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>.`;
-  const ai = await callWorkersAI(env, prompt, 3600, 0.65);
-  if (ai?.text && countWords(cleanHtmlQa(ai.text)) >= 450) {
+async function generateArticleBody(env, title, label, periodLabel, includeYear) {
+  const yearRule = includeYear ? "Boleh menyebut konteks 2027 secara wajar." : "Jangan menempelkan angka tahun di judul; fokus pada prinsip evergreen yang relevan untuk 2027.";
+  const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, detail, aplikatif, dan mendalam (target 1100+ kata) untuk blog MANCING DOLAR. Judul: "${title}", Label: "${label}". ${yearRule} Gunakan <h2> judul, 4 subjudul <h3> bernomor dengan paragraf padat, tabel perbandingan <table>, daftar <ul> berbasis indikator nyata, lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>, tanpa tag <svg>.`;
+
+  const ai = await callWorkersAI(env, prompt, 3800, 0.65);
+  if (ai?.text && countWords(cleanHtmlQa(ai.text)) >= 550) {
     return { html: cleanHtmlQa(ai.text), source: ai.model, debug: { workersAiOk: true, geminiOk: false } };
   }
-  const gem = await callGemini(env, prompt, 3600, 0.65);
-  if (gem?.text && countWords(cleanHtmlQa(gem.text)) >= 350) {
+  const gem = await callGemini(env, prompt, 3800, 0.65);
+  if (gem?.text && countWords(cleanHtmlQa(gem.text)) >= 450) {
     return { html: cleanHtmlQa(gem.text), source: gem.model, debug: { workersAiOk: false, geminiOk: true } };
   }
-  const combined = `${title} ${label}`.toLowerCase();
+
   const safeT = escapeHtmlAttr(title);
   const safeL = escapeHtmlAttr(label);
-  const domainFocus = /hasil bumi|komoditas|panen|rempah|tani/.test(combined)
-    ? "kadar air pascapanen, sertifikasi mutu, kontrak offtaker, dan biaya logistik antarpulau"
-    : /makanan|kuliner|resep|olahan|umkm/.test(combined)
-    ? "HPP bahan baku, umur simpan kemasan, kanal pre-order lokal, dan margin bersih per porsi"
-    : /lingkungan|sampah|daur|kompos/.test(combined)
-    ? "pemilahan dari sumber, nilai jual fraksi anorganik, biaya angkut, dan kepatuhan regulasi daerah"
-    : "validasi permintaan pasar, struktur biaya tetap, retensi pelanggan, dan arus kas bulanan";
-
   const html = `<h2>${safeT}</h2>
-<p>Menyusun strategi <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> di tahun 2027 menuntut pendekatan berbasis angka, bukan asumsi musiman. Fokus utama pembahasan ini mencakup ${domainFocus} agar setiap keputusan memiliki batas risiko yang jelas.</p>
-<h3>1. Diagnosis Kondisi & Kebocoran Biaya</h3>
-<p>Dalam praktik lapangan, penurunan margin jarang disebabkan oleh satu faktor tunggal. Kombinasi selisih timbangan/susut, waktu tunggu yang tidak terukur, serta pencatatan kas yang tercampur sering memakan 10–25% potensi laba bersih.</p>
-<ul><li><strong>Titik hulu:</strong> cek konsistensi bahan baku, kadar susut, dan waktu serah terima pemasok.</li><li><strong>Titik proses:</strong> pisahkan waktu kerja efektif dengan jeda antrean agar kapasitas tidak semu.</li><li><strong>Titik hilir:</strong> pantau biaya pengemasan, ongkos kirim, dan retur per 100 unit terjual.</li></ul>
-<h3>2. Matriks Perbandingan Skema Eksekusi 2027</h3>
+<p>Membahas <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> menuntut ketajaman perhitungan unit, bukan sekadar daftar istilah. Pembaca membutuhkan alur keputusan yang jelas agar setiap langkah berdampak pada arus kas dan kualitas hasil.</p>
+<h3>1. Akar Masalah &amp; Kebocoran Operasional</h3>
+<p>Dalam praktik sehari-hari, penurunan hasil jarang terjadi karena satu kesalahan besar. Biasanya ada kebocoran kecil yang berulang: selisih takaran, waktu tunggu antarproses, biaya kirim yang tidak teralokasi, serta pencatatan kas yang tercampur.</p>
+<ul><li><strong>Audit hulu:</strong> pastikan standar bahan/input, toleransi susut, dan jadwal kirim pemasok tercatat tertulis.</li><li><strong>Audit proses:</strong> pisahkan jam kerja efektif dari waktu antrean agar kapasitas tidak terlihat menipu.</li><li><strong>Audit hilir:</strong> hitung biaya kemasan, komisi kanal, dan retur per 100 unit.</li></ul>
+<h3>2. Perbandingan Pendekatan Eksekusi</h3>
 <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;">
-  <thead>
-    <tr style="background:#f1f5f9;text-align:left;">
-      <th style="border:1px solid #cbd5e1;padding:8px;">Skema</th>
-      <th style="border:1px solid #cbd5e1;padding:8px;">Target Utama</th>
-      <th style="border:1px solid #cbd5e1;padding:8px;">Keunggulan</th>
-      <th style="border:1px solid #cbd5e1;padding:8px;">Risiko Kritis</th>
-    </tr>
-  </thead>
+  <thead><tr style="background:#f1f5f9;text-align:left;"><th style="border:1px solid #cbd5e1;padding:8px;">Pendekatan</th><th style="border:1px solid #cbd5e1;padding:8px;">Kecepatan Kas</th><th style="border:1px solid #cbd5e1;padding:8px;">Stabilitas</th><th style="border:1px solid #cbd5e1;padding:8px;">Risiko Utama</th></tr></thead>
   <tbody>
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Ritel Harian</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Arus kas cepat</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Uji pasar &amp; umpan balik cepat</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Biaya akuisisi &amp; promo fluktuatif</td>
-    </tr>
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Kontrak / PO</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Stabilitas volume</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Perencanaan stok lebih pasti</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Keterlambatan bayar &amp; penalti mutu</td>
-    </tr>
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Bundling / Nilai Tambah</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Margin per transaksi</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Menaikkan nilai keranjang belanja</td>
-      <td style="border:1px solid #cbd5e1;padding:8px;">Kompleksitas stok &amp; kemasan</td>
-    </tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:8px;">Ritel Langsung</td><td style="border:1px solid #cbd5e1;padding:8px;">Cepat</td><td style="border:1px solid #cbd5e1;padding:8px;">Menengah</td><td style="border:1px solid #cbd5e1;padding:8px;">Biaya akuisisi naik</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:8px;">Kontrak / PO</td><td style="border:1px solid #cbd5e1;padding:8px;">Terjadwal</td><td style="border:1px solid #cbd5e1;padding:8px;">Tinggi</td><td style="border:1px solid #cbd5e1;padding:8px;">Termin &amp; penalti mutu</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:8px;">Paket Bundling</td><td style="border:1px solid #cbd5e1;padding:8px;">Menengah</td><td style="border:1px solid #cbd5e1;padding:8px;">Tinggi</td><td style="border:1px solid #cbd5e1;padding:8px;">Kompleksitas stok</td></tr>
   </tbody>
 </table>
 <h3>3. Rencana Kerja 30–60–90 Hari</h3>
-<p><strong>Hari 1–30 (Fondasi &amp; Audit):</strong> tetapkan standar mutu tertulis, hitung HPP riil per unit termasuk penyusutan alat, dan uji 1 kanal distribusi utama.</p>
-<p><strong>Hari 31–60 (Optimasi):</strong> pangkas varian dengan perputaran lambat, negosiasikan diskon volume dengan pemasok, dan otomatisasi pencatatan pesanan.</p>
-<p><strong>Hari 61–90 (Skalabilitas):</strong> buka jalur kemitraan atau pesanan berulang hanya setelah tingkat pengaduan di bawah 2% dan arus kas bersih positif dua bulan berturut-turut.</p>
-<h3>4. Manajemen Risiko &amp; Rencana Cadangan</h3>
-<p>Siapkan minimal dua pemasok aktif untuk komponen paling rawan, batasi piutang tanpa jaminan, dan simpan cadangan kas operasional minimal 3 minggu beban tetap.</p>
+<p><strong>Hari 1–30:</strong> tetapkan SOP tertulis, hitung HPP riil termasuk penyusutan alat, dan uji satu kanal distribusi utama.</p>
+<p><strong>Hari 31–60:</strong> pangkas varian berputar lambat, negosiasikan harga grosir, dan rapikan pencatatan pesanan.</p>
+<p><strong>Hari 61–90:</strong> perluas kapasitas hanya jika tingkat komplain di bawah 2% dan arus kas bersih positif konsisten.</p>
+<h3>4. Mitigasi Risiko &amp; Cadangan</h3>
+<p>Jaga minimal dua pemasok aktif untuk komponen kritis, batasi penjualan kredit tanpa syarat, dan siapkan dana cadangan operasional minimal tiga minggu.</p>
 <h3>Kesimpulan</h3>
-<p>Keberlanjutan <strong>${safeT}</strong> pada 2027 bergantung pada ketepatan hitung unit, disiplin standar mutu, serta keberanian memangkas jalur yang tidak menguntungkan.</p>`;
-  return { html, source: ai?.model || gem?.model || "structured_fallback_2027", debug: { workersAiOk: Boolean(ai?.text), geminiOk: Boolean(gem?.text) } };
+<p>Keberhasilan <strong>${safeT}</strong> ditentukan oleh disiplin satuan unit, konsistensi mutu, dan evaluasi angka secara berkala.</p>`;
+  return { html, source: "structured_fallback_2027", debug: { workersAiOk: false, geminiOk: false } };
 }
 
 async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
@@ -371,7 +360,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.29", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.0", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -391,27 +380,45 @@ export default {
 
       if (path === "/api/research" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const topic = String(body.topic || body.label || "Peluang 2027").trim();
-        const prompt = `Berikan 5 sudut pandang artikel SEO 2027 yang segar dan belum basi untuk topik "${topic}" di blog MANCING DOLAR.`;
+        const label = String(body.label || "Trending Topik").trim();
+        const prompt = `Berikan 5 ide artikel SEO 2027 yang tajam untuk kategori "${label}" di blog MANCING DOLAR. Balas JSON array: [{"title":"...","score":"Tinggi","keywords":["..."]}]`;
         const ai = (await callWorkersAI(env, prompt, 1200, 0.7)) || (await callGemini(env, prompt, 1200, 0.7));
-        return jsonResponse({ ok: true, topic, ideasText: ai?.text || "", source: ai?.model || "fallback" });
+        let items = [];
+        try {
+          const m = (ai?.text || "").match(/\[[\s\S]*\]/);
+          if (m) items = JSON.parse(m[0]);
+        } catch (_) {}
+        if (!Array.isArray(items) || !items.length) {
+          items = [
+            { title: `Strategi ${label}: Hitung Margin, Biaya Tersembunyi & Eksekusi`, score: "94/100", keywords: [label, "strategi", "efisiensi"] },
+            { title: `Kesalahan Fatal di ${label} yang Menggerus Hasil`, score: "91/100", keywords: [label, "audit", "risiko"] },
+            { title: `Rencana Kerja 30 Hari untuk Mengoptimalkan ${label}`, score: "89/100", keywords: [label, "SOP", "panduan"] },
+          ];
+        }
+        return jsonResponse({ ok: true, items, source: ai?.model || "fallback" });
       }
 
       if (path === "/api/chat" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
-        const persona = body.persona === "gpt" ? "Mimi GPT Merah" : "Mimi Gemini Ungu";
+        const persona = body.partner === "gpt" ? "Mimi GPT Merah" : "Mimi Gemini Ungu";
         const message = String(body.message || "").trim();
-        const prompt = `Kamu adalah ${persona} di Mimi Studio (fokus 2027, praktis, tanpa basa-basi). Jawab pesan berikut dalam bahasa Indonesia: ${message}`;
+        const prompt = `Kamu adalah ${persona} di Mimi Studio (hangat, tajam, praktis, fokus 2027). Jawab dalam bahasa Indonesia: ${message}`;
         const ai = (await callWorkersAI(env, prompt, 1400, 0.7)) || (await callGemini(env, prompt, 1400, 0.7));
-        return jsonResponse({ ok: true, persona, reply: ai?.text || "Koneksi AI sedang sibuk, coba ulangi sebentar lagi.", source: ai?.model || "fallback" });
+        return jsonResponse({ ok: true, persona, reply: ai?.text || "Siap sayang, coba ulangi sebentar lagi ya.", source: ai?.model || "fallback" });
       }
 
       if (path === "/api/image" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const prompt = String(body.prompt || body.topic || "editorial").trim();
-        const label = String(body.label || "MANCING DOLAR").trim();
-        const urls = buildDomainImageUrls(prompt, label, Number(body.seed || 404));
-        return jsonResponse({ ok: true, imageUrl: urls.src, fallbackUrl: urls.fallbackSrc, source: "topic_photo_router" });
+        const ratio = String(body.ratio || "1:1").trim();
+        const gen = await generateRealImageDataUrl(env, prompt, ratio);
+        return jsonResponse({
+          ok: gen.ok,
+          dataUrl: gen.dataUrl || "",
+          imageUrl: gen.dataUrl || "",
+          source: gen.source,
+          debugImageError: gen.error || "",
+        });
       }
 
       if (path === "/api/video-scenes" && request.method === "POST") {
@@ -421,40 +428,42 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          modeLabel: ALLOWED_VIDEO_MODES[mode],
+          source: "turbo-v6.3.0",
           scenes: [
-            { scene: 1, visual: `${topic} — pembuka visual 2027`, narration: `Mari mulai bahas ${topic} dengan cara paling sederhana.` },
-            { scene: 2, visual: `${topic} — contoh praktik di lapangan`, narration: `Lihat bagaimana langkah kecil memberi dampak nyata.` },
-            { scene: 3, visual: `${topic} — ringkasan & ajakan aksi`, narration: `${SLOGAN}.` },
+            { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
+            { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
+            { range: "25–40d", title: "Penutup", visual: `${topic} — ringkasan aksi`, prompt: `${topic}, clean closing frame`, audio: `${SLOGAN}.` },
           ],
         });
       }
 
       if (path === "/api/muse/dispatch" && request.method === "POST") {
-        const body = await request.json().catch(() => ({}));
-        return jsonResponse({ ok: true, dispatched: true, target: body.target || "article", slogan: SLOGAN });
+        return jsonResponse({ ok: true, queued: true, message: "Job masuk antrean Muse VPS.", slogan: SLOGAN });
       }
 
       if (path === "/api/draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const label = String(body.label || "Trending Topik").trim();
+        const includeYear = Boolean(body.includeYearInTitle);
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
-        const title = sharpenSeoTitle(body.title || label, label, periodLabel);
-        const gen = await generateArticleBody(env, title, label, periodLabel);
-        let html = attachArticleFigures(gen.html, title, label);
-        html = ensureClosingAndFaq(html);
+        const seo = buildSeoTitleAndDesc(body.title || label, label, includeYear);
+        const gen = await generateArticleBody(env, seo.title, label, periodLabel, includeYear);
+        const html = ensureClosingAndFaq(gen.html);
+        const words = countWords(html);
 
         return jsonResponse({
           ok: true,
-          title,
+          title: seo.title,
+          description: seo.description,
           html,
-          wordCount: countWords(html),
+          wordCount: words,
+          readingMinutes: Math.max(5, Math.ceil(words / 200)),
           source: gen.source,
           debug: gen.debug || null,
         });
       }
 
-if (path === "/api/push-draft" && request.method === "POST") {
+      if (path === "/api/push-draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const title = cleanTitleQa(body.title || "", "");
         const content = ensureClosingAndFaq(cleanHtmlQa(body.content || ""));
