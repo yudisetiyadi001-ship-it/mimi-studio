@@ -139,19 +139,48 @@ function ensureClosingAndFaq(html = "") {
   return out.trim();
 }
 
-function buildDomainImageUrls(topic = "", label = "", seed = 101) {
+function buildDomainImagePrompt(topic = "", label = "", style = "editorial") {
   const combined = `${topic} ${label}`.toLowerCase();
-  let prompt = "editorial photography, natural lighting, sharp focus, no text";
-  if (/berkebun|kebun|tanaman|tani|sayur|pupuk|kompos|panen/.test(combined)) {
-    prompt = "lush organic home garden beds with green vegetables, morning sunlight, no text";
-  } else if (/kuliner|masak|resep|makanan|olahan|kopi/.test(combined)) {
-    prompt = "Indonesian dish plated on ceramic bowl with fresh herbs, food photography, no text";
-  } else if (/bandara|pesawat|travel|wisata|nataru|ekonomi/.test(combined)) {
-    prompt = "busy international airport terminal at sunset with modern airplanes, editorial photography, no text";
+  if (/lingkungan|ekologi|hutan|sungai|sampah|daur ulang|kompos|iklim|alam/.test(combined)) {
+    return style === "infografis"
+      ? "clean aerial view of lush green forest canopy and winding river, natural daylight, no people, no portrait, no text, no watermark"
+      : "eco-friendly recycling sorting bins, compost soil, green leaves in morning sunlight, documentary photography, no people, no portrait, no text, no watermark";
   }
+  if (/berkebun|kebun|tanaman|tani|sayur|pupuk|kompos|panen/.test(combined)) {
+    return "lush organic home garden beds with green vegetables, morning sunlight, no people, no portrait, no text, no watermark";
+  }
+  if (/kuliner|masak|resep|makanan|olahan|kopi/.test(combined)) {
+    return "Indonesian dish plated on ceramic bowl with fresh herbs, food photography, no people, no text, no watermark";
+  }
+  if (/bandara|pesawat|travel|wisata|nataru|ekonomi/.test(combined)) {
+    return "busy international airport terminal at sunset with modern airplanes, editorial photography, no text, no watermark";
+  }
+  return `${String(topic || label).slice(0, 90)}, documentary editorial photography, no people, no portrait, no text, no watermark`;
+}
+
+function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "2027") {
+  const yr = (String(periodLabel).match(/\b(20\d{2})\b/) || [])[1] || "2027";
+  let t = cleanTitleQa(raw, label)
+    .replace(/\btrending\s*topik\b/gi, "")
+    .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
+    .trim();
+  const norm = t.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+  const lblNorm = String(label || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+  if (!norm || norm === lblNorm || norm.length < 12) {
+    const base = t || label || "Topik Utama";
+    if (/lingkungan|ekologi|alam|sampah|daur/i.test(base)) {
+      return `Krisis & Peluang ${base} ${yr}: Solusi Nyata, Dampak Ekonomi & Aksi Warga`;
+    }
+    return `Bedah ${base} ${yr}: Peluang Nyata, Risiko Utama & Langkah Eksekusi`;
+  }
+  return t.slice(0, 82);
+}
+
+function buildDomainImageUrls(topic = "", label = "", seed = 101) {
+  const prompt = buildDomainImagePrompt(topic, label, seed % 2 === 0 ? "editorial" : "infografis");
   const encoded = encodeURIComponent(prompt);
-  const src = `https://image.pollinations.ai/prompt/${encoded}?width=1200&height=675&nologo=true&seed=${seed}`;
-  const fallbackSrc = `https://picsum.photos/seed/${encodeURIComponent(label || "mancingdolar")}-${seed}/1200/675`;
+  const src = `https://image.pollinations.ai/prompt/${encoded}?width=1200&height=675&nologo=true&enhance=false&seed=${seed}`;
+  const fallbackSrc = `https://picsum.photos/seed/${encodeURIComponent((label || "mancingdolar") + "-" + seed)}/1200/675`;
   return { src, fallbackSrc };
 }
 
@@ -230,7 +259,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.25", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.26", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -241,12 +270,27 @@ export default {
       if (path === "/api/draft" && request.method === "POST") {
         const body = await request.json().catch(() => ({}));
         const label = String(body.label || "Trending Topik").trim();
-        const title = cleanTitleQa(body.title || label, label).slice(0, 78);
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
-        const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam dan mendalam untuk blog MANCING DOLAR (${periodLabel}). Judul: "${title}", Label: "${label}". Gunakan <h2> judul, 3 subjudul <h3> (dengan paragraf dan <ul>), lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>.`;
+        const title = sharpenSeoTitle(body.title || label, label, periodLabel);
+        const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, mendalam, minimal 900 kata untuk blog MANCING DOLAR (${periodLabel}). Judul: "${title}", Label: "${label}". Gunakan <h2> judul, 4 subjudul <h3> (masing-masing minimal 2 paragraf dan daftar <ul>), lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>, tanpa watermark.`;
 
-        const ai = await callWorkersAI(env, prompt, 3200, 0.65);
-        let html = ai?.text ? cleanHtmlQa(ai.text) : `<h2>${escapeHtmlAttr(title)}</h2><p>Pembahasan mendalam mengenai <strong>${escapeHtmlAttr(title)}</strong> pada kategori <strong>${escapeHtmlAttr(label)}</strong>.</p><h3>Kesimpulan</h3><p>Fokus pada data, eksekusi bertahap, dan evaluasi rutin.</p>`;
+        const ai = await callWorkersAI(env, prompt, 3600, 0.65);
+        let html = ai?.text ? cleanHtmlQa(ai.text) : "";
+        if (countWords(html) < 350) {
+          const safeT = escapeHtmlAttr(title);
+          const safeL = escapeHtmlAttr(label);
+          html = `<h2>${safeT}</h2>
+<p>Isu <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> menuntut perhatian yang lebih terukur menjelang ${escapeHtmlAttr(periodLabel)}. Pembahasan tidak cukup berhenti pada slogan, melainkan perlu mengurai pemicu di lapangan, beban biaya, serta dampak jangka panjang bagi masyarakat.</p>
+<h3>1. Kondisi Aktual & Akar Masalah</h3>
+<p>Di berbagai daerah, perubahan pola konsumsi dan tekanan iklim membuat pengelolaan <strong>${safeL}</strong> menghadapi tantangan ganda. Ketidakselarasan antara regulasi, infrastruktur dasar, dan kebiasaan harian sering memperlebar jarak antara rencana dan hasil nyata.</p>
+<ul><li>Pemetaan titik rawan belum diperbarui secara berkala.</li><li>Koordinasi lintas pihak masih berjalan parsial.</li><li>Evaluasi dampak sering baru dilakukan setelah masalah membesar.</li></ul>
+<h3>2. Dampak Ekonomi & Sosial</h3>
+<p>Ketika masalah dibiarkan berlarut, biaya pemulihan selalu lebih mahal dibanding pencegahan. Pelaku usaha kecil, komunitas lokal, dan rumah tangga menjadi pihak pertama yang merasakan imbasnya.</p>
+<h3>3. Strategi Eksekusi yang Realistis</h3>
+<p>Pendekatan paling masuk akal adalah memulai dari proyek percontohan dengan indikator jelas, anggaran terkontrol, dan pelaporan terbuka agar publik bisa memantau kemajuannya.</p>
+<h3>Kesimpulan</h3>
+<p>Menjawab tantangan <strong>${safeT}</strong> membutuhkan disiplin data, konsistensi lintas sektor, serta keberanian menghentikan program yang tidak berdampak.</p>`;
+        }
         html = attachArticleFigures(html, title, label);
         html = ensureClosingAndFaq(html);
 
@@ -255,7 +299,7 @@ export default {
           title,
           html,
           wordCount: countWords(html),
-          source: ai?.model || "fallback_template",
+          source: ai?.model || "structured_fallback",
         });
       }
 
