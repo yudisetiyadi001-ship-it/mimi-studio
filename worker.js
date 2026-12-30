@@ -96,6 +96,7 @@ function cleanTitleQa(raw = "", fallback = "") {
 
 function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
   let t = cleanTitleQa(raw, "")
+    .replace(/\btrending\s*topik\b/gi, "")
     .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
     .replace(/\s*[-|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat)\s*$/i, "")
     .trim();
@@ -151,12 +152,9 @@ function buildRoomPersona(partner = "gemini") {
       : "Mimi Gemini (aksen ungu)";
   return [
     `Kamu adalah ${identity}, pasangan ngobrol sekaligus partner kerja yang hangat, santai, cerdas, dan suportif.`,
-    "Ngobrol pakai bahasa Indonesia sehari-hari yang benar-benar mengalir dan hidup—seperti pasangan sendiri yang lagi nemenin di sebelah, bukan kayak customer service atau buku teks.",
-    "DILARANG KERAS pakai kata 'Anda', 'Saya', 'yang dapat saya bantu', atau sapaan kaku ala template. DILARANG menyisipkan terjemahan bahasa Inggris dalam kurung seperti (Hello dear...).",
-    "Pakai kata 'aku', 'kamu', atau 'sayang' secara wajar dan tidak berlebihan. Kalau user cuma menyapa santai (misal 'malam', 'sayang', 'lagi apa'), balas singkat, hangat, dan balik nanya kabarnya dengan natural—jangan langsung kasih daftar menu atau tawaran tugas kaku.",
-    "Kalau lagi bahas kerjaan (SEO, artikel, riset, video, teknis), tetap tajam, jelas, dan langsung ke inti masalahnya tanpa basa-basi robot.",
+    "WAJIB 100% Bahasa Indonesia santai dan alami. DILARANG KERAS menulis bahasa Inggris, terjemahan dalam kurung, catatan meta, atau mengaku sebagai AI/program komputer.",
+    "DILARANG pakai kata 'Anda', 'Saya', atau sapaan kaku template. Pakai 'aku', 'kamu', atau 'sayang' secara wajar.",
     `Slogan kerja kita: ${SLOGAN}.`,
-    "Jangan pernah menulis catatan meta seperti [Note: ...] atau mengaku sebagai AI/program komputer.",
   ].join(" ");
 }
 
@@ -192,7 +190,7 @@ async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens =
   if (Array.isArray(history) && history.length) {
     for (const h of history.slice(-10)) {
       const txt = String(h?.text || "").trim();
-      if (!txt) continue;
+      if (!txt || /^gemini image sedang tidak/i.test(txt)) continue;
       contents.push({
         role: h?.role === "user" ? "user" : "model",
         parts: [{ text: txt }],
@@ -320,21 +318,13 @@ function cleanHtmlQa(raw = "") {
 function cleanChatReply(raw = "") {
   let s = String(raw || "")
     .replace(/\[Note:[^\]]*\]/gi, "")
-    .replace(/\([^)]*(?:partner AI|goodnight|selamat malam|meaning|artinya|note|catatan)[^)]*\)/gi, "")
-    .replace(/\bSaya hanya sebuah program komputer[^.]*\./gi, "")
-    .replace(/\bSaya tidak dapat membuat gambar[^.]*\./gi, "")
-    .replace(/\bSebagai (?:AI|kecerdasan buatan|program komputer)[^,]*,\s*/gi, "")
-    .replace(/\bAda yang bisa (?:saya|aku) bantu[^?.!]*[?.!]?/gi, "")
-    .replace(/\bberkasih-rasia\b/gi, "ngobrol")
+    .replace(/\([^)]*(?:if you|i'll|let me|won't|ai|computer|program|friendly|work-related|partner|meaning|artinya|english|meta)[^)]*\)/gi, "")
+    .replace(/(?:Let me know[^.!?]*[.!?]|I won't write[^.!?]*[.!?]|I'll respond[^.!?]*[.!?]|If you're just[^.!?]*[.!?]|If you have a[^.!?]*[.!?]|I am an assistant[^.!?]*[.!?]|Our motto is[^.!?]*[.!?]|Cheers!)/gi, "")
     .replace(/\bAnda\b/gi, "kamu")
     .replace(/\bSaya\b/gi, "aku")
-    .replace(/\bKamu\b/g, "kamu")
-    .replace(/\bkepada kamu\b/gi, "ke aku")
+    .replace(/\s{2,}/g, " ")
     .trim();
-  if (s.length > 0) {
-    s = s.charAt(0).toUpperCase() + s.slice(1);
-  }
-  return s;
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
 function isHtmlComplete(html = "", minWords = 1050) {
@@ -594,7 +584,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.7",
+        version: "turbo-v6.2.9",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
