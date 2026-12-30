@@ -412,7 +412,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.2", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.3", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -454,9 +454,18 @@ export default {
         const body = await request.json().catch(() => ({}));
         const persona = body.partner === "gpt" ? "Mimi GPT Merah" : "Mimi Gemini Ungu";
         const message = String(body.message || "").trim();
-        const prompt = `Kamu adalah ${persona} di Mimi Studio (hangat, tajam, praktis, fokus 2027). Jawab dalam bahasa Indonesia: ${message}`;
-        const ai = (await callWorkersAI(env, prompt, 1400, 0.7)) || (await callGemini(env, prompt, 1400, 0.7));
-        return jsonResponse({ ok: true, persona, reply: ai?.text || "Siap sayang, coba ulangi sebentar lagi ya.", source: ai?.model || "fallback" });
+        const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+        const histTxt = history.map(h => `${h.role === "user" ? "User" : persona}: ${String(h.text || "").slice(0, 220)}`).join("\n");
+        const prompt = [
+          `Kamu adalah ${persona}, asisten pasangan yang hangat, natural, jelas, dan praktis di Mimi Studio (konteks 2027).`,
+          `Aturan bahasa: WAJIB pakai bahasa Indonesia santai tapi jelas. Jangan terjemahkan ulang jawabanmu sendiri. Jangan pakai kata aneh/typo seperti "sagalah". Jawab langsung ke inti.`,
+          histTxt ? `Riwayat singkat:\n${histTxt}` : "",
+          `Pesan user: ${message}`
+        ].filter(Boolean).join("\n\n");
+        const ai = (await callWorkersAI(env, prompt, 900, 0.65)) || (await callGemini(env, prompt, 900, 0.65));
+        let reply = (ai?.text || "").trim();
+        reply = reply.replace(/\n*Translation:[\s\S]*$/i, "").replace(/sagalah/gi, "adalah").trim();
+        return jsonResponse({ ok: true, persona, reply: reply || "Siap, aku di sini. Mau bahas ide artikel, gambar, atau video apa?", source: ai?.model || "fallback" });
       }
 
       if (path === "/api/image" && request.method === "POST") {
@@ -480,7 +489,7 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          source: "turbo-v6.3.2",
+          source: "turbo-v6.3.3",
           scenes: [
             { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
             { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
@@ -502,10 +511,22 @@ export default {
         const gen = await generateArticleBody(env, seo.title, label, periodLabel, includeYear);
         let html = ensureClosingAndFaq(gen.html);
         if (body.includeImages !== false && !/<img\b/i.test(html)) {
-          const imgGen = await generateRealImageDataUrl(env, `${seo.title}, ${label}`, "16:9");
-          if (imgGen.ok && imgGen.dataUrl) {
-            const heroImg = `<figure style="margin:14px 0;"><img src="${imgGen.dataUrl}" alt="${escapeHtmlAttr(seo.title)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+          const heroGen = await generateRealImageDataUrl(env, `${seo.title}, ${label} editorial photography`, "16:9");
+          if (heroGen.ok && heroGen.dataUrl) {
+            const heroImg = `<figure style="margin:14px 0;"><img src="${heroGen.dataUrl}" alt="${escapeHtmlAttr(seo.title)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
             html = html.replace(/(<\/h2>)/i, `$1\n${heroImg}`);
+          }
+          const midGen = await generateRealImageDataUrl(env, `${label} practical workflow, clean workspace, no text`, "16:9");
+          if (midGen.ok && midGen.dataUrl) {
+            const midImg = `<figure style="margin:14px 0;"><img src="${midGen.dataUrl}" alt="Ilustrasi ${escapeHtmlAttr(label)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
+            const h3Matches = [...html.matchAll(/<h3[^>]*>[\s\S]*?<\/h3>/gi)];
+            if (h3Matches.length >= 2) {
+              const target = h3Matches[1];
+              const idx = (target.index || 0) + target[0].length;
+              html = `${html.slice(0, idx)}\n${midImg}\n${html.slice(idx)}`;
+            } else {
+              html = `${html}\n${midImg}`;
+            }
           }
         }
         const words = countWords(html);
