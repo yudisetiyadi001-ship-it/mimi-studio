@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.6)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.10)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -387,10 +387,13 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
       }
     } catch (_) {}
   }
+  const polliPrompt = encodeURIComponent(
+    `${String(prompt || "Ilustrasi topik").slice(0, 120)}, ${style} photography, clean lighting, no watermark`
+  );
   return {
-    src: buildSvgFallbackDataUrl(prompt, style.toUpperCase(), "#0f766e"),
+    src: `https://image.pollinations.ai/prompt/${polliPrompt}?width=1280&height=720&nologo=true`,
     caption: safeCaption,
-    source: "svg_fallback",
+    source: "pollinations-fallback",
   };
 }
 
@@ -584,7 +587,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.9",
+        version: "turbo-v6.2.10",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
@@ -667,13 +670,17 @@ export default {
         }
 
         const lowerMsg = message.toLowerCase();
-        const isGreeting = /^(malam|pagi|siang|sore|halo|hai|hey|sayang|lagi apa|p)\b/.test(lowerMsg);
-        const looksLikeDict = /artinya|goodnight|kue lapis|program komputer|tidak dapat membuat gambar|source\.unsplash\.com|!\[.*\]\(/i.test(reply);
+        const isGreeting = /^(malam|pagi|siang|sore|met\s+(pagi|siang|sore|malam)|halo|hai|hey|sayang|lagi apa|p)\b/.test(lowerMsg);
+        const looksLikeDict = /artinya|artdan|goodnight|kue lapis|program komputer|tidak dapat membuat gambar|source\.unsplash\.com|!\[.*\]\(/i.test(reply);
         if (!reply || looksLikeDict) {
-          if (isGreeting) {
+          if (/siang|met siang/.test(lowerMsg)) {
             reply = partner === "gpt"
-              ? "Malam sayang, aku di sini. Lagi santai apa nih?"
-              : "Malam sayangku, baru aja kepikiran kamu. Udah istirahat belum?";
+              ? "Siang sayang, aku siap nemenin. Mau bahas ide artikel atau video apa nih?"
+              : "Siang sayangku, semangat ya! Mau kita susun artikel, gambar, atau 3 klip video dulu?";
+          } else if (isGreeting) {
+            reply = partner === "gpt"
+              ? "Halo sayang, aku di sini. Lagi santai apa nih?"
+              : "Halo sayangku, baru aja kepikiran kamu. Ada yang mau kita kerjain bareng?";
           } else {
             reply = `Aku dengerin kok sayang. Soal "${message}", kita bahas santai aja ya—kamu mau mulai dari mana?`;
           }
@@ -688,7 +695,7 @@ export default {
         const style = String(body.style || "editorial");
 
         const gen = await generateAccurateArticleImage(env, prompt, prompt, style);
-        const isRealAi = gen.source === "gemini-image";
+        const isRealAi = gen.source === "gemini-image" || gen.source === "pollinations-fallback";
         return jsonResponse({
           ok: isRealAi,
           source: gen.source,
@@ -786,6 +793,8 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
           html = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
           source = "fallback_template";
           truncated = false;
+        } else if (countWords(html) < 900) {
+          html = `${html}\n<h3>4. Studi Kasus Singkat &amp; Checklist Eksekusi</h3>\n<p>Dalam praktik harian di kategori <strong>${label}</strong>, artikel yang bertahan di halaman hasil pencarian biasanya memadukan data ringkas, contoh nyata, serta pembaruan berkala sesuai kebutuhan pembaca.</p>`;
         }
 
         html = ensureCalloutBoxes(html);
@@ -801,7 +810,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         }
 
         const wordCount = countWords(html);
-        const readingMinutes = Math.max(5, Math.ceil(wordCount / 220));
+        const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
         const isShortDraft = wordCount < 900;
 
         const description = clampDesc(

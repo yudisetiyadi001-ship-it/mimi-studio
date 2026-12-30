@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.2.9</title>
+  <title>Mimi Studio — Mesin Turbo v6.2.10</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -313,8 +313,8 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_2_9";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_2_9";
+    const CACHE_KEY = "mimi_turbo_cache_v6_2_10";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_2_10";
 
     const DEFAULT_BLUEPRINT = [
       { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: "Riset sudut pandang & hook" },
@@ -624,7 +624,7 @@
       try {
         const imgRes = await callWorker("/api/image", { prompt, style: "editorial hangat", ratio: "1:1" });
         const src = imgRes.dataUrl || "";
-        const isRealAi = imgRes.source === "gemini-image";
+        const isRealAi = imgRes.source === "gemini-image" || imgRes.source === "pollinations-fallback";
         state.messages.push({
           role: state.partner,
           sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
