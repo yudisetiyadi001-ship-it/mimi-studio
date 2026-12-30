@@ -159,28 +159,48 @@ function buildDomainImagePrompt(topic = "", label = "", style = "editorial") {
 }
 
 function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "2027") {
-  const yr = (String(periodLabel).match(/\b(20\d{2})\b/) || [])[1] || "2027";
+  const targetYr = "2027";
   let t = cleanTitleQa(raw, label)
     .replace(/\btrending\s*topik\b/gi, "")
     .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
+    .replace(/\b202[0-6]\b/g, targetYr)
+    .replace(/menjelang\s+desember\s+202[0-6]/gi, `menyambut ${targetYr}`)
     .trim();
   const norm = t.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
   const lblNorm = String(label || "").toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
   if (!norm || norm === lblNorm || norm.length < 12) {
     const base = t || label || "Topik Utama";
-    if (/lingkungan|ekologi|alam|sampah|daur/i.test(base)) {
-      return `Krisis & Peluang ${base} ${yr}: Solusi Nyata, Dampak Ekonomi & Aksi Warga`;
+    const lower = base.toLowerCase();
+    if (/hasil bumi|komoditas|panen|rempah|pertanian|tani/.test(lower)) {
+      return `Rantai Pasok ${base} ${targetYr}: Standar Mutu, Harga & Peluang Ekspor`;
     }
-    return `Bedah ${base} ${yr}: Peluang Nyata, Risiko Utama & Langkah Eksekusi`;
+    if (/makanan|kuliner|resep|olahan|umkm/.test(lower)) {
+      return `Arah Baru ${base} ${targetYr}: Margin Usaha, Kemasan & Daya Saing`;
+    }
+    if (/lingkungan|ekologi|alam|sampah|daur/.test(lower)) {
+      return `Transisi ${base} ${targetYr}: Sirkularitas, Biaya Efektif & Aksi Warga`;
+    }
+    return `Strategi ${base} ${targetYr}: Peluang Pasar, Risiko & Rencana Eksekusi`;
   }
   return t.slice(0, 82);
 }
 
+function buildTopicPhotoQuery(topic = "", label = "") {
+  const c = `${topic} ${label}`.toLowerCase();
+  if (/hasil bumi|komoditas|panen|rempah|kopi|kakao|porang|jahe/.test(c)) return "harvest,spices,agriculture";
+  if (/makanan|kuliner|resep|olahan|umkm|warung|toko/.test(c)) return "food,market,business";
+  if (/lingkungan|ekologi|hutan|sungai|sampah|daur|kompos/.test(c)) return "forest,nature,recycling";
+  if (/bandara|pesawat|travel|wisata|nataru|ekonomi/.test(c)) return "airport,travel,economy";
+  if (/teknologi|ai|digital|data|aplikasi/.test(c)) return "technology,workspace,analytics";
+  return "business,strategy,editorial";
+}
+
 function buildDomainImageUrls(topic = "", label = "", seed = 101) {
-  const prompt = buildDomainImagePrompt(topic, label, seed % 2 === 0 ? "editorial" : "infografis");
-  const encoded = encodeURIComponent(prompt);
-  const src = `https://image.pollinations.ai/prompt/${encoded}?width=1200&height=675&nologo=true&enhance=false&seed=${seed}`;
-  const fallbackSrc = `https://picsum.photos/seed/${encodeURIComponent((label || "mancingdolar") + "-" + seed)}/1200/675`;
+  const tags = buildTopicPhotoQuery(topic, label);
+  const safeSeed = `${encodeURIComponent((label || "md").toLowerCase().replace(/[^a-z0-9]+/g, "-"))}-${seed}`;
+  // Use loremflickr/picsum topic-keyed URLs without pollinations watermark/portrait drift
+  const src = `https://loremflickr.com/1200/675/${tags}?lock=${seed}`;
+  const fallbackSrc = `https://picsum.photos/seed/${safeSeed}/1200/675`;
   return { src, fallbackSrc };
 }
 
@@ -259,7 +279,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.26", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.27", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -280,7 +300,7 @@ export default {
           const safeT = escapeHtmlAttr(title);
           const safeL = escapeHtmlAttr(label);
           html = `<h2>${safeT}</h2>
-<p>Isu <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> menuntut perhatian yang lebih terukur menjelang ${escapeHtmlAttr(periodLabel)}. Pembahasan tidak cukup berhenti pada slogan, melainkan perlu mengurai pemicu di lapangan, beban biaya, serta dampak jangka panjang bagi masyarakat.</p>
+<p>Isu <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> menuntut perhatian yang lebih terukur memasuki tahun 2027. Pembahasan tidak cukup berhenti pada slogan, melainkan perlu mengurai pemicu di lapangan, beban biaya, serta dampak jangka panjang bagi masyarakat.</p>
 <h3>1. Kondisi Aktual & Akar Masalah</h3>
 <p>Di berbagai daerah, perubahan pola konsumsi dan tekanan iklim membuat pengelolaan <strong>${safeL}</strong> menghadapi tantangan ganda. Ketidakselarasan antara regulasi, infrastruktur dasar, dan kebiasaan harian sering memperlebar jarak antara rencana dan hasil nyata.</p>
 <ul><li>Pemetaan titik rawan belum diperbarui secara berkala.</li><li>Koordinasi lintas pihak masih berjalan parsial.</li><li>Evaluasi dampak sering baru dilakukan setelah masalah membesar.</li></ul>
