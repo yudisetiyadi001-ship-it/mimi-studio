@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — Mesin Turbo v6.2.5</title>
+  <title>Mimi Studio — Mesin Turbo v6.2.7</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -213,13 +213,13 @@
       <section class="view" id="view-article">
         <div class="card">
           <div class="row-2">
-            <input id="artTitle" placeholder="Judul SEO (kosong = riset otomatis lintas topik)" />
+            <input id="artTitle" placeholder="Judul SEO tajam (kosong = riset otomatis lintas topik)" />
             <input id="artLabel" value="Trending Topik" placeholder="Label Blogger" />
           </div>
           <input id="artDesc" maxlength="150" placeholder="Meta deskripsi SEO (maksimal 150 karakter)" />
           <div class="desc-meta" id="artDescMeta">
             <span id="artDescCount">0 / 150 karakter SEO</span>
-            <span id="artWordCount">0 kata</span>
+            <span id="artWordCount">0 kata • ~0 mnt baca</span>
             <span id="artSlugPreview">Permalink: otomatis</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -231,7 +231,7 @@
           </div>
         </div>
 
-        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (±1.400 kata, 3 gambar akurat, kotak tips hijau & kotak ringkasan biru) akan muncul di sini..."></textarea>
+        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 5 menit baca, gambar akurat, kotak tips hijau & kotak ringkasan biru) akan muncul di sini..."></textarea>
 
         <div class="action-bar-4">
           <button class="btn" id="btnBuildAi">⚡ Buat AI</button>
@@ -313,8 +313,8 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_2_5";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_2_5";
+    const CACHE_KEY = "mimi_turbo_cache_v6_2_7";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_2_7";
 
     const DEFAULT_BLUEPRINT = [
       { step: "Tahap 1", name: "TubeLab Research", status: "Ready", detail: "Riset sudut pandang & hook" },
@@ -326,7 +326,7 @@
     const WELCOME_MESSAGE = {
       role: "gemini",
       sender: "Mimi Gemini",
-      text: "Halo sayangku, aku siap nemenin. Mau bahas ide artikel lintas topik, buat gambar akurat, atau susun 3 klip video AI hari ini?",
+      text: "Halo sayangku, aku siap nemenin. Mau bahas ide artikel lintas topik, buat gambar mandiri di sini, atau susun 3 klip video AI hari ini?",
       time: "Siap",
       isWelcome: true
     };
@@ -474,7 +474,7 @@
           body: method === "GET" ? undefined : JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+        if (!res.ok && path !== "/api/image") throw new Error(data.error || `HTTP ${res.status}`);
         return data;
       } finally {
         clearTimeout(timer);
@@ -518,10 +518,11 @@
       const desc = $("artDesc")?.value || "";
       const title = $("artTitle")?.value || "";
       const words = countWords($("artHtml")?.value || "");
+      const mins = Math.max(1, Math.ceil(words / 220));
       $("artDescCount").textContent = `${desc.length} / 150 karakter SEO`;
-      $("artWordCount").textContent = `${words} kata`;
-      $("artDescMeta").classList.toggle("ok", desc.length >= 60 && desc.length <= 150);
-      $("artDescMeta").classList.toggle("warn", desc.length > 0 && desc.length < 60);
+      $("artWordCount").textContent = `${words} kata • ~${mins} mnt baca`;
+      $("artDescMeta").classList.toggle("ok", desc.length >= 60 && desc.length <= 150 && words >= 1100);
+      $("artDescMeta").classList.toggle("warn", (desc.length > 0 && desc.length < 60) || (words > 0 && words < 1100));
       const slug = makeSlug(title);
       $("artSlugPreview").textContent = slug ? `Permalink: /${slug}.html` : "Permalink: otomatis";
     }
@@ -584,7 +585,7 @@
       });
       box.querySelectorAll("[data-gen-scene-img]").forEach(btn => {
         btn.onclick = async () => {
-          const idx = Number(btn.dataset.genSceneImg);
+          const idx = Number(btn.dataset.gen-scene-img);
           const sc = state.scenes[idx];
           if (!sc) return;
           const p = sc.prompt || sc.visual;
@@ -603,6 +604,36 @@
           }
         };
       });
+    }
+
+    async function triggerImageGeneration(rawPrompt) {
+      const prompt = String(rawPrompt || "").trim();
+      if (!prompt) {
+        toast("Tulis dulu gambar apa yang mau dibuat di kotak chat ya.");
+        $("chatInput").focus();
+        return;
+      }
+      $("chatInput").value = "";
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.messages.push({ role: "user", sender: "Kamu", text: `Buat gambar: ${prompt}`, time: now });
+      renderChat();
+      try {
+        const imgRes = await callWorker("/api/image", { prompt, style: "editorial hangat", ratio: "1:1" });
+        const src = imgRes.dataUrl || "";
+        const isRealAi = imgRes.source === "gemini-image";
+        state.messages.push({
+          role: state.partner,
+          sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
+          text: isRealAi
+            ? "Ini hasilnya sayang, sudah tampil langsung di sini."
+            : `Gemini Image sedang tidak mengembalikan gambar asli (${imgRes.debugImageError || "fallback"}), jadi aku tampilkan kartu ilustrasi topik agar tidak nyasar ke foto acak.`,
+          imageSrc: src,
+          time: now
+        });
+      } catch (err) {
+        state.messages.push({ role: state.partner, sender: "Sistem", text: `Gagal buat gambar: ${err.message}`, time: now });
+      }
+      renderChat(); saveCache();
     }
 
     function renderChat() {
@@ -641,7 +672,10 @@
           const bVid = document.createElement("button");
           bVid.className = "btn sm"; bVid.textContent = "Jadikan Video";
           bVid.onclick = () => { $("vidTopic").value = cleanTitleUi(m.text.split("\n")[0]).slice(0, 90); setView("video"); toast("Topik disalin ke tab Video. Klik 'Susun 3 Klip AI' kalau sudah siap."); };
-          act.append(bArt, bVid);
+          const bImg = document.createElement("button");
+          bImg.className = "btn sm"; bImg.textContent = "Buat Gambar";
+          bImg.onclick = () => triggerImageGeneration(cleanTitleUi(m.text.split("\n")[0]).slice(0, 120) || "Ilustrasi hangat");
+          act.append(bArt, bVid, bImg);
         }
         if (act.childNodes.length) div.appendChild(act);
         log.appendChild(div);
@@ -685,6 +719,14 @@
     $("btnSendChat").onclick = async () => {
       const text = $("chatInput").value.trim();
       if (!text) return;
+
+      // Autonomous image intent detection in Room AI
+      const imgMatch = text.match(/^(?:buatkan|bikin|buat|generate)\s+(?:gambar|foto|ilustrasi)\s+(.+)$/i);
+      if (imgMatch && imgMatch[1]) {
+        await triggerImageGeneration(imgMatch[1].trim());
+        return;
+      }
+
       $("chatInput").value = "";
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const history = state.messages
@@ -708,35 +750,7 @@
       renderChat(); saveCache();
     };
 
-    $("btnGenImage").onclick = async () => {
-      const prompt = $("chatInput").value.trim();
-      if (!prompt) {
-        toast("Tulis dulu gambar apa yang mau dibuat di kotak chat ya.");
-        $("chatInput").focus();
-        return;
-      }
-      $("chatInput").value = "";
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      state.messages.push({ role: "user", sender: "Kamu", text: `Buat gambar: ${prompt}`, time: now });
-      renderChat();
-      try {
-        const imgRes = await callWorker("/api/image", { prompt, style: "editorial hangat", ratio: "1:1" });
-        const src = imgRes.dataUrl || "";
-        const isRealAi = imgRes.source === "gemini-image";
-        state.messages.push({
-          role: state.partner,
-          sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
-          text: isRealAi
-            ? "Ini hasilnya sayang, sudah tampil langsung di sini."
-            : `Gemini Image sedang tidak mengembalikan gambar asli (${imgRes.debugImageError || "fallback"}), jadi aku tampilkan kartu ilustrasi topik agar tidak nyasar ke foto acak.`,
-          imageSrc: src,
-          time: now
-        });
-      } catch (err) {
-        state.messages.push({ role: state.partner, sender: "Sistem", text: `Gagal buat gambar: ${err.message}`, time: now });
-      }
-      renderChat(); saveCache();
-    };
+    $("btnGenImage").onclick = () => triggerImageGeneration($("chatInput").value);
 
     $("btnQuickRadar").onclick = () => { setView("radar"); $("btnFetchRadar").click(); };
     $("btnChatToArticle").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("artTitle").value = cleanTitleUi(last.text.split("\n")[0]).slice(0, 90); setView("article"); };
@@ -798,7 +812,7 @@
     };
 
     $("btnBuildAi").onclick = async () => {
-      toast("Menyusun draf artikel ±1.400 kata...");
+      toast("Menyusun draf artikel tajam + gambar akurat...");
       try {
         const data = await callWorker("/api/draft", {
           blogId: BLOG_ID,
@@ -806,7 +820,8 @@
           label: $("artLabel").value.trim() || "Trending Topik",
           excludeTitles: state.recentTitles,
           currentPeriod: getCurrentPeriodLabel(),
-          includeYearInTitle: Boolean($("artIncludeYear").checked)
+          includeYearInTitle: Boolean($("artIncludeYear").checked),
+          includeImages: true
         });
         const cleanHtml = sanitizeArticleHtml(data.html || "");
         const finalTitle = cleanTitleUi(data.title || $("artTitle").value || "");
@@ -819,7 +834,9 @@
           renderRecentTitles();
         }
         saveCache();
-        toast(`Draf siap (${data.wordCount || countWords(cleanHtml)} kata • ${data.source || "ok"})`);
+        const words = data.wordCount || countWords(cleanHtml);
+        const mins = data.readingMinutes || Math.max(5, Math.ceil(words / 220));
+        toast(`Draf siap (${words} kata • ~${mins} mnt baca • ${data.source || "ok"})`);
       } catch (err) {
         toast(`Gagal buat AI: ${err.message}`);
       }
