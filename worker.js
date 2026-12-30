@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.16)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.17)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -218,6 +218,29 @@ function buildSvgFallbackDataUrl(prompt = "", tag = "VISUAL", accent = "#0f766e"
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+async function callWorkersAI(env, prompt, systemInstruction = "", maxTokens = 2048, temperature = 0.72) {
+  if (!env?.AI || typeof env.AI.run !== "function") return null;
+  const messages = [];
+  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
+  messages.push({ role: "user", content: prompt });
+
+  const models = [
+    "@cf/meta/llama-3.1-8b-instruct",
+    "@cf/mistral/mistral-7b-instruct-v0.1",
+  ];
+
+  for (const model of models) {
+    try {
+      const res = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature });
+      const text = res?.response || res?.result?.response || (typeof res === "string" ? res : "");
+      if (text && String(text).trim()) {
+        return { text: String(text).trim(), model };
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
 async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens = 4096, history = [], temperature = 0.72) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return null;
@@ -277,27 +300,6 @@ async function callGemini(env, prompt, systemInstruction = "", maxOutputTokens =
   }
 
   if (lastError) throw lastError;
-  return null;
-}
-
-async function callWorkersAI(env, prompt, systemInstruction = "") {
-  if (!env?.AI || typeof env.AI.run !== "function") return null;
-  const messages = [];
-  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
-  messages.push({ role: "user", content: prompt });
-
-  const models = [
-    "@cf/meta/llama-3.1-8b-instruct",
-    "@cf/mistral/mistral-7b-instruct-v0.1",
-  ];
-
-  for (const model of models) {
-    try {
-      const res = await env.AI.run(model, { messages, max_tokens: 1024, temperature: 0.85 });
-      const text = res?.response || res?.result?.response || (typeof res === "string" ? res : "");
-      if (text && String(text).trim()) return String(text).trim();
-    } catch (_) {}
-  }
   return null;
 }
 
@@ -373,8 +375,25 @@ function isHtmlComplete(html = "", minWords = 900) {
   return words >= minWords && hasClosing && hasHeading;
 }
 
-function ensureCalloutBoxes(html = "") {
+function ensureClosingOrder(html = "") {
   let out = String(html || "").trim();
+  const kesMatch = out.match(/<h3[^>]*>\s*Kesimpulan\b[\s\S]*?(?=<h3[^>]*>\s*FAQ\b|$)/i);
+  const faqMatch = out.match(/<h3[^>]*>\s*FAQ\b[\s\S]*$/i);
+  if (kesMatch && faqMatch) {
+    const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
+    const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
+    if (faqIdx < kesIdx) {
+      const prefix = out.slice(0, faqIdx).trim();
+      const kesBlock = kesMatch[0].trim();
+      const faqBlock = faqMatch[0].trim();
+      out = `${prefix}\n${kesBlock}\n${faqBlock}`;
+    }
+  }
+  return out;
+}
+
+function ensureCalloutBoxes(html = "") {
+  let out = ensureClosingOrder(String(html || "").trim());
   if (!/background:#eef7f0/i.test(out)) {
     const h3Idx = out.search(/<h3[^>]*>/i);
     out = h3Idx !== -1
@@ -411,49 +430,19 @@ function extractImageBase64(resData) {
   return "";
 }
 
-async function generateAccurateArticleImage(env, prompt, caption, style = "editorial") {
+function isValidImageDataUrl(src = "") {
+  const s = String(src || "").trim();
+  if (!s) return false;
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]{120,}$/i.test(s)) return true;
+  if (/^https?:\/\//i.test(s)) return true;
+  return false;
+}
+
+async function generateAccurateArticleImage(env, prompt, caption, style = "editorial", allowSvgFallback = true) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   const safeCaption = cleanTitleQa(caption || prompt, "Ilustrasi Topik");
   const cleanPrompt = `${String(prompt || "Ilustrasi topik").slice(0, 160)}, ${style} photography, sharp focus, realistic lighting, ultra clean composition, zero text, zero logos, zero watermark`;
   const errors = [];
-
-  if (apiKey) {
-    try {
-      const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(imgUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [{ text: cleanPrompt }],
-          }],
-          generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
-        if (inline?.inlineData?.data) {
-          const mime = inline.inlineData.mimeType || "image/png";
-          return {
-            src: `data:${mime};base64,${inline.inlineData.data}`,
-            caption: safeCaption,
-            source: "gemini-image",
-            error: "",
-          };
-        }
-        errors.push("gemini-image:no_inline_data");
-      } else {
-        const errTxt = await res.text().catch(() => "");
-        errors.push(`gemini-image:HTTP_${res.status}:${errTxt.slice(0, 80)}`);
-      }
-    } catch (err) {
-      errors.push(`gemini-image:${err?.message || "fetch_error"}`);
-    }
-  } else {
-    errors.push("gemini-image:missing_api_key");
-  }
 
   if (env?.AI && typeof env.AI.run === "function") {
     try {
@@ -464,21 +453,14 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
         const bytes = fluxRes instanceof ArrayBuffer ? new Uint8Array(fluxRes) : new Uint8Array(fluxRes.buffer, fluxRes.byteOffset, fluxRes.byteLength);
         let bin = "";
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return {
-          src: `data:image/jpeg;base64,${btoa(bin)}`,
-          caption: safeCaption,
-          source: "workers-ai-flux",
-          error: "",
-        };
+        const dataUrl = `data:image/jpeg;base64,${btoa(bin)}`;
+        if (isValidImageDataUrl(dataUrl)) {
+          return { src: dataUrl, caption: safeCaption, source: "workers-ai-flux", error: "" };
+        }
       }
       const b64 = extractImageBase64(fluxRes);
-      if (b64) {
-        return {
-          src: `data:image/jpeg;base64,${b64}`,
-          caption: safeCaption,
-          source: "workers-ai-flux",
-          error: "",
-        };
+      if (b64 && b64.length > 120) {
+        return { src: `data:image/jpeg;base64,${b64}`, caption: safeCaption, source: "workers-ai-flux", error: "" };
       }
       errors.push("flux-1-schnell:empty_image");
     } catch (err) {
@@ -486,6 +468,46 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
     }
   } else {
     errors.push("workers-ai:missing_binding");
+  }
+
+  if (apiKey) {
+    try {
+      const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(imgUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: cleanPrompt }] }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data);
+        if (inline?.inlineData?.data) {
+          const mime = inline.inlineData.mimeType || "image/png";
+          const dataUrl = `data:${mime};base64,${inline.inlineData.data}`;
+          if (isValidImageDataUrl(dataUrl)) {
+            return { src: dataUrl, caption: safeCaption, source: "gemini-image", error: "" };
+          }
+        }
+        errors.push("gemini-image:no_inline_data");
+      } else {
+        const errTxt = await res.text().catch(() => "");
+        errors.push(`gemini-image:HTTP_${res.status}:${errTxt.slice(0, 70)}`);
+      }
+    } catch (err) {
+      errors.push(`gemini-image:${err?.message || "fetch_error"}`);
+    }
+  }
+
+  if (!allowSvgFallback) {
+    return {
+      src: "",
+      caption: safeCaption,
+      source: "ai_unavailable",
+      error: errors.join(" | "),
+    };
   }
 
   return {
@@ -499,6 +521,7 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
 function attachArticleFigures(html, heroImg, midImg, closeImg) {
   let out = sanitizeOrphanDivs(html);
   const makeFig = (img, margin = "18px 0") => {
+    if (!img?.src || !isValidImageDataUrl(img.src)) return "";
     const safeAlt = escapeHtmlAttr(img.caption);
     const safeCap = escapeHtmlAttr(img.caption);
     return `<figure style="margin:${margin};overflow:hidden;border-radius:8px;"><div style="overflow:hidden;border-radius:8px;"><img src="${img.src}" alt="${safeAlt}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${safeCap}</figcaption></figure>`;
@@ -507,13 +530,13 @@ function attachArticleFigures(html, heroImg, midImg, closeImg) {
   if (heroImg?.src && (out.match(/<img\b/gi) || []).length < 1) {
     const h2End = out.indexOf("</h2>");
     const heroFig = makeFig(heroImg, "16px 0");
-    out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${heroFig}\n${out.slice(h2End + 5)}` : `${heroFig}\n${out}`;
+    if (heroFig) out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${heroFig}\n${out.slice(h2End + 5)}` : `${heroFig}\n${out}`;
   }
 
   if (midImg?.src && (out.match(/<img\b/gi) || []).length < 2) {
     const midIdx = out.search(/<h3[^>]*>/i);
     const midFig = makeFig(midImg, "18px 0");
-    out = midIdx !== -1 ? `${out.slice(0, midIdx)}\n${midFig}\n${out.slice(midIdx)}` : `${out}\n${midFig}`;
+    if (midFig) out = midIdx !== -1 ? `${out.slice(0, midIdx)}\n${midFig}\n${out.slice(midIdx)}` : `${out}\n${midFig}`;
   }
 
   if (closeImg?.src && (out.match(/<img\b/gi) || []).length < 3) {
@@ -521,7 +544,7 @@ function attachArticleFigures(html, heroImg, midImg, closeImg) {
     const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
     const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
     const targetIdx = kesIdx !== -1 ? kesIdx : faqIdx;
-    out = targetIdx !== -1 ? `${out.slice(0, targetIdx)}\n${closeFig}\n${out.slice(targetIdx)}` : `${out}\n${closeFig}`;
+    if (closeFig) out = targetIdx !== -1 ? `${out.slice(0, targetIdx)}\n${closeFig}\n${out.slice(targetIdx)}` : `${out}\n${closeFig}`;
   }
 
   return sanitizeOrphanDivs(out).trim();
@@ -701,7 +724,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.16",
+        version: "turbo-v6.2.17",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
@@ -766,21 +789,21 @@ export default {
         let reply = "";
         let source = "demo";
 
-        try {
-          const aiRes = await callGemini(env, message, persona, 2048, history, 0.78);
-          if (aiRes?.text) {
-            reply = cleanChatReply(aiRes.text);
-            source = aiRes.model || "gemini";
-          }
-        } catch (err) {
-          geminiError = err?.message || "gemini_error";
+        const wfChat = await callWorkersAI(env, message, persona, 1024, 0.78);
+        if (wfChat?.text) {
+          reply = cleanChatReply(wfChat.text);
+          source = wfChat.model || "workers_ai";
         }
 
         if (!reply) {
-          const aiFallback = await callWorkersAI(env, message, persona);
-          if (aiFallback) {
-            reply = cleanChatReply(aiFallback);
-            source = "workers_ai";
+          try {
+            const aiRes = await callGemini(env, message, persona, 2048, history, 0.78);
+            if (aiRes?.text) {
+              reply = cleanChatReply(aiRes.text);
+              source = aiRes.model || "gemini";
+            }
+          } catch (err) {
+            geminiError = err?.message || "gemini_error";
           }
         }
 
@@ -808,10 +831,13 @@ export default {
         const body = await request.json().catch(() => ({}));
         const prompt = cleanTitleQa(body.prompt || "", "Ilustrasi editorial hangat");
         const style = String(body.style || "editorial");
+        const allowSvgFallback = body.allowSvgFallback !== false;
 
-        const gen = await generateAccurateArticleImage(env, prompt, prompt, style);
+        const gen = await generateAccurateArticleImage(env, prompt, prompt, style, allowSvgFallback);
         const isRealAi = gen.source === "gemini-image" || gen.source === "workers-ai-flux";
-        const croppedHtml = `<div style="overflow:hidden;border-radius:8px;"><img src="${gen.src}" alt="${escapeHtmlAttr(prompt)}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div>`;
+        const croppedHtml = gen.src
+          ? `<div style="overflow:hidden;border-radius:8px;"><img src="${gen.src}" alt="${escapeHtmlAttr(prompt)}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div>`
+          : "";
         return jsonResponse({
           ok: isRealAi,
           source: gen.source,
@@ -836,7 +862,8 @@ Aturan:
 - Hindari judul: ${excludeTitles.slice(0, 10).join("; ") || "-"}.
 Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["...","..."]}]`;
 
-        const rawAi = await callGemini(env, prompt, "", 1000).catch(() => null);
+        const rawWf = await callWorkersAI(env, prompt, "", 1024, 0.75);
+        const rawAi = rawWf || (await callGemini(env, prompt, "", 1000).catch(() => null));
         let items = null;
         if (rawAi?.text) {
           try {
@@ -865,13 +892,15 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         const rawTitle = String(body.title || "").trim();
         const includeYearInTitle = Boolean(body.includeYearInTitle);
         const includeImages = body.includeImages !== false;
+        const allowSvgFallback = body.allowSvgFallback !== false;
         const { periodLabel } = getCurrentPeriodInfo(body.currentPeriod);
         const baseTopic = cleanTitleQa(rawTitle || label, label);
         let title = rawTitle ? sharpenSeoTitle(rawTitle, label, includeYearInTitle ? periodLabel : "") : "";
         if (!title || isLabelOnlyTitle(title, label)) {
           try {
             const titlePrompt = `Buatkan 1 judul artikel SEO bahasa Indonesia yang tajam, spesifik, menarik klik, dan BUKAN sekadar nama kategori "${label}" (konteks waktu: ${periodLabel}). Maksimal 70 karakter, tanpa tanda kutip, tanpa awalan "Judul:".`;
-            const tRes = await callGemini(env, titlePrompt, "", 120, [], 0.85);
+            const tWf = await callWorkersAI(env, titlePrompt, "", 160, 0.85);
+            const tRes = tWf || (await callGemini(env, titlePrompt, "", 120, [], 0.85));
             const cand = sharpenSeoTitle(tRes?.text || "", label, includeYearInTitle ? periodLabel : "");
             if (cand && !isLabelOnlyTitle(cand, label)) title = cand;
           } catch (_) {}
@@ -892,36 +921,37 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         let truncated = false;
         let debugGeminiError = "";
 
-        try {
-          const gem = await callGemini(env, prompt, "", 6144, [], 0.65);
-          if (gem?.text) {
-            html = cleanHtmlQa(gem.text);
-            source = gem.model || "gemini";
-            truncated = Boolean(gem.truncated);
+        const wfDraft = await callWorkersAI(env, prompt, "", 3600, 0.65);
+        if (wfDraft?.text) {
+          html = cleanHtmlQa(wfDraft.text);
+          source = wfDraft.model || "workers_ai";
+        }
+
+        if (!isHtmlComplete(html, 950)) {
+          try {
+            const gem = await callGemini(env, prompt, "", 6144, [], 0.65);
+            if (gem?.text) {
+              const gemHtml = cleanHtmlQa(gem.text);
+              if (countWords(gemHtml) > countWords(html)) {
+                html = gemHtml;
+                source = gem.model || "gemini";
+                truncated = Boolean(gem.truncated);
+              }
+            }
+          } catch (err) {
+            debugGeminiError = err?.message || "gemini_draft_error";
           }
-        } catch (err) {
-          debugGeminiError = err?.message || "gemini_draft_error";
         }
 
         if (html && (truncated || countWords(html) < 1100)) {
           try {
             const contPrompt = `Lanjutkan artikel HTML berikut agar mencapai minimal 1.300 kata dengan penutup Kesimpulan, kotak biru Ringkasan Penutup, dan 3 FAQ yang rapi. Jangan ulangi paragraf yang sudah ada:\n\n${html.slice(-1400)}`;
-            const cont = await callGemini(env, contPrompt, "", 3072, [], 0.65);
+            const cont = await callWorkersAI(env, contPrompt, "", 2048, 0.65) || (await callGemini(env, contPrompt, "", 3072, [], 0.65));
             if (cont?.text) {
               html = cleanHtmlQa(`${html}\n${cont.text}`);
               truncated = false;
             }
           } catch (_) {}
-        }
-
-        if (!isHtmlComplete(html, 950)) {
-          const wf = await callWorkersAI(env, prompt);
-          const cleanedWf = cleanHtmlQa(wf || "");
-          if (isHtmlComplete(cleanedWf, 750)) {
-            html = cleanedWf;
-            source = "workers_ai";
-            truncated = false;
-          }
         }
 
         if (!isHtmlComplete(html, 850)) {
@@ -963,9 +993,9 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         let imageErrors = [];
         if (includeImages) {
           const [heroImg, midImg, closeImg] = await Promise.all([
-            generateAccurateArticleImage(env, `${title} — ${label}`, `Ilustrasi utama: ${title}`, "editorial"),
-            generateAccurateArticleImage(env, `${baseTopic} workflow, data & analisis praktis`, `Visual analisis: ${baseTopic}`, "infografis"),
-            generateAccurateArticleImage(env, `${baseTopic} studi kasus, hasil & implementasi nyata`, `Ilustrasi penerapan: ${baseTopic}`, "dokumenter"),
+            generateAccurateArticleImage(env, `${title} — ${label}`, `Ilustrasi utama: ${title}`, "editorial", allowSvgFallback),
+            generateAccurateArticleImage(env, `${baseTopic} workflow, data & analisis praktis`, `Visual analisis: ${baseTopic}`, "infografis", allowSvgFallback),
+            generateAccurateArticleImage(env, `${baseTopic} studi kasus, hasil & implementasi nyata`, `Ilustrasi penerapan: ${baseTopic}`, "dokumenter", allowSvgFallback),
           ]);
           html = attachArticleFigures(html, heroImg, midImg, closeImg);
           imageSources = [heroImg.source, midImg.source, closeImg.source];
@@ -975,7 +1005,7 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         const wordCount = countWords(html);
         const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
         const isShortDraft = wordCount < 900;
-        const usedFallbackImages = imageSources.some((s) => s === "svg_fallback");
+        const usedFallbackImages = imageSources.some((s) => s === "svg_fallback" || s === "ai_unavailable");
 
         const description = clampDesc(
           `${title}: analisis dampak, risiko utama, dan langkah praktis ${label}.`,
@@ -1155,7 +1185,7 @@ Kembalikan HANYA JSON array berisi 3 objek dengan format:
 [{"range":"00:00-00:10","title":"...","visual":"...","prompt":"English image/video generation prompt","audio":"VO: \"...\""}]`;
 
         try {
-          const aiScene = await callGemini(env, scenePrompt, "", 1600, [], 0.7);
+          const aiScene = (await callWorkersAI(env, scenePrompt, "", 1400, 0.7)) || (await callGemini(env, scenePrompt, "", 1600, [], 0.7));
           if (aiScene?.text) {
             const cleaned = cleanHtmlQa(aiScene.text).replace(/^```json|```$/gi, "").trim();
             const parsed = JSON.parse(cleaned);
