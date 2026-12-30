@@ -169,22 +169,39 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "2027"
   return t.slice(0, 82);
 }
 
-function buildTopicPhotoQuery(topic = "", label = "") {
+function buildDomainTheme(topic = "", label = "") {
   const c = `${topic} ${label}`.toLowerCase();
-  if (/hasil bumi|komoditas|panen|rempah|kopi|kakao|porang|jahe|tani/.test(c)) return "harvest,spices,agriculture";
-  if (/makanan|kuliner|resep|olahan|umkm|warung|toko/.test(c)) return "food,market,business";
-  if (/lingkungan|ekologi|hutan|sungai|sampah|daur|kompos/.test(c)) return "forest,nature,recycling";
-  if (/bandara|pesawat|travel|wisata|nataru|ekonomi/.test(c)) return "airport,travel,economy";
-  if (/teknologi|ai|digital|data|aplikasi/.test(c)) return "technology,workspace,analytics";
-  return "business,strategy,editorial";
+  if (/hasil bumi|komoditas|panen|rempah|kopi|kakao|porang|jahe|tani|pertanian/.test(c)) {
+    return { badge: "HASIL BUMI 2027", c1: "#14532d", c2: "#15803d", accent: "#bbf7d0", note: "Mutu Pascapanen • Offtaker • Logistik" };
+  }
+  if (/makanan|kuliner|resep|olahan|umkm|warung|toko/.test(c)) {
+    return { badge: "KULINER & UMKM 2027", c1: "#7c2d12", c2: "#c2410c", accent: "#fed7aa", note: "HPP Unit • Kemasan • Repeat Order" };
+  }
+  if (/lingkungan|ekologi|hutan|sungai|sampah|daur|kompos/.test(c)) {
+    return { badge: "LINGKUNGAN 2027", c1: "#064e3b", c2: "#0f766e", accent: "#99f6e4", note: "Sirkularitas • Biaya Efektif • Aksi Warga" };
+  }
+  if (/otomotif|mobil|motor|kendaraan|transport/.test(c)) {
+    return { badge: "OTOMOTIF 2027", c1: "#0f172a", c2: "#334155", accent: "#cbd5e1", note: "Efisiensi • Perawatan • Suku Cadang" };
+  }
+  if (/teknologi|ai|digital|data|aplikasi/.test(c)) {
+    return { badge: "DIGITAL & AI 2027", c1: "#1e1b4b", c2: "#4338ca", accent: "#c7d2fe", note: "Otomatisasi • Produktivitas • Keamanan" };
+  }
+  return { badge: "MANCING DOLAR 2027", c1: "#1e3a8a", c2: "#0284c7", accent: "#bae6fd", note: "Analisis • Eksekusi • Arus Kas" };
+}
+
+function buildCleanSvgDataUri(title = "", label = "", subLabel = "Ilustrasi Utama") {
+  const th = buildDomainTheme(title, label);
+  const shortTitle = escapeHtmlAttr(String(title || label || "Analisis 2027").slice(0, 68));
+  const shortSub = escapeHtmlAttr(`${th.badge} • ${subLabel}`);
+  const shortNote = escapeHtmlAttr(th.note);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${th.c1}"/><stop offset="100%" stop-color="${th.c2}"/></linearGradient></defs><rect width="1200" height="675" fill="url(#g)"/><circle cx="1040" cy="120" r="220" fill="#ffffff" fill-opacity="0.06"/><circle cx="160" cy="590" r="260" fill="#ffffff" fill-opacity="0.05"/><rect x="72" y="72" width="1056" height="531" rx="24" fill="#000000" fill-opacity="0.22" stroke="${th.accent}" stroke-opacity="0.35" stroke-width="2"/><text x="120" y="155" fill="${th.accent}" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="2">${shortSub}</text><text x="120" y="290" fill="#ffffff" font-family="Arial,sans-serif" font-size="52" font-weight="700">${shortTitle}</text><line x1="120" y1="455" x2="1080" y2="455" stroke="${th.accent}" stroke-opacity="0.4" stroke-width="2"/><text x="120" y="515" fill="#f8fafc" font-family="Arial,sans-serif" font-size="28">${shortNote}</text><text x="1080" y="565" text-anchor="end" fill="${th.accent}" font-family="Arial,sans-serif" font-size="22">MANCING DOLAR</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 function buildDomainImageUrls(topic = "", label = "", seed = 101) {
-  const tags = buildTopicPhotoQuery(topic, label);
-  const safeSeed = `${encodeURIComponent((label || "md").toLowerCase().replace(/[^a-z0-9]+/g, "-"))}-${seed}`;
-  const src = `https://loremflickr.com/1200/675/${tags}?lock=${seed}`;
-  const fallbackSrc = `https://picsum.photos/seed/${safeSeed}/1200/675`;
-  return { src, fallbackSrc };
+  const sub = seed % 2 === 0 ? "Ringkasan Visual" : "Peta Analisis";
+  const src = buildCleanSvgDataUri(topic, label, sub);
+  return { src, fallbackSrc: src };
 }
 
 function attachArticleFigures(html, title, label) {
@@ -193,8 +210,8 @@ function attachArticleFigures(html, title, label) {
   const img1 = buildDomainImageUrls(title, label, 202);
   const img2 = buildDomainImageUrls(`${title} analisis`, label, 303);
   const safeAlt = escapeHtmlAttr(title);
-  const fig1 = `<figure style="margin:18px 0;text-align:center;"><img src="${img1.src}" onerror="if(this.dataset.fb){this.style.display='none';}else{this.dataset.fb='1';this.src='${img1.fallbackSrc}';}" alt="${safeAlt}" style="max-width:100%;height:auto;border-radius:8px;" /><figcaption style="font-size:13px;color:#475569;margin-top:6px;">Ilustrasi: ${safeAlt}</figcaption></figure>`;
-  const fig2 = `<figure style="margin:20px 0;text-align:center;"><img src="${img2.src}" onerror="if(this.dataset.fb){this.style.display='none';}else{this.dataset.fb='1';this.src='${img2.fallbackSrc}';}" alt="${safeAlt}" style="max-width:100%;height:auto;border-radius:8px;" /><figcaption style="font-size:13px;color:#475569;margin-top:6px;">Visual analisis: ${safeAlt}</figcaption></figure>`;
+  const fig1 = `<figure style="margin:18px 0;text-align:center;"><img src="${img1.src}" alt="${safeAlt}" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto;" /><figcaption style="font-size:13px;color:#475569;margin-top:6px;">Ilustrasi: ${safeAlt}</figcaption></figure>`;
+  const fig2 = `<figure style="margin:20px 0;text-align:center;"><img src="${img2.src}" alt="${safeAlt}" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto;" /><figcaption style="font-size:13px;color:#475569;margin-top:6px;">Visual analisis: ${safeAlt}</figcaption></figure>`;
   const h2End = out.indexOf("</h2>");
   out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${fig1}\n${out.slice(h2End + 5)}` : `${fig1}\n${out}`;
   const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
@@ -246,11 +263,11 @@ async function generateArticleBody(env, title, label, periodLabel) {
   const prompt = `Tulis artikel HTML berbahasa Indonesia yang tajam, aplikatif, dan mendalam (minimal 850 kata) untuk blog MANCING DOLAR pada konteks ${periodLabel} (jangan bahas tren yang sudah lewat). Judul: "${title}", Kategori: "${label}". Gunakan <h2> judul, 4 subjudul <h3> bernomor dengan paragraf padat, daftar <ul> berbasis angka/indikator nyata, lalu <h3>Kesimpulan</h3>. Tanpa markdown, tanpa tag <h1>.`;
   const ai = await callWorkersAI(env, prompt, 3600, 0.65);
   if (ai?.text && countWords(cleanHtmlQa(ai.text)) >= 450) {
-    return { html: cleanHtmlQa(ai.text), source: ai.model };
+    return { html: cleanHtmlQa(ai.text), source: ai.model, debug: { workersAiOk: true, geminiOk: false } };
   }
   const gem = await callGemini(env, prompt, 3600, 0.65);
   if (gem?.text && countWords(cleanHtmlQa(gem.text)) >= 350) {
-    return { html: cleanHtmlQa(gem.text), source: gem.model };
+    return { html: cleanHtmlQa(gem.text), source: gem.model, debug: { workersAiOk: false, geminiOk: true } };
   }
   const combined = `${title} ${label}`.toLowerCase();
   const safeT = escapeHtmlAttr(title);
@@ -264,20 +281,50 @@ async function generateArticleBody(env, title, label, periodLabel) {
     : "validasi permintaan pasar, struktur biaya tetap, retensi pelanggan, dan arus kas bulanan";
 
   const html = `<h2>${safeT}</h2>
-<p>Membahas <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> untuk tahun 2027 menuntut fokus pada eksekusi yang bisa dihitung, bukan sekadar mengulang narasi lama. Pelaku usaha dan pembaca membutuhkan peta kerja yang mengaitkan ${domainFocus}.</p>
-<h3>1. Peta Kebutuhan & Titik Kritis 2027</h3>
-<p>Perubahan biaya distribusi dan ekspektasi pembeli membuat pendekatan lama semakin rapuh. Margin sering tergerus bukan karena kurang promosi, melainkan karena kebocoran di proses hulu dan pencatatan yang tidak terpisah.</p>
-<ul><li>Audit 3 sumber biaya terbesar sebelum menambah kapasitas produksi.</li><li>Tetapkan standar kualitas minimum (reject rate di bawah 3%) per batch.</li><li>Pisahkan rekening operasional harian dengan dana cadangan darurat.</li></ul>
-<h3>2. Model Monetisasi & Struktur Margin</h3>
-<p>Agar tetap bertahan sepanjang 2027, susun skema harga berbasis nilai tambah: paket reguler untuk perputaran cepat dan paket khusus/borongan untuk mengunci volume.</p>
-<ul><li>Hitung titik impas (BEP) mingguan, bukan hanya rekap akhir bulan.</li><li>Gunakan skema PO/kontrak jangka pendek untuk meredam fluktuasi harga.</li></ul>
-<h3>3. SOP Eksekusi 30 Hari Pertama</h3>
-<p>Mulai dari satu lini produk atau satu wilayah uji coba. Catat waktu pengerjaan, komplain pelanggan, dan rasio repeat order setiap 7 hari sebagai dasar koreksi.</p>
-<h3>4. Risiko Utama & Mitigasi</h3>
-<p>Risiko terbesar datang dari ketergantungan pada satu pemasok, lonjakan ongkos kirim, serta penundaan penagihan. Siapkan pemasok cadangan minimal dua titik dan aturan termin yang tegas.</p>
+<p>Menyusun strategi <strong>${safeT}</strong> pada kategori <strong>${safeL}</strong> di tahun 2027 menuntut pendekatan berbasis angka, bukan asumsi musiman. Fokus utama pembahasan ini mencakup ${domainFocus} agar setiap keputusan memiliki batas risiko yang jelas.</p>
+<h3>1. Diagnosis Kondisi & Kebocoran Biaya</h3>
+<p>Dalam praktik lapangan, penurunan margin jarang disebabkan oleh satu faktor tunggal. Kombinasi selisih timbangan/susut, waktu tunggu yang tidak terukur, serta pencatatan kas yang tercampur sering memakan 10–25% potensi laba bersih.</p>
+<ul><li><strong>Titik hulu:</strong> cek konsistensi bahan baku, kadar susut, dan waktu serah terima pemasok.</li><li><strong>Titik proses:</strong> pisahkan waktu kerja efektif dengan jeda antrean agar kapasitas tidak semu.</li><li><strong>Titik hilir:</strong> pantau biaya pengemasan, ongkos kirim, dan retur per 100 unit terjual.</li></ul>
+<h3>2. Matriks Perbandingan Skema Eksekusi 2027</h3>
+<table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;">
+  <thead>
+    <tr style="background:#f1f5f9;text-align:left;">
+      <th style="border:1px solid #cbd5e1;padding:8px;">Skema</th>
+      <th style="border:1px solid #cbd5e1;padding:8px;">Target Utama</th>
+      <th style="border:1px solid #cbd5e1;padding:8px;">Keunggulan</th>
+      <th style="border:1px solid #cbd5e1;padding:8px;">Risiko Kritis</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Ritel Harian</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Arus kas cepat</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Uji pasar &amp; umpan balik cepat</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Biaya akuisisi &amp; promo fluktuatif</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Kontrak / PO</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Stabilitas volume</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Perencanaan stok lebih pasti</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Keterlambatan bayar &amp; penalti mutu</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Bundling / Nilai Tambah</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Margin per transaksi</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Menaikkan nilai keranjang belanja</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Kompleksitas stok &amp; kemasan</td>
+    </tr>
+  </tbody>
+</table>
+<h3>3. Rencana Kerja 30–60–90 Hari</h3>
+<p><strong>Hari 1–30 (Fondasi &amp; Audit):</strong> tetapkan standar mutu tertulis, hitung HPP riil per unit termasuk penyusutan alat, dan uji 1 kanal distribusi utama.</p>
+<p><strong>Hari 31–60 (Optimasi):</strong> pangkas varian dengan perputaran lambat, negosiasikan diskon volume dengan pemasok, dan otomatisasi pencatatan pesanan.</p>
+<p><strong>Hari 61–90 (Skalabilitas):</strong> buka jalur kemitraan atau pesanan berulang hanya setelah tingkat pengaduan di bawah 2% dan arus kas bersih positif dua bulan berturut-turut.</p>
+<h3>4. Manajemen Risiko &amp; Rencana Cadangan</h3>
+<p>Siapkan minimal dua pemasok aktif untuk komponen paling rawan, batasi piutang tanpa jaminan, dan simpan cadangan kas operasional minimal 3 minggu beban tetap.</p>
 <h3>Kesimpulan</h3>
-<p>Keberhasilan <strong>${safeT}</strong> pada 2027 ditentukan oleh disiplin satuan unit, ketepatan waktu kirim, dan evaluasi angka secara konsisten.</p>`;
-  return { html, source: ai?.model || gem?.model || "structured_fallback_2027" };
+<p>Keberlanjutan <strong>${safeT}</strong> pada 2027 bergantung pada ketepatan hitung unit, disiplin standar mutu, serta keberanian memangkas jalur yang tidak menguntungkan.</p>`;
+  return { html, source: ai?.model || gem?.model || "structured_fallback_2027", debug: { workersAiOk: Boolean(ai?.text), geminiOk: Boolean(gem?.text) } };
 }
 
 async function getBloggerAccessToken(env, kv, allowStaticFallback = true) {
@@ -324,7 +371,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.28", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.2.29", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -403,6 +450,7 @@ export default {
           html,
           wordCount: countWords(html),
           source: gen.source,
+          debug: gen.debug || null,
         });
       }
 
