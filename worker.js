@@ -119,15 +119,35 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
     .replace(/\s*[-—|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat|panduan praktis\s*&\s*analisis)\s*$/i, "")
     .trim();
   const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2027";
-  if (isLabelOnlyTitle(t, label) || /strategi praktis, risiko & cara memulai/i.test(t) || /^strategi\s*\(/i.test(t)) {
-    const base = t && t.length >= 4 && !/^strategi$/i.test(t) ? t : label;
-    const angles = [
-      `Arah Baru ${base} 2027: Peluang & Transisi Era Modern`,
-      `Masa Depan ${base}: Adaptasi Cerdas Menuju ${yr}`,
-      `Strategi ${base} Era Baru: Cara Bertahan & Tumbuh`,
-    ];
-    const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    t = angles[seed % angles.length];
+  const isGenericEra = /strategi praktis, risiko & cara memulai|^strategi\s*\(|era baru: cara bertahan & tumbuh|adaptasi cerdas menuju/i.test(t);
+  if (isLabelOnlyTitle(t, label) || isGenericEra) {
+    const base = t && t.length >= 4 && !/^strategi/i.test(t) ? t.replace(/\s*(era baru|20\d{2}).*$/i, "").trim() || label : label;
+    const lower = base.toLowerCase();
+    if (/berkebun|tani|tanaman|kebun|sayur|hidroponik/.test(lower)) {
+      const angles = [
+        `Teknik ${base} Presisi: Media Tanam, Nutrisi & Panen Stabil`,
+        `Panduan ${base} Lahan Sempit: Cegah Hama & Maksimalkan Hasil`,
+        `Inovasi ${base} Modern: Jadwal Siram, Kompos & Biaya Efisien`,
+      ];
+      const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      t = angles[seed % angles.length];
+    } else if (/kuliner|masak|resep|makanan|olahan/.test(lower)) {
+      const angles = [
+        `Rahasia ${base} Anti Gagal: Takaran Bumbu & Teknik Matang Pas`,
+        `Variasi ${base} Kekinian: Resep Rumahan & Peluang Jualan`,
+        `Analisis ${base}: Bahan Segar, Penyimpanan & Daya Tahan`,
+      ];
+      const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      t = angles[seed % angles.length];
+    } else {
+      const angles = [
+        `Bedah ${base}: Peluang Nyata, Risiko Utama & Langkah Eksekusi`,
+        `Kajian ${base} ${yr}: Faktor Penentu Hasil & Jebakan Umum`,
+        `Riset ${base}: Cara Memulai Terukur Tanpa Buang Modal`,
+      ];
+      const seed = (base + label).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      t = angles[seed % angles.length];
+    }
   }
   return t.slice(0, 74);
 }
@@ -448,18 +468,38 @@ function isValidImageDataUrl(src = "") {
 }
 
 function sanitizeImagePrompt(raw = "") {
-  return String(raw || "Editorial portrait")
+  return String(raw || "Editorial scene")
     .replace(/\b(sexy|nsfw|nude|naked|lingerie|bikini|hot|provocative|tampil berani|butakan)\b/gi, "confident elegant")
     .replace(/\bwanita\b/gi, "Indonesian woman")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+function buildDomainImagePrompt(topic = "", label = "", style = "editorial") {
+  const combined = `${topic} ${label}`.toLowerCase();
+  const clean = sanitizeImagePrompt(topic || label);
+  if (/berkebun|kebun|tanaman|tani|sayur|pupuk|kompos|panen|benih|hidroponik/.test(combined)) {
+    return style === "infografis"
+      ? `overhead flatlay of organic garden soil, seedlings, watering can, compost, gardening tools, daylight natural photography, no people, no text`
+      : `lush green home garden beds with healthy leafy vegetables, morning sunlight, raised planters, clean editorial photography, no text`;
+  }
+  if (/kuliner|masak|resep|makanan|olahan|kopi|minuman/.test(combined)) {
+    return style === "infografis"
+      ? `top-down culinary ingredients arrangement, fresh spices, wooden board, natural studio lighting, no text`
+      : `appetizing Indonesian dish plated on ceramic bowl, warm natural lighting, food photography, no text`;
+  }
+  if (/ai|teknologi|digital|crypto|saham|bisnis|cuan|monetisasi|seo|blogger/.test(combined)) {
+    return style === "infografis"
+      ? `clean modern analytics workspace desk, minimalist charts on monitor, soft daylight, architectural photography, no text`
+      : `modern digital creator desk setup, laptop, notebook, warm ambient lighting, editorial photography, no text`;
+  }
+  return `${clean.slice(0, 130)}, ${style} photography, sharp focus, natural lighting, zero text, zero logos, zero watermark`;
+}
+
 async function generateAccurateArticleImage(env, prompt, caption, style = "editorial", allowSvgFallback = true) {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   const safeCaption = cleanTitleQa(caption || prompt, "Ilustrasi Topik");
-  const sanitizedTopic = sanitizeImagePrompt(prompt || "Ilustrasi topik");
-  const cleanPrompt = `${sanitizedTopic.slice(0, 150)}, ${style} photography, sharp focus, realistic lighting, ultra clean composition, zero text, zero logos, zero watermark`;
+  const cleanPrompt = buildDomainImagePrompt(prompt, caption, style);
   const errors = [];
 
   if (env?.AI && typeof env.AI.run === "function") {
@@ -577,6 +617,8 @@ function buildFallbackArticleHtml(title, baseTopic, label, periodLabel) {
 ${TIPS_BOX_HTML}
 <h3>3. Dampak, Risiko Umum, dan Cara Mengukur Hasil</h3>
 <p>Evaluasi yang sehat tidak selalu membutuhkan alat rumit. Cukup tentukan dua hingga tiga indikator utama yang mudah dicek secara rutin—misalnya kualitas hasil, waktu yang dihemat, atau konsistensi manfaat yang dirasakan.</p>
+<h3>4. Studi Kasus & Rencana 30 Hari ke Depan</h3>
+<p>Pada minggu pertama, fokuskan perhatian pada audit kondisi awal dan penyiapan bahan atau perangkat utama. Masuk minggu kedua dan ketiga, jalankan eksekusi terjadwal sambil mencatat hambatan teknis yang muncul di lapangan. Di minggu keempat, bandingkan hasil aktual dengan target awal untuk menentukan bagian mana yang layak ditingkatkan skalanya.</p>
 <h3>Kesimpulan</h3>
 <p>Pembahasan <strong>${escapeHtmlAttr(baseTopic)}</strong> menunjukkan bahwa hasil terbaik lahir dari pemahaman yang jernih, eksekusi bertahap, dan evaluasi yang jujur.</p>
 ${SUMMARY_BOX_HTML}
@@ -707,7 +749,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.22",
+        version: "turbo-v6.2.23",
         defaultImageCount: 2,
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
@@ -881,15 +923,15 @@ export default {
         let source = "fallback_template";
         let debugGeminiError = "";
 
-        const wfDraft = await callWorkersAI(env, prompt, "", 3200, 0.65);
+        const wfDraft = await callWorkersAI(env, prompt, "", 3600, 0.68);
         if (wfDraft?.text) {
           html = cleanHtmlQa(wfDraft.text);
           source = wfDraft.model || "workers-ai";
         }
 
-        if (!isHtmlComplete(html, 650)) {
+        if (!isHtmlComplete(html, 850)) {
           try {
-            const gem = await callGemini(env, prompt, "", 4096, [], 0.65);
+            const gem = await callGemini(env, prompt, "", 4096, [], 0.68);
             if (gem?.text) {
               const gemHtml = cleanHtmlQa(gem.text);
               if (countWords(gemHtml) > countWords(html)) {
@@ -902,8 +944,20 @@ export default {
           }
         }
 
-        if (!isHtmlComplete(html, 450)) {
-          html = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
+        if (countWords(html) < 750) {
+          const expandPrompt = `Lanjutkan dan perdalam artikel HTML berikut untuk topik "${title}" (${label}) agar totalnya minimal 950 kata. Tambahkan 2 paragraf analisis mendalam di setiap subjudul <h3> dan 3 item FAQ yang spesifik. Kembalikan HANYA HTML bersih tanpa markdown:\n${html.slice(0, 3500)}`;
+          const wfExp = await callWorkersAI(env, expandPrompt, "", 2400, 0.65);
+          if (wfExp?.text) {
+            const expHtml = cleanHtmlQa(wfExp.text);
+            if (countWords(expHtml) > countWords(html)) {
+              html = expHtml;
+              source = `${source}+expanded`;
+            }
+          }
+        }
+
+        if (!isHtmlComplete(html, 550)) {
+          html = buildFallbackArticleHtml(title, eraTopic, label, periodLabel);
           source = "fallback_template";
         }
 
