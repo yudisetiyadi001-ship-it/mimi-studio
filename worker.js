@@ -1,4 +1,4 @@
-// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.10)
+// worker.js — Backend Mimi Studio (Cloudflare Worker — Turbo v6.2.13)
 // Target: panel-draf-mancingdolar | Blog ID: 5311722365786938603
 // Slogan: BERKARYA DENGAN MAKNA, MEMBERI MANFAAT
 // Bindings:
@@ -100,10 +100,10 @@ function sharpenSeoTitle(raw = "", label = "MANCING DOLAR", periodLabel = "") {
     .replace(/^(kupas tuntas|panduan lengkap|mengenal|bahas tuntas)\s+/i, "")
     .replace(/\s*[-|:]\s*(prinsip dan praktiknya|tren terbaru|hal penting yang sering terlewat)\s*$/i, "")
     .trim();
-  if (!t || t.length < 10) {
-    t = `${label}: Strategi Praktis, Risiko & Cara Memulai`;
+  const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1] || "2026";
+  if (!t || t.length < 10 || /strategi praktis, risiko & cara memulai/i.test(t)) {
+    t = `Arah Terbaru ${label} (${periodLabel || yr}): Peluang & Risiko Nyata`;
   }
-  const yr = (periodLabel || "").match(/\b(20\d{2})\b/)?.[1];
   if (yr && /\b(seo|algoritma|aturan|pajak|ai|tools|strategi|bisnis|umkm|tren)\b/i.test(t) && !/\b20\d{2}\b/.test(t) && t.length < 56) {
     t = `${t} (${yr})`;
   }
@@ -363,6 +363,8 @@ function ensureCalloutBoxes(html = "") {
 async function generateAccurateArticleImage(env, prompt, caption, style = "editorial") {
   const apiKey = (env.GEMINI_API_KEY || "").trim();
   const safeCaption = cleanTitleQa(caption || prompt, "Ilustrasi Topik");
+  const cleanPrompt = `${String(prompt || "Ilustrasi topik").slice(0, 160)}, ${style} photography, sharp focus, realistic lighting, ultra clean composition, zero text, zero logos, zero watermark`;
+
   if (apiKey) {
     try {
       const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -372,7 +374,7 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
         body: JSON.stringify({
           contents: [{
             role: "user",
-            parts: [{ text: `Foto/ilustrasi ${style} tajam, realistis, relevan dengan topik: ${prompt}. Tanpa teks berantakan atau watermark.` }]
+            parts: [{ text: cleanPrompt }]
           }],
           generationConfig: { responseModalities: ["IMAGE", "TEXT"] },
         }),
@@ -387,29 +389,55 @@ async function generateAccurateArticleImage(env, prompt, caption, style = "edito
       }
     } catch (_) {}
   }
-  const polliPrompt = encodeURIComponent(
-    `${String(prompt || "Ilustrasi topik").slice(0, 120)}, ${style} photography, clean lighting, no watermark`
-  );
+
+  if (env?.AI && typeof env.AI.run === "function") {
+    try {
+      const fluxRes = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+        prompt: cleanPrompt,
+        num_steps: 4,
+      });
+      const b64 = fluxRes?.image || fluxRes?.result?.image || "";
+      if (b64) {
+        return { src: `data:image/jpeg;base64,${b64}`, caption: safeCaption, source: "workers-ai-flux" };
+      }
+    } catch (_) {}
+  }
+
   return {
-    src: `https://image.pollinations.ai/prompt/${polliPrompt}?width=1280&height=720&nologo=true`,
+    src: buildSvgFallbackDataUrl(safeCaption, style.toUpperCase(), "#0f766e"),
     caption: safeCaption,
-    source: "pollinations-fallback",
+    source: "svg_fallback",
   };
 }
 
-function attachArticleFigures(html, heroImg, midImg) {
+function attachArticleFigures(html, heroImg, midImg, closeImg) {
   let out = sanitizeOrphanDivs(html);
-  const imgCount = (out.match(/<img\b/gi) || []).length;
-  if (imgCount === 0 && heroImg?.src) {
-    const heroFig = `<figure style="margin:16px 0;"><img src="${heroImg.src}" alt="${heroImg.caption}" style="width:100%;height:auto;border-radius:8px;" /><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${heroImg.caption}</figcaption></figure>`;
+  const makeFig = (img, margin = "18px 0") =>
+    `<figure style="margin:${margin};overflow:hidden;border-radius:8px;"><div style="overflow:hidden;border-radius:8px;"><img src="${img.src}" alt="${img.caption}" style="display:block;width:100%;height:auto;transform:scale(1.08);transform-origin:center top;object-fit:cover;" /></div><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${img.caption}</figcaption></figure>`;
+
+  // 1) Hero image right after first </h2>
+  if (heroImg?.src && (out.match(/<img\b/gi) || []).length < 1) {
     const h2End = out.indexOf("</h2>");
+    const heroFig = makeFig(heroImg, "16px 0");
     out = h2End !== -1 ? `${out.slice(0, h2End + 5)}\n${heroFig}\n${out.slice(h2End + 5)}` : `${heroFig}\n${out}`;
   }
+
+  // 2) Mid image before first <h3>
   if (midImg?.src && (out.match(/<img\b/gi) || []).length < 2) {
-    const midFig = `<figure style="margin:18px 0;"><img src="${midImg.src}" alt="${midImg.caption}" style="width:100%;height:auto;border-radius:8px;" /><figcaption style="font-size:12px;color:#475569;margin-top:6px;">${midImg.caption}</figcaption></figure>`;
-    const idx = out.search(/<h3[^>]*>/i);
-    if (idx !== -1) out = `${out.slice(0, idx)}\n${midFig}\n${out.slice(idx)}`;
+    const midIdx = out.search(/<h3[^>]*>/i);
+    const midFig = makeFig(midImg, "18px 0");
+    out = midIdx !== -1 ? `${out.slice(0, midIdx)}\n${midFig}\n${out.slice(midIdx)}` : `${out}\n${midFig}`;
   }
+
+  // 3) Closing image before <h3>Kesimpulan</h3> (or before <h3>FAQ</h3>, or at end)
+  if (closeImg?.src && (out.match(/<img\b/gi) || []).length < 3) {
+    const closeFig = makeFig(closeImg, "18px 0");
+    const kesIdx = out.search(/<h3[^>]*>\s*Kesimpulan\b/i);
+    const faqIdx = out.search(/<h3[^>]*>\s*FAQ\b/i);
+    const targetIdx = kesIdx !== -1 ? kesIdx : faqIdx;
+    out = targetIdx !== -1 ? `${out.slice(0, targetIdx)}\n${closeFig}\n${out.slice(targetIdx)}` : `${out}\n${closeFig}`;
+  }
+
   return sanitizeOrphanDivs(out).trim();
 }
 
@@ -587,7 +615,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "Mimi Studio Worker",
-        version: "turbo-v6.2.10",
+        version: "turbo-v6.2.13",
         slogan: SLOGAN,
         currentPeriod: period.periodLabel,
         defaultBlogId: DEFAULT_BLOG_ID,
@@ -695,7 +723,7 @@ export default {
         const style = String(body.style || "editorial");
 
         const gen = await generateAccurateArticleImage(env, prompt, prompt, style);
-        const isRealAi = gen.source === "gemini-image" || gen.source === "pollinations-fallback";
+        const isRealAi = gen.source === "gemini-image" || gen.source === "workers-ai-flux";
         return jsonResponse({
           ok: isRealAi,
           source: gen.source,
@@ -790,23 +818,55 @@ Kembalikan HANYA JSON array: [{"title":"...","score":"Naik Daun","keywords":["..
         }
 
         if (!isHtmlComplete(html, 600)) {
-          html = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
-          source = "fallback_template";
+          const baseFallback = buildFallbackArticleHtml(title, baseTopic, label, periodLabel);
+          const extraSections = `
+<h3>4. Studi Kasus Lapangan &amp; Matriks Keputusan (${periodLabel})</h3>
+<p>Pada konteks <strong>${label}</strong> di periode <strong>${periodLabel}</strong>, pembaca biasanya menghadapi dilema antara kecepatan eksekusi dan akurasi data. Tim yang memisahkan tahap validasi dari tahap distribusi terbukti lebih tahan terhadap perubahan algoritma maupun fluktuasi biaya.</p>
+<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+  <thead>
+    <tr style="background:#f1f5f9;">
+      <th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Tahap</th>
+      <th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Target Utama</th>
+      <th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Indikator Berhasil</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Minggu 1</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Audit topik &amp; relevansi ${periodLabel}</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Daftar sudut pandang bebas isu basi</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Minggu 2–3</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Uji draf, 3 visual bersih &amp; struktur FAQ</td>
+      <td style="border:1px solid #cbd5e1;padding:8px;">Retensi baca naik &amp; klik stabil</td>
+    </tr>
+  </tbody>
+</table>
+<h3>5. Checklist Audit Sebelum Publikasi</h3>
+<ul>
+  <li><strong>Cek kesegaran fakta:</strong> pastikan angka, regulasi, dan rujukan mengacu pada ${periodLabel}, bukan arsip lama.</li>
+  <li><strong>Cek kualitas visual:</strong> gunakan 3 gambar tajam tanpa watermark pihak ketiga dan pastikan rasio sesuai layout.</li>
+  <li><strong>Cek kedalaman jawaban:</strong> jawab keberatan pembaca sejak paragraf awal lalu tutup dengan ringkasan yang dapat ditindaklanjuti.</li>
+</ul>`;
+          html = baseFallback.replace("<h3>Kesimpulan</h3>", `${extraSections}\n<h3>Kesimpulan</h3>`);
+          source = "fallback_template_expanded";
           truncated = false;
         } else if (countWords(html) < 900) {
-          html = `${html}\n<h3>4. Studi Kasus Singkat &amp; Checklist Eksekusi</h3>\n<p>Dalam praktik harian di kategori <strong>${label}</strong>, artikel yang bertahan di halaman hasil pencarian biasanya memadukan data ringkas, contoh nyata, serta pembaruan berkala sesuai kebutuhan pembaca.</p>`;
+          html = `${html}\n<h3>4. Studi Kasus Singkat &amp; Checklist Eksekusi</h3>\n<p>Dalam praktik harian di kategori <strong>${label}</strong> pada ${periodLabel}, artikel yang bertahan di halaman hasil pencarian memadukan data ringkas, contoh nyata, audit keakuratan, serta pembaruan berkala sesuai kebutuhan pembaca.</p>`;
         }
 
         html = ensureCalloutBoxes(html);
 
         let imageSources = [];
         if (includeImages) {
-          const [heroImg, midImg] = await Promise.all([
+          const [heroImg, midImg, closeImg] = await Promise.all([
             generateAccurateArticleImage(env, `${title} — ${label}`, `Ilustrasi utama: ${title}`, "editorial"),
-            generateAccurateArticleImage(env, `${baseTopic} workflow & analisis`, `Diagram/ilustrasi pendukung: ${baseTopic}`, "infografis"),
+            generateAccurateArticleImage(env, `${baseTopic} workflow, data & analisis praktis`, `Visual analisis: ${baseTopic}`, "infografis"),
+            generateAccurateArticleImage(env, `${baseTopic} studi kasus, hasil & implementasi nyata`, `Ilustrasi penerapan: ${baseTopic}`, "dokumenter"),
           ]);
-          html = attachArticleFigures(html, heroImg, midImg);
-          imageSources = [heroImg.source, midImg.source];
+          html = attachArticleFigures(html, heroImg, midImg, closeImg);
+          imageSources = [heroImg.source, midImg.source, closeImg.source];
         }
 
         const wordCount = countWords(html);
