@@ -436,7 +436,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (path === "/" && request.method === "GET") {
-      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.6", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
+      return jsonResponse({ ok: true, service: "Mimi Studio Worker", version: "turbo-v6.3.7", slogan: SLOGAN, defaultBlogId: DEFAULT_BLOG_ID });
     }
     if (path.startsWith("/api/") && !isAuthorized(request, env)) {
       return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
@@ -518,7 +518,7 @@ export default {
         return jsonResponse({
           ok: true,
           mode,
-          source: "turbo-v6.3.6",
+          source: "turbo-v6.3.7",
           scenes: [
             { range: "0–10d", title: "Hook", visual: `${topic} — pembuka kuat`, prompt: `${topic}, cinematic lighting, no text`, audio: `Mulai bahas ${topic} dengan cara paling jelas.` },
             { range: "10–25d", title: "Isi Utama", visual: `${topic} — contoh nyata`, prompt: `${topic}, practical demonstration, sharp focus`, audio: `Ini poin inti yang menentukan hasil di lapangan.` },
@@ -541,11 +541,12 @@ export default {
         const seo = buildSeoTitleAndDesc(body.title || label, label, includeYear, seed);
         const gen = await generateArticleBody(env, seo.title, label, periodLabel, includeYear);
         let html = ensureClosingAndFaq(gen.html);
+        let imgDebug = null;
         if (body.includeImages !== false && !/<img\b/i.test(html)) {
           const combined = `${seo.title} ${label}`.toLowerCase();
           const isFoodTopic = /makanan|kuliner|resep|olahan|porsi|umkm|kopi|snack|kue/.test(combined);
           const isTechTopic = /ai|aplikasi|software|digital|seo|blogger|kode|web|data/.test(combined);
-          const isAgriTopic = /tani|kebun|budidaya|porang|jahe|maggot|pupuk|ternak/.test(combined);
+          const isAgriTopic = /tani|kebun|budidaya|porang|jahe|maggot|pupuk|ternak|berkebun/.test(combined);
           const heroPrompt = isFoodTopic
             ? `Authentic Indonesian food photography for "${seo.title}", plated dish & fresh ingredients, natural daylight, editorial magazine style`
             : isTechTopic
@@ -554,6 +555,7 @@ export default {
                 ? `Indonesian sustainable agriculture & harvest inspection, "${seo.title}", natural daylight documentary photography`
                 : `Documentary editorial photography directly depicting "${seo.title}" in Indonesia, realistic context, no generic stock office`;
           const heroGen = await generateRealImageDataUrl(env, heroPrompt, "16:9");
+          imgDebug = { heroSource: heroGen.source, heroErr: heroGen.error || "" };
           if (heroGen.ok && heroGen.dataUrl) {
             const heroImg = `<figure style="margin:14px 0;"><img src="${heroGen.dataUrl}" alt="${escapeHtmlAttr(seo.title)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
             html = html.replace(/(<\/h2>)/i, `$1\n${heroImg}`);
@@ -566,6 +568,8 @@ export default {
                 ? `Soil quality check and harvest sorting crates for "${seo.title}", realistic field photo`
                 : `Practical checklist and unit cost notes related to "${seo.title}", clean flatlay photography`;
           const midGen = await generateRealImageDataUrl(env, midPrompt, "16:9");
+          imgDebug.midSource = midGen.source;
+          imgDebug.midErr = midGen.error || "";
           if (midGen.ok && midGen.dataUrl) {
             const midImg = `<figure style="margin:14px 0;"><img src="${midGen.dataUrl}" alt="Ilustrasi ${escapeHtmlAttr(label)}" style="width:100%;height:auto;border-radius:10px;display:block;" /></figure>`;
             const h3Matches = [...html.matchAll(/<h3[^>]*>[\s\S]*?<\/h3>/gi)];
@@ -590,7 +594,7 @@ export default {
           wordCount: words,
           readingMinutes: Math.max(5, Math.ceil(words / 200)),
           source: gen.source,
-          debug: gen.debug || null,
+          debug: { ...(gen.debug || {}), img: imgDebug },
         });
       }
 
