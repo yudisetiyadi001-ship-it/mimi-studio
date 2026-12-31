@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.16-final-sharp-and-universal</title>
+  <title>Mimi Studio — turbo-v6.9.18-universal</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -566,6 +566,8 @@
         .replace(/<figure[^>]*>\s*<img[^>]+src="data:image\/[^"]+"[^>]*>\s*<\/figure>/gi, "")
         .replace(/<h1>/gi, "<h2>")
         .replace(/<\/h1>/gi, "</h2>")
+        .replace(/^(?:\s*<\/p>\s*|<p>\s*<\/p>\s*)+/gi, "")
+        .replace(/(?:\s*<p>\s*<\/p>\s*)+$/gi, "")
         .trim();
     }
 
@@ -953,9 +955,10 @@
         const mins = data.readingMinutes || data.reading?.minutes || Math.max(1, Math.ceil(words / 200));
         const strip = $("artPreviewStrip");
         if (strip) {
-          strip.innerHTML = allImgs.map((imgSrc, i) => `<img src="${escapeHtml(imgSrc)}" alt="Preview ${i+1}" referrerpolicy="no-referrer" style="height:72px;border-radius:8px;border:1px solid var(--border);object-fit:cover;" />`).join("");
+          strip.innerHTML = allImgs.map((imgSrc, i) => `<img src="${escapeHtml(imgSrc)}" alt="Preview ${i+1}" referrerpolicy="no-referrer" style="height:72px;border-radius:8px;border:1px solid var(--border);object-fit:cover;" onerror="this.style.display='none';" />`).join("");
         }
-        $("pushStatusBox").textContent = `Gambar tersemat: ${imgCount} • Sumber: ${data.source || "ok"} • Img: ${data.debug?.img?.heroSource || "pixabay"} (${data.debugError || data.debug?.img?.heroErr || "ok"})`;
+        const qInfo = Array.isArray(data.lockedQueries) && data.lockedQueries.length ? data.lockedQueries.slice(0, 3).join(", ") : "auto";
+        $("pushStatusBox").textContent = `Gambar tersemat: ${imgCount} • Sumber: ${data.imageSource || data.source || "ok"} • Query lintas topik: ${qInfo}`;
         toast(`Draf siap (${words} kata • ${imgCount} gambar • ~${mins} mnt baca)`);
       } catch (err) {
         toast(`Gagal buat AI: ${err.message}`);
