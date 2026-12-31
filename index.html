@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.30-paten-video-locked</title>
+  <title>Mimi Studio — turbo-v6.9.33-paten-cross-topic-final</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -122,6 +122,20 @@
     .desc-meta.ok { color: var(--accent); }
     .desc-meta.warn { color: #f59e0b; }
 
+    .preview-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+    .preview-slot {
+      position: relative; width: calc(33.333% - 6px); min-width: 92px;
+      border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
+      background: var(--surface-2); display: flex; flex-direction: column;
+    }
+    .preview-slot img {
+      width: 100%; height: 76px; object-fit: cover; display: block;
+    }
+    .preview-slot .slot-cap {
+      font-size: 10px; color: var(--muted); padding: 4px 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
     .scene-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
     .scene-card label { font-size: 11px; color: var(--muted); font-weight: 600; }
     .scene-card textarea { min-height: 58px; font-size: 12.5px; line-height: 1.45; }
@@ -196,8 +210,8 @@
           </div>
         </div>
 
-        <div id="artPreviewStrip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
-        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 5 menit baca, gambar akurat, kotak tips hijau & kotak ringkasan biru) akan muncul di sini..."></textarea>
+        <div id="artPreviewStrip" class="preview-strip"></div>
+        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 1.150 kata, 3 gambar akurat lintas bidang, kotak catatan biru & kotak penutup hijau) akan muncul di sini..."></textarea>
 
         <div class="action-bar-4">
           <button class="btn" id="btnBuildAi">⚡ Buat AI</button>
@@ -205,7 +219,7 @@
           <button class="btn" id="btnCopyDesc">📋 Salin Desk</button>
           <button class="btn primary" id="btnPushDraft">🚀 KIRIM KE BLOGGER</button>
         </div>
-        <div id="pushStatusBox" style="font-size:12px;color:var(--muted);"></div>
+        <div id="pushStatusBox" style="font-size:12px;color:var(--muted);line-height:1.45;"></div>
       </section>
 
       <!-- TAB ROOM AI -->
@@ -242,7 +256,7 @@
         <div id="radarList" style="display:flex;flex-direction:column;gap:10px;"></div>
       </section>
 
-      <!-- TAB PRODUKSI VIDEO (DIPINDAHKAN DARI v6.5.5-clean) -->
+      <!-- TAB PRODUKSI VIDEO -->
       <section class="view" id="view-video">
         <div class="card" style="padding:8px;">
           <button class="bp-toggle" id="btnToggleBlueprint" type="button">
@@ -281,7 +295,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.33</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -313,9 +327,10 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const APP_VERSION = "turbo-v6.9.33-paten-cross-topic-final";
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_30";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_30";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_33";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_33";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
 
@@ -417,7 +432,6 @@
       });
     }
 
-    /* === INDEXEDDB + LOCALSTORAGE WALLPAPER LOCK (TERBUKTI AWET SAAT REFRESH) === */
     function openWallpaperDb() {
       return new Promise((resolve, reject) => {
         if (!("indexedDB" in window)) return reject(new Error("no_idb"));
@@ -470,7 +484,7 @@
         if (val) return val;
       } catch (_) {}
       try {
-        return localStorage.getItem(WALLPAPER_KEY) || "";
+        return localStorage.getItem(WALLPAPER_KEY) || localStorage.getItem("mimi_turbo_wallpaper_v6_9_30") || "";
       } catch (_) {
         return "";
       }
@@ -490,7 +504,7 @@
 
     function loadCache() {
       try {
-        const raw = localStorage.getItem(CACHE_KEY);
+        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_30");
         if (raw) {
           const parsed = JSON.parse(raw);
           const safeWp = state.wallpaperDataUrl;
@@ -555,10 +569,38 @@
     function sanitizeArticleHtml(raw = "") {
       return String(raw || "")
         .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
-        .replace(/\s+onerror="[^"]*"/gi, "")
         .replace(/<h1>/gi, "<h2>")
         .replace(/<\/h1>/gi, "</h2>")
         .trim();
+    }
+
+    function renderPreviewStrip(imgs = []) {
+      const strip = $("artPreviewStrip");
+      if (!strip) return;
+      if (!imgs.length) {
+        strip.innerHTML = "";
+        return;
+      }
+      strip.innerHTML = imgs.map((img, i) => {
+        const fallback = img.directUrl || img.fallbackUrl || img.url || "";
+        const cap = img.caption || img.alt || `Slot ${i + 1}`;
+        return `
+          <div class="preview-slot">
+            <img src="${escapeHtml(img.url)}" data-fallback="${escapeHtml(fallback)}" alt="${escapeHtml(cap)}" referrerpolicy="no-referrer" loading="${i === 0 ? "eager" : "lazy"}" />
+            <div class="slot-cap" title="${escapeHtml(cap)}">${i + 1}. ${escapeHtml(cap)}</div>
+          </div>
+        `;
+      }).join("");
+      strip.querySelectorAll("img").forEach(el => {
+        el.addEventListener("error", function onErr() {
+          if (!this.dataset.tried && this.dataset.fallback) {
+            this.dataset.tried = "1";
+            this.src = this.dataset.fallback;
+          } else {
+            this.closest(".preview-slot").style.display = "none";
+          }
+        });
+      });
     }
 
     function renderBlueprint() {
@@ -729,7 +771,7 @@
     };
 
     $("btnBuildAi").onclick = async () => {
-      toast("Menyusun draf artikel + gambar slot...");
+      toast("Menyusun draf artikel + 3 gambar akurat...");
       const reqPayload = {
         blogId: BLOG_ID,
         title: cleanTitleUi($("artTitle").value),
@@ -747,16 +789,20 @@
         updateSeoMetaUI();
 
         const imgs = Array.isArray(data.images) ? data.images : [];
-        $("artPreviewStrip").innerHTML = imgs.map((img, i) =>
-          `<img src="${escapeHtml(img.url)}" alt="Slot ${i+1}" referrerpolicy="no-referrer" style="height:72px;border-radius:8px;border:1px solid var(--border);object-fit:cover;" />`
-        ).join("");
+        renderPreviewStrip(imgs);
 
         if (finalTitle) {
           state.recentTitles = [finalTitle, ...state.recentTitles.filter(t => t !== finalTitle)].slice(0, 40);
           renderRecentTitles();
         }
         saveCache();
-        $("pushStatusBox").textContent = `Gambar tersemat: ${imgs.length} • Sumber: ${data.imageSource || "ok"} • ${data.wordCount || countWords(cleanHtml)} kata`;
+
+        const dbg = Array.isArray(data.imageDebug)
+          ? data.imageDebug.map(d => `S${d.slot || "?"}:${d.status}(${d.count ?? 0})`).join(", ")
+          : "";
+        $("pushStatusBox").textContent =
+          `Gambar: ${imgs.length} • Sumber: ${data.imageSource || "ok"} • ${data.wordCount || countWords(cleanHtml)} kata` +
+          (dbg ? ` • Debug: ${dbg}` : "");
         toast("Draf artikel siap");
       } catch (err) {
         toast(`Gagal buat AI: ${err.message}`);
