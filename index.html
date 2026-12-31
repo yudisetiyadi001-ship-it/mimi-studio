@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.33-paten-cross-topic-final</title>
+  <title>Mimi Studio — turbo-v6.9.37-intent-image-and-anti-drift</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -126,7 +126,11 @@
     .preview-slot {
       position: relative; width: calc(33.333% - 6px); min-width: 92px;
       border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
-      background: var(--surface-2); display: flex; flex-direction: column;
+      background: var(--surface-2); display: flex; flex-direction: column; cursor: pointer;
+    }
+    .preview-slot.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
     }
     .preview-slot img {
       width: 100%; height: 76px; object-fit: cover; display: block;
@@ -134,6 +138,13 @@
     .preview-slot .slot-cap {
       font-size: 10px; color: var(--muted); padding: 4px 6px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .slot-bar {
+      display: flex; justify-content: space-between; gap: 4px; padding: 0 6px 6px;
+    }
+    .slot-mini-btn {
+      flex: 1; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); border-radius: 6px; font-size: 9.5px; padding: 3px 4px; cursor: pointer;
     }
 
     .scene-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
@@ -295,7 +306,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.33</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.37</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -327,10 +338,10 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = "turbo-v6.9.33-paten-cross-topic-final";
+    const APP_VERSION = "turbo-v6.9.37-intent-image-and-anti-drift";
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_33";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_33";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_37";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_37";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
 
@@ -352,7 +363,9 @@
       messages: [],
       blueprint: DEFAULT_BLUEPRINT,
       blueprintOpen: false,
-      scenes: []
+      scenes: [],
+      articleImages: [],
+      selectedImageSlot: 1
     };
 
     const $ = (id) => document.getElementById(id);
@@ -484,7 +497,7 @@
         if (val) return val;
       } catch (_) {}
       try {
-        return localStorage.getItem(WALLPAPER_KEY) || localStorage.getItem("mimi_turbo_wallpaper_v6_9_30") || "";
+        return localStorage.getItem(WALLPAPER_KEY) || localStorage.getItem("mimi_turbo_wallpaper_v6_9_33") || "";
       } catch (_) {
         return "";
       }
@@ -504,7 +517,7 @@
 
     function loadCache() {
       try {
-        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_30");
+        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_33");
         if (raw) {
           const parsed = JSON.parse(raw);
           const safeWp = state.wallpaperDataUrl;
@@ -574,23 +587,98 @@
         .trim();
     }
 
+    function syncImageIntoArticleHtml(slotNum, newUrl, newCap) {
+      const ta = $("artHtml");
+      if (!ta || !newUrl) return;
+      let htmlVal = ta.value || "";
+      const slotRegex = new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<img[^>]*src=")([^"]*)("[^>]*>)`, "i");
+      if (slotRegex.test(htmlVal)) {
+        htmlVal = htmlVal.replace(slotRegex, `$1${newUrl}$3`);
+      }
+      const capRegex = new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<figcaption[^>]*>)([\\s\\S]*?)(<\\/figcaption>)`, "i");
+      if (capRegex.test(htmlVal) && newCap) {
+        htmlVal = htmlVal.replace(capRegex, `$1${escapeHtml(newCap)}$3`);
+      }
+      ta.value = htmlVal;
+      updateSeoMetaUI();
+    }
+
     function renderPreviewStrip(imgs = []) {
       const strip = $("artPreviewStrip");
       if (!strip) return;
-      if (!imgs.length) {
+      state.articleImages = Array.isArray(imgs) ? imgs : [];
+      if (!state.articleImages.length) {
         strip.innerHTML = "";
         return;
       }
-      strip.innerHTML = imgs.map((img, i) => {
+      strip.innerHTML = state.articleImages.map((img, i) => {
+        const slotNum = i + 1;
         const fallback = img.directUrl || img.fallbackUrl || img.url || "";
-        const cap = img.caption || img.alt || `Slot ${i + 1}`;
+        const cap = img.caption || img.alt || `Slot ${slotNum}`;
+        const isSel = state.selectedImageSlot === slotNum ? "selected" : "";
         return `
-          <div class="preview-slot">
+          <div class="preview-slot ${isSel}" data-slot="${slotNum}">
             <img src="${escapeHtml(img.url)}" data-fallback="${escapeHtml(fallback)}" alt="${escapeHtml(cap)}" referrerpolicy="no-referrer" loading="${i === 0 ? "eager" : "lazy"}" />
-            <div class="slot-cap" title="${escapeHtml(cap)}">${i + 1}. ${escapeHtml(cap)}</div>
+            <div class="slot-cap" title="${escapeHtml(cap)}">${slotNum}. ${escapeHtml(cap)}</div>
+            <div class="slot-bar">
+              <button class="slot-mini-btn" type="button" data-regen-slot="${slotNum}">Ganti #${slotNum}</button>
+            </div>
           </div>
         `;
       }).join("");
+
+      strip.querySelectorAll(".preview-slot").forEach(slotEl => {
+        slotEl.addEventListener("click", (e) => {
+          if (e.target.closest("[data-regen-slot]")) return;
+          const slotNum = Number(slotEl.dataset.slot) || 1;
+          state.selectedImageSlot = slotNum;
+          renderPreviewStrip(state.articleImages);
+          toast(`Slot gambar #${slotNum} dipilih`);
+        });
+      });
+
+      strip.querySelectorAll("[data-regen-slot]").forEach(btn => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const slotNum = Number(btn.dataset.regenSlot) || 1;
+          const idx = slotNum - 1;
+          const cur = state.articleImages[idx] || {};
+          const excludeUrls = state.articleImages.map(x => x && (x.url || x.directUrl)).filter(Boolean);
+          const topic = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim() || "artikel";
+          const label = $("artLabel").value.trim() || "Olahan Makanan";
+          btn.disabled = true;
+          btn.textContent = "...";
+          try {
+            const res = await callWorker("/api/image", {
+              prompt: `${topic} slot ${slotNum}`,
+              category: label,
+              slot: slotNum,
+              excludeUrls
+            });
+            const nextUrl = res.imageUrl || res.url || res.dataUrl || "";
+            if (nextUrl) {
+              state.articleImages[idx] = {
+                ...cur,
+                slot: slotNum,
+                url: nextUrl,
+                directUrl: res.directUrl || nextUrl,
+                fallbackUrl: res.directUrl || nextUrl,
+                caption: cur.caption || `${topic} (${slotNum})`
+              };
+              syncImageIntoArticleHtml(slotNum, nextUrl, state.articleImages[idx].caption);
+              saveCache();
+              renderPreviewStrip(state.articleImages);
+              toast(`Gambar #${slotNum} diperbarui`);
+            }
+          } catch (err) {
+            toast(`Gagal ganti gambar #${slotNum}: ${err.message}`);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = `Ganti #${slotNum}`;
+          }
+        });
+      });
+
       strip.querySelectorAll("img").forEach(el => {
         el.addEventListener("error", function onErr() {
           if (!this.dataset.tried && this.dataset.fallback) {
@@ -767,6 +855,7 @@
     $("btnClearEditor").onclick = () => {
       $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = "";
       $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = "";
+      state.articleImages = [];
       updateSeoMetaUI(); toast("Editor dibersihkan");
     };
 
@@ -893,7 +982,8 @@
       renderChat();
       try {
         const data = await callWorker("/api/chat", { partner: state.partner, message: text, history: state.messages.slice(-8) });
-        state.messages.push({ role: state.partner, sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT", text: data.reply || "Siap.", time: now });
+        const chatImg = data.imageSrc || data.imageUrl || data.dataUrl || "";
+        state.messages.push({ role: state.partner, sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT", text: data.reply || "Siap.", imageSrc: chatImg, time: now });
       } catch (err) {
         state.messages.push({ role: state.partner, sender: "Sistem", text: `Error: ${err.message}`, time: now });
       }
@@ -955,6 +1045,9 @@
     renderBlueprint();
     renderScenes();
     renderRecentTitles();
+    if (Array.isArray(state.articleImages) && state.articleImages.length) {
+      renderPreviewStrip(state.articleImages);
+    }
     updateSeoMetaUI();
     setView("article");
   </script>
