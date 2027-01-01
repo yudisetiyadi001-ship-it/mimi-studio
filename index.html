@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.38-strict-room-ai-image</title>
+  <title>Mimi Studio — turbo-v6.9.39-gemini-nano-banana-manual-room</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -306,7 +306,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.38</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.39</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -338,10 +338,10 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = "turbo-v6.9.38-strict-room-ai-image";
+    const APP_VERSION = "turbo-v6.9.39-gemini-nano-banana-manual-room";
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_38";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_38";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_39";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_39";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
 
@@ -974,14 +974,11 @@
       }
     };
 
-        function isImageIntentPrompt(text = "") {
-      return /\b(buatkan|bikin|buat|generate|render|lukis|gambar|foto|ilustrasi|potret|poster|wallpaper)\b/i.test(String(text || ""));
-    }
-
     async function generateIndependentRoomImage(rawPrompt, nowTime) {
       const prompt = String(rawPrompt || "").trim();
       if (!prompt) {
-        toast("Ketik dulu deskripsi gambar yang mau dibuat.");
+        $("chatInput")?.focus();
+        toast("Tulis dulu deskripsi gambar di kolom chat (mode manual, tanpa otomatis).");
         return;
       }
       const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -992,24 +989,27 @@
           prompt,
           mode: "independent_room_ai",
           source: "room_ai",
+          provider: "gemini-nano-banana",
+          useGeminiImage: true,
+          generateAi: true,
           strictPrompt: true,
           noArticleFallback: true,
           disableStockFallback: true,
           nonce
         });
         const imgUrl = res.imageUrl || res.dataUrl || res.url || "";
-        if (!imgUrl || res.fallbackUsed || res.stockFallback) {
+        if (!imgUrl || res.fallbackUsed || res.stockFallback || res.ok === false) {
           state.messages.push({
             role: "partner",
             sender: "Sistem",
-            text: `Gagal membuat gambar mandiri untuk "${prompt}" (server menolak/tidak mengembalikan hasil sesuai prompt, fallback stok diblokir).`,
+            text: `Gagal membuat gambar Gemini Nano Banana untuk "${prompt}" (${res.error || "fallback stok diblokir"}).`,
             time: nowTime
           });
         } else {
           state.messages.push({
             role: "partner",
             sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
-            text: `Gambar mandiri: ${prompt}`,
+            text: `Gambar (Gemini Nano Banana): ${prompt}`,
             imageSrc: imgUrl,
             time: nowTime
           });
@@ -1030,11 +1030,6 @@
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       state.messages.push({ role: "user", sender: "Kamu", text, time: now });
       renderChat();
-
-      if (isImageIntentPrompt(text)) {
-        await generateIndependentRoomImage(text, now);
-        return;
-      }
 
       try {
         const data = await callWorker("/api/chat", {
@@ -1059,6 +1054,11 @@
 
     $("btnGenImage").onclick = async () => {
       const prompt = $("chatInput").value.trim();
+      if (!prompt) {
+        $("chatInput")?.focus();
+        toast("Mode manual: ketik prompt gambar dulu sebelum membuat.");
+        return;
+      }
       $("chatInput").value = "";
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       await generateIndependentRoomImage(prompt, now);
