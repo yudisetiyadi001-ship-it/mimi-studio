@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.41-gemini-nano-banana-2slots-thumb-support</title>
+  <title>Mimi Studio — turbo-v6.9.50-analisa-pendapatan</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -177,6 +177,22 @@
       padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 80;
     }
     .toast.show { opacity: 1; }
+
+    /* Analisa Pendapatan */
+    .analisa-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .analisa-grid-3 { grid-template-columns: 1fr; } }
+    .kpi-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 16px; font-weight: 700; color: var(--text); }
+    .kpi-sub { font-size: 11px; color: var(--accent); }
+    .analisa-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent-2);
+      border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.55; white-space: pre-wrap;
+    }
+    .analisa-input-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 3px; display: block; }
   </style>
 </head>
 <body>
@@ -300,17 +316,105 @@
         </div>
         <div id="sceneList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
+
+      <!-- TAB ANALISA PENDAPATAN -->
+      <section class="view" id="view-analisa">
+        <div class="analisa-grid-3">
+          <div class="kpi-card">
+            <span class="kpi-label">Blog (MANCING DOLAR)</span>
+            <span class="kpi-val" id="kpiBlogVal">0 Views</span>
+            <span class="kpi-sub" id="kpiBlogSub">0 Draf Tersimpan</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Google AdSense</span>
+            <span class="kpi-val" id="kpiAdsVal">Rp 0 (Est)</span>
+            <span class="kpi-sub" id="kpiAdsSub">RPM: Rp 0 • Ready</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">YouTube (Si Nila Merah & YT)</span>
+            <span class="kpi-val" id="kpiYtVal">0 Views</span>
+            <span class="kpi-sub" id="kpiYtSub">Est: Rp 0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong style="font-size:13.5px;">Input Rekap Bulanan</strong>
+          <div class="row-2">
+            <div>
+              <label class="analisa-input-label" for="anaPeriod">Periode</label>
+              <input id="anaPeriod" placeholder="Contoh: Januari 2027" />
+            </div>
+            <div>
+              <label class="analisa-input-label" for="anaAdsStatus">Status AdSense</label>
+              <select id="anaAdsStatus">
+                <option value="Siap / Aktif">Siap / Aktif</option>
+                <option value="Dalam Peninjauan">Dalam Peninjauan</option>
+                <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+                <option value="Belum Daftar">Belum Daftar</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="analisa-input-label" for="anaAdsRev">Estimasi Pendapatan AdSense (Rp)</label>
+              <input id="anaAdsRev" type="number" min="0" placeholder="0" />
+            </div>
+            <div>
+              <label class="analisa-input-label" for="anaYtRev">Estimasi Pendapatan YouTube (Rp)</label>
+              <input id="anaYtRev" type="number" min="0" placeholder="0" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="analisa-input-label" for="anaBlogViews">Total Pageviews Blog</label>
+              <input id="anaBlogViews" type="number" min="0" placeholder="0" />
+            </div>
+            <div>
+              <label class="analisa-input-label" for="anaYtViews">Total Views Video YouTube</label>
+              <input id="anaYtViews" type="number" min="0" placeholder="0" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="analisa-input-label" for="anaBlogRpm">RPM AdSense (Rp, opsional)</label>
+              <input id="anaBlogRpm" type="number" min="0" placeholder="Otomatis dihitung jika 0" />
+            </div>
+            <div>
+              <label class="analisa-input-label" for="anaYtHours">Jam Tayang YT (opsional)</label>
+              <input id="anaYtHours" type="number" min="0" step="0.1" placeholder="0" />
+            </div>
+          </div>
+          <div>
+            <label class="analisa-input-label" for="anaNotes">Catatan Konten / Label Dominan</label>
+            <input id="anaNotes" placeholder="Misal: Olahan Makanan (Frozen Food, Nugget Tempe)" />
+          </div>
+          <button class="btn primary" id="btnRunAnalisa" type="button">Simpan &amp; Analisa AI</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;">Analisa &amp; Rekomendasi Mimi Gemini</strong>
+            <span id="anaMetaTag" style="font-size:11px;color:var(--muted);">Belum ada analisa</span>
+          </div>
+          <div class="analisa-box" id="anaResultBox">Isi angka rekap di atas lalu klik "Simpan &amp; Analisa AI" untuk melihat diagnosis tren blog, AdSense, dan YouTube.</div>
+          <div class="row-2">
+            <button class="btn" id="btnSyncAnalisaCloud" type="button">Sinkronkan Cloud State</button>
+            <button class="btn" id="btnExportAnalisa" type="button">Ekspor Laporan (.txt)</button>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.41</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.50</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
     <button class="nav-item" data-view="video">Produksi Video</button>
+    <button class="nav-item" data-view="analisa">Analisa Pendapatan</button>
     <hr style="border:0;border-top:1px solid var(--border);width:100%;margin:8px 0;" />
     <button class="btn" id="btnSyncCloud">Sinkronkan Cloud State</button>
     <div id="recentTitlesBox" style="margin-top:8px;font-size:11.5px;color:var(--muted);"></div>
@@ -338,7 +442,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = "turbo-v6.9.41-gemini-nano-banana-2slots-thumb-support";
+    const APP_VERSION = "turbo-v6.9.50-analisa-pendapatan";
     const BLOG_ID = "5311722365786938603";
     const CACHE_KEY = "mimi_turbo_cache_v6_9_41";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_41";
@@ -365,7 +469,20 @@
       blueprintOpen: false,
       scenes: [],
       articleImages: [],
-      selectedImageSlot: 1
+      selectedImageSlot: 1,
+      analisa: {
+        period: "",
+        adsStatus: "Siap / Aktif",
+        adsRev: 0,
+        ytRev: 0,
+        blogViews: 0,
+        ytViews: 0,
+        blogRpm: 0,
+        ytHours: 0,
+        notes: "",
+        lastSummary: "",
+        updatedAt: ""
+      }
     };
 
     const $ = (id) => document.getElementById(id);
@@ -545,7 +662,7 @@
       state.view = viewName;
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
       document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
-      const titles = { article: "Produksi Artikel", chat: "Room AI", radar: "Radar Tren & Kata Kunci", video: "Produksi Video" };
+      const titles = { article: "Produksi Artikel", chat: "Room AI", radar: "Radar Tren & Kata Kunci", video: "Produksi Video", analisa: "Analisa Pendapatan" };
       $("topTitle").textContent = titles[viewName] || "Mimi Studio";
       $("drawer").classList.remove("open");
       $("backdrop").classList.remove("open");
@@ -885,6 +1002,7 @@
         if (finalTitle) {
           state.recentTitles = [finalTitle, ...state.recentTitles.filter(t => t !== finalTitle)].slice(0, 40);
           renderRecentTitles();
+    renderAnalisa();
         }
         saveCache();
 
@@ -1087,6 +1205,158 @@ $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache
       }
     };
 
+
+    function fmtRp(num) {
+      const n = Number(num) || 0;
+      return "Rp " + Math.round(n).toLocaleString("id-ID");
+    }
+
+    function fmtNum(num) {
+      const n = Number(num) || 0;
+      return Math.round(n).toLocaleString("id-ID");
+    }
+
+    function renderAnalisa() {
+      const a = state.analisa || {};
+      const period = a.period || getCurrentPeriodLabel();
+      if ($("anaPeriod") && !$("anaPeriod").value) $("anaPeriod").value = period;
+      if ($("anaAdsStatus") && a.adsStatus) $("anaAdsStatus").value = a.adsStatus;
+      if ($("anaAdsRev")) $("anaAdsRev").value = a.adsRev || "";
+      if ($("anaYtRev")) $("anaYtRev").value = a.ytRev || "";
+      if ($("anaBlogViews")) $("anaBlogViews").value = a.blogViews || "";
+      if ($("anaYtViews")) $("anaYtViews").value = a.ytViews || "";
+      if ($("anaBlogRpm")) $("anaBlogRpm").value = a.blogRpm || "";
+      if ($("anaYtHours")) $("anaYtHours").value = a.ytHours || "";
+      if ($("anaNotes")) $("anaNotes").value = a.notes || "";
+
+      const blogViews = Number(a.blogViews) || 0;
+      const adsRev = Number(a.adsRev) || 0;
+      const ytViews = Number(a.ytViews) || 0;
+      const ytRev = Number(a.ytRev) || 0;
+      const rpm = Number(a.blogRpm) > 0 ? Number(a.blogRpm) : (blogViews > 0 ? (adsRev / blogViews) * 1000 : 0);
+
+      if ($("kpiBlogVal")) $("kpiBlogVal").textContent = `${fmtNum(blogViews)} Views`;
+      if ($("kpiBlogSub")) $("kpiBlogSub").textContent = `${(state.recentTitles || []).length} Judul Terakhir`;
+      if ($("kpiAdsVal")) $("kpiAdsVal").textContent = `${fmtRp(adsRev)} (Est)`;
+      if ($("kpiAdsSub")) $("kpiAdsSub").textContent = `RPM ${fmtRp(rpm)} • ${a.adsStatus || "Ready"}`;
+      if ($("kpiYtVal")) $("kpiYtVal").textContent = `${fmtNum(ytViews)} Views`;
+      if ($("kpiYtSub")) $("kpiYtSub").textContent = `Est: ${fmtRp(ytRev)}${a.ytHours ? ` • ${a.ytHours} Jam` : ""}`;
+
+      if ($("anaResultBox") && a.lastSummary) {
+        $("anaResultBox").textContent = a.lastSummary;
+      }
+      if ($("anaMetaTag")) {
+        $("anaMetaTag").textContent = a.updatedAt ? `Diperbarui: ${a.updatedAt}` : "Belum ada analisa";
+      }
+    }
+
+    function readAnalisaForm() {
+      state.analisa = {
+        ...(state.analisa || {}),
+        period: ($("anaPeriod")?.value || getCurrentPeriodLabel()).trim(),
+        adsStatus: $("anaAdsStatus")?.value || "Siap / Aktif",
+        adsRev: Number($("anaAdsRev")?.value) || 0,
+        ytRev: Number($("anaYtRev")?.value) || 0,
+        blogViews: Number($("anaBlogViews")?.value) || 0,
+        ytViews: Number($("anaYtViews")?.value) || 0,
+        blogRpm: Number($("anaBlogRpm")?.value) || 0,
+        ytHours: Number($("anaYtHours")?.value) || 0,
+        notes: ($("anaNotes")?.value || "").trim(),
+        updatedAt: new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })
+      };
+    }
+
+    if ($("btnRunAnalisa")) {
+      $("btnRunAnalisa").onclick = async () => {
+        readAnalisaForm();
+        renderAnalisa();
+        saveCache();
+        const btn = $("btnRunAnalisa");
+        btn.disabled = true;
+        btn.textContent = "Menganalisa...";
+        $("anaResultBox").textContent = "Menyusun analisa Blog, AdSense, dan YouTube dengan Mimi Gemini...";
+        try {
+          const res = await callWorker("/api/analisa", {
+            blogId: BLOG_ID,
+            ...state.analisa,
+            recentTitles: (state.recentTitles || []).slice(0, 10)
+          });
+          state.analisa.lastSummary = res.summary || res.reply || "Analisa tersimpan.";
+          renderAnalisa();
+          saveCache();
+          toast("Analisa tersimpan & siap");
+        } catch (err) {
+          const a = state.analisa;
+          const totalRev = a.adsRev + a.ytRev;
+          const rpm = a.blogViews > 0 ? Math.round((a.adsRev / a.blogViews) * 1000) : 0;
+          state.analisa.lastSummary = [
+            `Ringkasan Lokal (${a.period})`,
+            `• Total Estimasi Pendapatan: ${fmtRp(totalRev)} (AdSense: ${fmtRp(a.adsRev)}, YouTube: ${fmtRp(a.ytRev)})`,
+            `• RPM Blog Terhitung: ${fmtRp(rpm)} dari ${fmtNum(a.blogViews)} pageviews`,
+            `• Catatan: Gagal menghubungi Worker (${err.message}). Data tetap tersimpan lokal.`
+          ].join("\n");
+          renderAnalisa();
+          saveCache();
+          toast("Disimpan lokal (Worker belum aktif)");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Simpan & Analisa AI";
+        }
+      };
+    }
+
+    if ($("btnSyncAnalisaCloud")) {
+      $("btnSyncAnalisaCloud").onclick = async () => {
+        readAnalisaForm();
+        saveCache();
+        try {
+          await callWorker("/api/state", {
+            blogId: BLOG_ID,
+            state: {
+              partner: state.partner,
+              recentTitles: state.recentTitles,
+              overlayOpacity: state.overlayOpacity,
+              analisa: state.analisa
+            }
+          }, "POST");
+          toast("Rekap Analisa disinkronkan ke Cloud");
+        } catch (err) {
+          toast(`Gagal sinkron: ${err.message}`);
+        }
+      };
+    }
+
+    if ($("btnExportAnalisa")) {
+      $("btnExportAnalisa").onclick = () => {
+        readAnalisaForm();
+        const a = state.analisa;
+        const text = [
+          `LAPORAN ANALISA PENDAPATAN - MIMI STUDIO`,
+          `Blog ID: ${BLOG_ID} (MANCING DOLAR)`,
+          `Periode: ${a.period}`,
+          `Status AdSense: ${a.adsStatus}`,
+          `----------------------------------------`,
+          `Pageviews Blog: ${fmtNum(a.blogViews)}`,
+          `Estimasi AdSense: ${fmtRp(a.adsRev)}`,
+          `Views YouTube: ${fmtNum(a.ytViews)}`,
+          `Jam Tayang YouTube: ${a.ytHours || 0}`,
+          `Estimasi YouTube: ${fmtRp(a.ytRev)}`,
+          `Catatan: ${a.notes || "-"}`,
+          `----------------------------------------`,
+          `ANALISA & REKOMENDASI:`,
+          a.lastSummary || "(Belum ada analisa AI)"
+        ].join("\n");
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `analisa-mancing-dolar-${(a.period || "rekap").toLowerCase().replace(/\s+/g, "-")}.txt`;
+        link.click();
+        URL.revokeObjectURL(url);
+        toast("Laporan .txt diunduh");
+      };
+    }
+
     $("btnSyncCloud").onclick = async () => {
       try {
         const res = await callWorker(`/api/state?blogId=${BLOG_ID}`, {}, "GET");
@@ -1094,6 +1364,7 @@ $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache
           if (res.state.partner) state.partner = res.state.partner;
           if (Array.isArray(res.state.recentTitles)) state.recentTitles = res.state.recentTitles;
           if (typeof res.state.overlayOpacity === "number") state.overlayOpacity = res.state.overlayOpacity;
+          if (res.state.analisa && typeof res.state.analisa === "object") { state.analisa = { ...(state.analisa || {}), ...res.state.analisa }; renderAnalisa(); }
           applyWallpaper(); updatePartnerBadge(); renderRecentTitles(); saveCache();
         }
         toast("Sinkron Cloud berhasil");
