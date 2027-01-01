@@ -941,7 +941,11 @@
       try {
         const res = await callWorker("/api/image", { prompt, provider: "gemini-nano-banana" });
         const imgUrl = res.imageUrl || res.dataUrl || res.url || "";
-        state.messages.push({ role: "partner", sender: "Mimi Gemini", text: `Gambar: ${prompt}`, imageSrc: imgUrl, time: now });
+        if (!imgUrl) {
+          state.messages.push({ role: "partner", sender: "Sistem", text: `Gagal gambar: ${res.error || "Respons gambar kosong"}`, time: now });
+        } else {
+          state.messages.push({ role: "partner", sender: "Mimi Gemini", text: `Gambar: ${prompt}`, imageSrc: imgUrl, time: now });
+        }
       } catch (err) { state.messages.push({ role: "partner", sender: "Sistem", text: `Gagal: ${err.message}`, time: now }); }
       renderChat(); saveCache();
     };
