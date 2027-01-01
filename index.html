@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.40-gemini-nano-banana-sequential-accurate</title>
+  <title>Mimi Studio — turbo-v6.9.41-gemini-nano-banana-2slots-thumb-support</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -222,7 +222,7 @@
         </div>
 
         <div id="artPreviewStrip" class="preview-strip"></div>
-        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 1.150 kata, 3 gambar akurat lintas bidang, kotak catatan biru & kotak penutup hijau) akan muncul di sini..."></textarea>
+        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 1.150 kata, 1 thumbnail + 1 gambar pendukung akurat, kotak catatan biru & kotak penutup hijau) akan muncul di sini..."></textarea>
 
         <div class="action-bar-4">
           <button class="btn" id="btnBuildAi">⚡ Buat AI</button>
@@ -306,7 +306,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.40</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.41</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -338,10 +338,10 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = "turbo-v6.9.40-gemini-nano-banana-sequential-accurate";
+    const APP_VERSION = "turbo-v6.9.41-gemini-nano-banana-2slots-thumb-support";
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_40";
-    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_40";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_41";
+    const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_41";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
 
@@ -614,12 +614,13 @@
       strip.innerHTML = state.articleImages.map((img, i) => {
         const slotNum = i + 1;
         const fallback = img.directUrl || img.fallbackUrl || img.url || "";
-        const cap = img.caption || img.alt || `Slot ${slotNum}`;
+        const roleTag = slotNum === 1 ? "Thumbnail" : "Pendukung";
+        const cap = img.caption || img.alt || `${roleTag} #${slotNum}`;
         const isSel = state.selectedImageSlot === slotNum ? "selected" : "";
         return `
           <div class="preview-slot ${isSel}" data-slot="${slotNum}">
             <img src="${escapeHtml(img.url)}" data-fallback="${escapeHtml(fallback)}" alt="${escapeHtml(cap)}" referrerpolicy="no-referrer" loading="${i === 0 ? "eager" : "lazy"}" />
-            <div class="slot-cap" title="${escapeHtml(cap)}">${slotNum}. ${escapeHtml(cap)}</div>
+            <div class="slot-cap" title="${escapeHtml(cap)}">${roleTag}: ${escapeHtml(cap)}</div>
             <div class="slot-bar">
               <button class="slot-mini-btn" type="button" data-regen-slot="${slotNum}">Ganti #${slotNum}</button>
             </div>
@@ -861,7 +862,7 @@
     };
 
     $("btnBuildAi").onclick = async () => {
-      toast("Menyusun draf artikel + 3 gambar akurat...");
+      toast("Menyusun draf artikel + 1 thumbnail & 1 gambar pendukung...");
       const reqPayload = {
         blogId: BLOG_ID,
         title: cleanTitleUi($("artTitle").value),
