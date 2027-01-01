@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.54-draft-images</title>
+  <title>Mimi Studio — turbo-v6.9.55-v375-sync</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -603,19 +603,23 @@
     }
 
     function sanitizeArticleHtml(raw = "") {
-      return String(raw || "")
+      let out = String(raw || "")
         .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
         .replace(/<h1>/gi, "<h2>")
         .replace(/<\/h1>/gi, "</h2>")
         .replace(/<th(?![^>]*style=)/gi, '<th style="white-space:nowrap;padding:8px 10px;"')
         .trim();
+      if (!out.includes("mimi-table-wrap")) {
+        out = out.replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, t => `<div class="mimi-table-wrap" style="overflow-x:auto;margin:18px 0;-webkit-overflow-scrolling:touch;">${t}</div>`);
+      }
+      return out;
     }
 
     function syncImageIntoArticleHtml(slotNum, newUrl, newCap) {
       const ta = $("artHtml");
       if (!ta || !newUrl) return;
       let htmlVal = ta.value || "";
-      const safeCap = escapeHtml(newCap || (slotNum === 1 ? "Thumbnail" : "Pendukung"));
+      const safeCap = escapeHtml(String(newCap || "").replace(/^(thumbnail|pendukung|gambar\s*\d*)\s*[:\-–—]?\s*/i, "").trim() || "Ilustrasi artikel");
       const re = new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<img[^>]*src=")([^"]*)("[^>]*>)`, "i");
       if (re.test(htmlVal)) {
         htmlVal = htmlVal.replace(re, `$1${newUrl}$3`);
