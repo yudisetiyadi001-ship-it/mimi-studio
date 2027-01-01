@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.55-v375-sync</title>
+  <title>Mimi Studio — turbo-v6.9.56-final-sync</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -147,9 +147,9 @@
             <input id="artTitle" placeholder="Judul SEO tajam (kosong = riset otomatis lintas topik)" />
             <input id="artLabel" value="Olahan Makanan" placeholder="Label Blogger" />
           </div>
-          <input id="artDesc" maxlength="150" placeholder="Meta deskripsi SEO (maksimal 150 karakter)" />
+          <input id="artDesc" maxlength="145" placeholder="Meta deskripsi SEO (aman 130-145 karakter)" />
           <div class="desc-meta" id="artDescMeta">
-            <span id="artDescCount">0 / 150 karakter SEO</span>
+            <span id="artDescCount">0 / 145 karakter SEO</span>
             <span id="artWordCount">0 kata • ~0 mnt baca</span>
             <span id="artSlugPreview">Permalink: otomatis</span>
           </div>
@@ -330,7 +330,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.52</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.56</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -435,12 +435,12 @@
       return plain ? plain.split(" ").filter(Boolean).length : 0;
     }
 
-    function clampMetaDesc(text = "", max = 150) {
+    function clampMetaDesc(text = "", max = 145) {
       const clean = String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       if (clean.length <= max) return clean;
-      const cut = clean.slice(0, max - 1);
+      const cut = clean.slice(0, max);
       const sp = cut.lastIndexOf(" ");
-      return (sp > 75 ? cut.slice(0, sp) : cut).trim() + "…";
+      return (sp > 75 ? cut.slice(0, sp) : cut).replace(/[,:;.\-–—]+$/, "").trim();
     }
 
     function makeSlug(title = "") {
@@ -453,9 +453,9 @@
       const title = $("artTitle")?.value || "";
       const words = countWords($("artHtml")?.value || "");
       const mins = Math.max(1, Math.ceil(words / 220));
-      $("artDescCount").textContent = `${desc.length} / 150 karakter SEO`;
+      $("artDescCount").textContent = `${desc.length} / 145 karakter SEO`;
       $("artWordCount").textContent = `${words} kata • ~${mins} mnt baca`;
-      $("artDescMeta").classList.toggle("ok", desc.length >= 60 && desc.length <= 150 && words >= 1100);
+      $("artDescMeta").classList.toggle("ok", desc.length >= 60 && desc.length <= 145 && words >= 1100);
       $("artDescMeta").classList.toggle("warn", (desc.length > 0 && desc.length < 60) || (words > 0 && words < 1100));
       const slug = makeSlug(title);
       $("artSlugPreview").textContent = slug ? `Permalink: /${slug}.html` : "Permalink: otomatis";
@@ -829,7 +829,7 @@
     $("btnSaveSettings").onclick = () => { state.workerUrl = ($("cfgWorkerUrl").value.trim() || state.workerUrl).replace(/\/+$/, ""); state.token = $("cfgToken").value.trim(); saveCache(); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); toast("Pengaturan tersimpan"); };
 
     $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); });
-    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 150); updateSeoMetaUI(); });
+    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145); updateSeoMetaUI(); });
     $("artHtml").addEventListener("input", updateSeoMetaUI);
     $("btnClearEditor").onclick = () => { $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = ""; $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = ""; state.articleImages = []; updateSeoMetaUI(); };
 
@@ -841,7 +841,7 @@
         const cleanHtml = sanitizeArticleHtml(data.html || "");
         const finalTitle = cleanTitleUi(data.title || reqPayload.title || reqPayload.label);
         $("artTitle").value = finalTitle;
-        $("artDesc").value = clampMetaDesc(data.metaDescription || data.description || cleanHtml, 150);
+        $("artDesc").value = clampMetaDesc(data.metaDescription || data.description || cleanHtml, 145);
         $("artHtml").value = cleanHtml;
         updateSeoMetaUI();
         renderPreviewStrip(Array.isArray(data.images) ? data.images : []);
@@ -857,7 +857,7 @@
       } catch (err) { toast(`Gagal buat AI: ${err.message}`); }
     };
 
-    $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 150)).catch(() => {}); toast("Deskripsi SEO disalin"); };
+    $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 145)).catch(() => {}); toast("Deskripsi SEO disalin"); };
     function stripHeavyBase64ForDraft(html = "") {
       return String(html || "")
         .replace(/\s*data-fallback=["']data:image\/[^"']*["']/gi, "")
