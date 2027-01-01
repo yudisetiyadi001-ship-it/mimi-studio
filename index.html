@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.52-muse-status</title>
+  <title>Mimi Studio — turbo-v6.9.54-draft-images</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -615,9 +615,21 @@
       const ta = $("artHtml");
       if (!ta || !newUrl) return;
       let htmlVal = ta.value || "";
-      htmlVal = htmlVal.replace(new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<img[^>]*src=")([^"]*)("[^>]*>)`, "i"), `$1${newUrl}$3`);
-      if (newCap) {
-        htmlVal = htmlVal.replace(new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<figcaption[^>]*>)([\\s\\S]*?)(<\\/figcaption>)`, "i"), `$1${escapeHtml(newCap)}$3`);
+      const safeCap = escapeHtml(newCap || (slotNum === 1 ? "Thumbnail" : "Pendukung"));
+      const re = new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<img[^>]*src=")([^"]*)("[^>]*>)`, "i");
+      if (re.test(htmlVal)) {
+        htmlVal = htmlVal.replace(re, `$1${newUrl}$3`);
+        if (newCap) {
+          htmlVal = htmlVal.replace(new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<figcaption[^>]*>)([\\s\\S]*?)(<\\/figcaption>)`, "i"), `$1${safeCap}$3`);
+        }
+      } else if (/^https?:\/\//i.test(newUrl) && !htmlVal.includes(newUrl)) {
+        const fig = `<figure class="md-media-slot md-slot-${slotNum}" style="margin:20px 0;text-align:center;"><img src="${newUrl}" alt="${safeCap}" referrerpolicy="no-referrer" style="width:100%;max-width:720px;height:auto;border-radius:10px;display:block;margin:0 auto;" /><figcaption style="font-size:12px;color:#555;margin-top:8px;line-height:1.4;">${safeCap}</figcaption></figure>`;
+        if (slotNum === 1) {
+          const noteEnd = htmlVal.indexOf("</div>");
+          htmlVal = noteEnd !== -1 ? `${htmlVal.slice(0, noteEnd + 6)}\n${fig}\n${htmlVal.slice(noteEnd + 6)}` : `${fig}\n${htmlVal}`;
+        } else {
+          htmlVal = `${htmlVal}\n${fig}`;
+        }
       }
       ta.value = htmlVal;
       updateSeoMetaUI();
@@ -866,6 +878,20 @@
       const labels = ($("artLabel").value || "Olahan Makanan")
         .split(",").map(s => s.trim()).filter(Boolean);
 
+      const draftImages = (Array.isArray(state.articleImages) ? state.articleImages : [])
+        .map((img, idx) => {
+          const url = String(img?.url || img?.directUrl || "").trim();
+          if (!/^https?:\/\//i.test(url)) return null;
+          return {
+            slot: idx + 1,
+            url,
+            directUrl: url,
+            alt: img?.alt || img?.caption || title,
+            caption: img?.caption || img?.alt || title
+          };
+        })
+        .filter(Boolean);
+
       const sendDraft = async (contentToSend) => {
         const base = (state.workerUrl || "").replace(/\/+$/, "");
         const headers = { "Content-Type": "application/json" };
@@ -877,7 +903,7 @@
             method: "POST",
             headers,
             signal: controller.signal,
-            body: JSON.stringify({ blogId: BLOG_ID, title, labels, content: contentToSend })
+            body: JSON.stringify({ blogId: BLOG_ID, title, labels, content: contentToSend, images: draftImages })
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
