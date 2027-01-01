@@ -43,11 +43,12 @@
     .view { display: none; flex: 1; flex-direction: column; padding: 14px; gap: 12px; }
     .view.active { display: flex; }
 
-    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 8px; }
-    .msg { flex: 0 0 auto; width: fit-content; max-width: 82%; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); line-height: 1.35; font-size: 13px; white-space: pre-wrap; align-self: flex-start; }
-    .msg.user { align-self: flex-end; background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.5); }
-    .msg-meta { font-size: 10px; color: var(--muted); margin-bottom: 2px; display: flex; justify-content: space-between; gap: 10px; }
-    .msg-img { margin-top: 6px; border-radius: 9px; width: 100%; max-width: 320px; display: block; border: 1px solid var(--border); }
+    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 10px; }
+    .msg { flex: 0 0 auto; width: 100%; max-width: 100%; padding: 2px 0 8px; border: 0; border-bottom: 1px solid rgba(148, 184, 198, 0.14); background: transparent; line-height: 1.48; font-size: 13.5px; white-space: pre-wrap; align-self: stretch; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+    .msg.user { border-bottom-color: rgba(16, 185, 129, 0.28); }
+    .msg-meta { font-size: 10.5px; color: var(--muted); margin-bottom: 3px; display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
+    .msg.user .msg-meta { color: #6ee7b7; }
+    .msg-img { margin-top: 6px; border-radius: 8px; width: 100%; max-width: 340px; display: block; }
 
     .composer-wrap { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; flex-shrink: 0; }
     .chat-quick-bar { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
@@ -834,15 +835,78 @@
     };
 
     $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 150)).catch(() => {}); toast("Deskripsi SEO disalin"); };
-    $("btnPushDraft").onclick = async () => {
+    function stripHeavyBase64ForDraft(html = "") {
+      return String(html || "").replace(
+        /(<img\b[^>]*?\bsrc=["'])data:image\/[a-zA-Z0-9+.-]+;base64,[^"']{250000,}(["'][^>]*>)/gi,
+        "$1$2"
+      );
+    }
+
+    $("btnPushDraft").addEventListener("click", async () => {
+      const btn = $("btnPushDraft");
+      if (btn.dataset.busy === "1") return;
       const title = cleanTitleUi($("artTitle").value);
-      const content = sanitizeArticleHtml($("artHtml").value);
-      if (!title || content.length < 80) return toast("Judul/isi artikel belum cukup");
+      const rawContent = sanitizeArticleHtml($("artHtml").value);
+      if (!title || rawContent.length < 80) {
+        $("pushStatusBox").textContent = "⚠️ Judul atau isi artikel belum cukup.";
+        return toast("Judul/isi artikel belum cukup");
+      }
+
+      btn.dataset.busy = "1";
+      btn.disabled = true;
+      const prevText = btn.textContent;
+      btn.textContent = "⏳ Mengirim...";
+      $("pushStatusBox").textContent = "⏳ Mengirim draf ke Blogger...";
+
+      const labels = ($("artLabel").value || "Olahan Makanan")
+        .split(",").map(s => s.trim()).filter(Boolean);
+
+      const sendDraft = async (contentToSend) => {
+        const base = (state.workerUrl || "").replace(/\/+$/, "");
+        const headers = { "Content-Type": "application/json" };
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort("draft-timeout"), 45000);
+        try {
+          const res = await fetch(`${base}/api/push-draft`, {
+            method: "POST",
+            headers,
+            signal: controller.signal,
+            body: JSON.stringify({ blogId: BLOG_ID, title, labels, content: contentToSend })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          return data;
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
       try {
-        const res = await callWorker("/api/push-draft", { blogId: BLOG_ID, title, labels: $("artLabel").value.split(",").map(s => s.trim()).filter(Boolean), content });
-        $("pushStatusBox").textContent = res.postId ? `✅ Draf tersimpan (#${res.postId})` : "✅ Draf terkirim";
-      } catch (err) { $("pushStatusBox").textContent = `❌ ${err.message}`; }
-    };
+        let res;
+        try {
+          res = await sendDraft(rawContent);
+        } catch (firstErr) {
+          const lightContent = stripHeavyBase64ForDraft(rawContent);
+          if (lightContent.length < rawContent.length) {
+            $("pushStatusBox").textContent = "⏳ Payload besar, mencoba kirim ulang tanpa base64 raksasa...";
+            res = await sendDraft(lightContent);
+          } else {
+            throw firstErr;
+          }
+        }
+        $("pushStatusBox").textContent = res.postId ? `✅ Draf tersimpan (#${res.postId})` : "✅ Draf terkirim ke Blogger";
+        toast("Draf berhasil dikirim ke Blogger");
+      } catch (err) {
+        const msg = err?.name === "AbortError" ? "Timeout saat kirim draf (cek Drafts Blogger dulu sebelum ulang)" : (err.message || "Gagal kirim");
+        $("pushStatusBox").textContent = `❌ ${msg}`;
+        toast(`Gagal kirim: ${msg}`);
+      } finally {
+        btn.dataset.busy = "0";
+        btn.disabled = false;
+        btn.textContent = prevText || "🚀 KIRIM KE BLOGGER";
+      }
+    });
 
     $("btnBuildScenes").onclick = async () => {
       const mode = $("vidMode").value;
