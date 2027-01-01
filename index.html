@@ -847,7 +847,9 @@
           renderAnalisa(false);
         }
         saveCache();
-        $("pushStatusBox").textContent = `Gambar: ${(data.images || []).length} • ${data.wordCount || countWords(cleanHtml)} kata`;
+        const ghCount = (data.images || []).filter(im => /^https?:\/\//i.test(String(im?.url || ""))).length;
+        const upErr = Array.isArray(data.uploadErrors) && data.uploadErrors.length ? ` • GH err: ${data.uploadErrors.map(e => e.error).join(",")}` : "";
+        $("pushStatusBox").textContent = `Gambar: ${(data.images || []).length} (HTTPS: ${ghCount}) • ${data.wordCount || countWords(cleanHtml)} kata${upErr}`;
       } catch (err) { toast(`Gagal buat AI: ${err.message}`); }
     };
 
@@ -930,7 +932,8 @@
             throw firstErr;
           }
         }
-        $("pushStatusBox").textContent = res.postId ? `✅ Draf tersimpan (#${res.postId})` : "✅ Draf terkirim ke Blogger";
+        const imgInfo = typeof res.httpsImgCount === "number" ? ` • imgHttps: ${res.httpsImgCount}/${draftImages.length}` : "";
+        $("pushStatusBox").textContent = (res.postId ? `✅ Draf tersimpan (#${res.postId})` : "✅ Draf terkirim ke Blogger") + imgInfo;
         toast("Draf berhasil dikirim ke Blogger");
       } catch (err) {
         const msg = err?.name === "AbortError" ? "Timeout saat kirim draf (cek Drafts Blogger dulu sebelum ulang)" : (err.message || "Gagal kirim");
