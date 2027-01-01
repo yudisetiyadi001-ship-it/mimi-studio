@@ -31,6 +31,9 @@ jobs:
   render:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
       - name: Siapkan FFmpeg & Tools
         run: |
           sudo apt-get update -y
@@ -123,12 +126,13 @@ jobs:
           retention-days: 7
 
       - name: Upload MP4 ke GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           JOB_ID="${{ inputs.job_id }}"
           FILE="out/${JOB_ID}.mp4"
           TAG="video-outputs"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Mimi Studio Video Outputs" --notes "Hasil render MP4 otomatis"
-          gh release upload "$TAG" "$FILE" --clobber
-          echo "MP4_URL=https://github.com/${{ github.repository }}/releases/download/${TAG}/${JOB_ID}.mp4" >> "$GITHUB_ENV"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO="${{ github.repository }}"
+          gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || gh release create "$TAG" -R "$REPO" --title "Mimi Studio Video Outputs" --notes "Hasil render MP4 otomatis"
+          gh release upload "$TAG" "$FILE" -R "$REPO" --clobber
+          echo "MP4_URL=https://github.com/${REPO}/releases/download/${TAG}/${JOB_ID}.mp4" >> "$GITHUB_ENV"
