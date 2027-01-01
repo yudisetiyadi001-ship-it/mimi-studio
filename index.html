@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.50-analisa-pendapatan</title>
+  <title>Mimi Studio — turbo-v6.9.51-analisa-pendapatan</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -27,30 +27,13 @@
       overflow: hidden;
     }
 
-    #wallpaperLayer {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background-color: var(--bg-base); background-size: cover; background-position: center;
-    }
-    #wallpaperScrim {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
-      background: var(--overlay);
-    }
+    #wallpaperLayer { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-color: var(--bg-base); background-size: cover; background-position: center; }
+    #wallpaperScrim { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--overlay); }
 
-    .app {
-      position: relative; z-index: 1; display: flex; flex-direction: column;
-      height: 100dvh; max-width: 960px; margin: 0 auto;
-    }
-
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0;
-    }
+    .app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100dvh; max-width: 960px; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .icon-btn {
-      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); font-size: 18px; cursor: pointer;
-      display: grid; place-items: center; flex-shrink: 0;
-    }
+    .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 18px; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; }
     .brand-meta { min-width: 0; }
     .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
@@ -61,59 +44,34 @@
     .view.active { display: flex; }
 
     .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
-    .msg {
-      max-width: 88%; padding: 11px 14px; border-radius: var(--radius);
-      border: 1px solid var(--border); background: var(--surface); line-height: 1.5; font-size: 14px; white-space: pre-wrap;
-    }
+    .msg { max-width: 88%; padding: 11px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); line-height: 1.5; font-size: 14px; white-space: pre-wrap; }
     .msg.user { align-self: flex-end; background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.5); }
-    .msg.gemini { border-left: 3px solid var(--accent-2); }
-    .msg.gpt { border-left: 3px solid var(--gpt); }
     .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
-    .msg-actions { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
-    .msg-img { margin-top: 8px; border-radius: 10px; width: 100%; max-width: 100%; display: block; border: 1px solid var(--border); }
+    .msg-img { margin-top: 8px; border-radius: 10px; width: 100%; display: block; border: 1px solid var(--border); }
 
-    .composer-wrap {
-      display: flex; flex-direction: column; gap: 8px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; flex-shrink: 0;
-    }
+    .composer-wrap { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; flex-shrink: 0; }
     .chat-quick-bar { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
-    .chat-quick-bar::-webkit-scrollbar { display: none; }
     .chat-quick-bar .btn.sm { padding: 5px 8px; font-size: 10.5px; border-radius: 8px; flex: 1 1 0; }
     .composer-row { display: flex; gap: 8px; align-items: flex-end; }
 
-    textarea, input, select {
-      width: 100%; background: var(--surface-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit;
-    }
+    textarea, input, select { width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit; }
     textarea { resize: vertical; min-height: 44px; max-height: 160px; }
 
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px; display: flex; flex-direction: column; gap: 10px;
-    }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 600px) { .row-2 { grid-template-columns: 1fr; } }
 
-    .btn {
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-      padding: 9px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    }
+    .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 9px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn.primary { background: var(--accent); color: #052016; border-color: transparent; }
     .btn.sm { padding: 6px 9px; font-size: 11.5px; }
 
-    .editor-html { min-height: 420px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
+    .editor-html { min-height: 360px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
     .action-bar-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     @media (max-width: 540px) { .action-bar-4 { grid-template-columns: repeat(2, 1fr); } }
 
-    .bp-toggle {
-      display: flex; align-items: center; justify-content: space-between; width: 100%;
-      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
-    }
+    .bp-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
     .blueprint-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
     .blueprint-grid.collapsed { display: none; }
-    @media (max-width: 600px) { .blueprint-grid { grid-template-columns: 1fr; } }
     .bp-item { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; background: var(--surface-2); font-size: 12px; }
     .bp-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 3px; }
     .bp-badge { font-size: 10.5px; color: var(--accent); }
@@ -123,75 +81,39 @@
     .desc-meta.warn { color: #f59e0b; }
 
     .preview-strip { display: flex; gap: 8px; flex-wrap: wrap; }
-    .preview-slot {
-      position: relative; width: calc(33.333% - 6px); min-width: 92px;
-      border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
-      background: var(--surface-2); display: flex; flex-direction: column; cursor: pointer;
-    }
-    .preview-slot.selected {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .preview-slot img {
-      width: 100%; height: 76px; object-fit: cover; display: block;
-    }
-    .preview-slot .slot-cap {
-      font-size: 10px; color: var(--muted); padding: 4px 6px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .slot-bar {
-      display: flex; justify-content: space-between; gap: 4px; padding: 0 6px 6px;
-    }
-    .slot-mini-btn {
-      flex: 1; border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); border-radius: 6px; font-size: 9.5px; padding: 3px 4px; cursor: pointer;
-    }
+    .preview-slot { width: calc(50% - 4px); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); display: flex; flex-direction: column; cursor: pointer; }
+    .preview-slot.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .preview-slot img { width: 100%; height: 84px; object-fit: cover; display: block; }
+    .preview-slot .slot-cap { font-size: 10px; color: var(--muted); padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .slot-bar { display: flex; gap: 4px; padding: 0 6px 6px; }
+    .slot-mini-btn { flex: 1; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; font-size: 9.5px; padding: 3px 4px; cursor: pointer; }
 
     .scene-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
     .scene-card label { font-size: 11px; color: var(--muted); font-weight: 600; }
     .scene-card textarea { min-height: 58px; font-size: 12.5px; line-height: 1.45; }
-    .scene-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .scene-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .scene-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 4px; }
 
     .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: none; z-index: 40; }
     .backdrop.open { display: block; }
-    .drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 84vw);
-      background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px;
-      display: flex; flex-direction: column; gap: 8px; transform: translateX(-100%); transition: transform 0.2s ease; z-index: 50;
-    }
+    .drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 84vw); background: var(--surface-2); border-right: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 8px; transform: translateX(-100%); transition: transform 0.2s ease; z-index: 50; }
     .drawer.open { transform: translateX(0); }
     .nav-item { text-align: left; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
     .nav-item.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); }
 
-    .modal {
-      position: fixed; inset: 16px; max-width: 540px; margin: auto; max-height: calc(100dvh - 32px);
-      overflow-y: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 60;
-    }
+    .modal { position: fixed; inset: 16px; max-width: 540px; margin: auto; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: none; flex-direction: column; gap: 12px; z-index: 60; }
     .modal.open { display: flex; }
 
-    .toast {
-      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
-      background: #0f2922; border: 1px solid var(--accent); color: var(--text);
-      padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 80;
-    }
+    .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); background: #0f2922; border: 1px solid var(--accent); color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 80; }
     .toast.show { opacity: 1; }
 
-    /* Analisa Pendapatan */
     .analisa-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     @media (max-width: 600px) { .analisa-grid-3 { grid-template-columns: 1fr; } }
-    .kpi-card {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
-      padding: 11px 12px; display: flex; flex-direction: column; gap: 3px;
-    }
+    .kpi-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 3px; }
     .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
     .kpi-val { font-size: 16px; font-weight: 700; color: var(--text); }
     .kpi-sub { font-size: 11px; color: var(--accent); }
-    .analisa-box {
-      background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent-2);
-      border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.55; white-space: pre-wrap;
-    }
+    .analisa-box { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent-2); border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
     .analisa-input-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 3px; display: block; }
   </style>
 </head>
@@ -215,7 +137,6 @@
     </header>
 
     <main class="viewport">
-      <!-- TAB PRODUKSI ARTIKEL -->
       <section class="view active" id="view-article">
         <div class="card">
           <div class="row-2">
@@ -236,10 +157,8 @@
             <button class="btn sm" id="btnClearEditor" type="button">Bersihkan Editor</button>
           </div>
         </div>
-
         <div id="artPreviewStrip" class="preview-strip"></div>
-        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh (min. 1.150 kata, 1 thumbnail + 1 gambar pendukung akurat, kotak catatan biru & kotak penutup hijau) akan muncul di sini..."></textarea>
-
+        <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh akan muncul di sini..."></textarea>
         <div class="action-bar-4">
           <button class="btn" id="btnBuildAi">⚡ Buat AI</button>
           <button class="btn" id="btnArtToVideo">🎬 Ke Video</button>
@@ -249,7 +168,6 @@
         <div id="pushStatusBox" style="font-size:12px;color:var(--muted);line-height:1.45;"></div>
       </section>
 
-      <!-- TAB ROOM AI -->
       <section class="view" id="view-chat">
         <div class="chat-log" id="chatLog"></div>
         <div class="composer-wrap">
@@ -266,7 +184,6 @@
         </div>
       </section>
 
-      <!-- TAB RADAR TREN -->
       <section class="view" id="view-radar">
         <div class="card">
           <div class="row-2">
@@ -283,7 +200,6 @@
         <div id="radarList" style="display:flex;flex-direction:column;gap:10px;"></div>
       </section>
 
-      <!-- TAB PRODUKSI VIDEO -->
       <section class="view" id="view-video">
         <div class="card" style="padding:8px;">
           <button class="bp-toggle" id="btnToggleBlueprint" type="button">
@@ -292,7 +208,6 @@
           </button>
           <div class="blueprint-grid collapsed" id="blueprintBox"></div>
         </div>
-
         <div class="card">
           <div class="row-2">
             <select id="vidMode">
@@ -317,18 +232,17 @@
         <div id="sceneList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
 
-      <!-- TAB ANALISA PENDAPATAN -->
       <section class="view" id="view-analisa">
         <div class="analisa-grid-3">
           <div class="kpi-card">
             <span class="kpi-label">Blog (MANCING DOLAR)</span>
             <span class="kpi-val" id="kpiBlogVal">0 Views</span>
-            <span class="kpi-sub" id="kpiBlogSub">0 Draf Tersimpan</span>
+            <span class="kpi-sub" id="kpiBlogSub">0 Judul Terakhir</span>
           </div>
           <div class="kpi-card">
             <span class="kpi-label">Google AdSense</span>
             <span class="kpi-val" id="kpiAdsVal">Rp 0 (Est)</span>
-            <span class="kpi-sub" id="kpiAdsSub">RPM: Rp 0 • Ready</span>
+            <span class="kpi-sub" id="kpiAdsSub">RPM Rp 0 • Ready</span>
           </div>
           <div class="kpi-card">
             <span class="kpi-label">YouTube (Si Nila Merah & YT)</span>
@@ -409,7 +323,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.50</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.51</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -429,7 +343,7 @@
     <input id="cfgWorkerUrl" value="https://panel-draf-mancingdolar.yudisetiyadi001.workers.dev" />
     <label style="font-size:12px;color:var(--muted);">Token / PIN Akses Worker (Opsional)</label>
     <input id="cfgToken" type="password" placeholder="Masukkan token jika diaktifkan di Worker" />
-    <label style="font-size:12px;color:var(--muted);">Wallpaper Universal (dikunci di IndexedDB agar awet saat refresh)</label>
+    <label style="font-size:12px;color:var(--muted);">Wallpaper Universal (IndexedDB)</label>
     <input id="cfgWallpaperFile" type="file" accept="image/*" />
     <label style="font-size:12px;color:var(--muted);">Tingkat Gelap Wallpaper: <span id="cfgOverlayVal">65%</span></label>
     <input id="cfgOverlayRange" type="range" min="20" max="90" value="65" />
@@ -442,9 +356,8 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = "turbo-v6.9.50-analisa-pendapatan";
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_41";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_51";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_41";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
@@ -552,8 +465,7 @@
             const canvas = document.createElement("canvas");
             canvas.width = Math.max(1, Math.round(img.width * scale));
             canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL("image/jpeg", quality));
           };
           img.src = String(reader.result || "");
@@ -586,19 +498,13 @@
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
         });
-        try {
-          if (dataUrl) localStorage.setItem(WALLPAPER_KEY, dataUrl);
-          else localStorage.removeItem(WALLPAPER_KEY);
-        } catch (_) {}
         return true;
       } catch (_) {
         try {
           if (dataUrl) localStorage.setItem(WALLPAPER_KEY, dataUrl);
           else localStorage.removeItem(WALLPAPER_KEY);
           return true;
-        } catch (err) {
-          return false;
-        }
+        } catch (_) { return false; }
       }
     }
 
@@ -613,11 +519,7 @@
         });
         if (val) return val;
       } catch (_) {}
-      try {
-        return localStorage.getItem(WALLPAPER_KEY) || localStorage.getItem("mimi_turbo_wallpaper_v6_9_33") || "";
-      } catch (_) {
-        return "";
-      }
+      try { return localStorage.getItem(WALLPAPER_KEY) || ""; } catch (_) { return ""; }
     }
 
     function saveCache() {
@@ -625,28 +527,23 @@
         const core = { ...state, wallpaperDataUrl: "", messages: (state.messages || []).slice(-20) };
         localStorage.setItem(CACHE_KEY, JSON.stringify(core));
       } catch (_) {}
-      saveWallpaperToDb(state.wallpaperDataUrl).then((ok) => {
-        if (!ok && state.wallpaperDataUrl) {
-          toast("Penyimpanan wallpaper gagal — coba gambar lebih kecil.");
-        }
-      });
+      saveWallpaperToDb(state.wallpaperDataUrl);
     }
 
     function loadCache() {
       try {
-        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_33");
+        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_41");
         if (raw) {
           const parsed = JSON.parse(raw);
           const safeWp = state.wallpaperDataUrl;
-          Object.assign(state, parsed);
+          Object.assign(state, parsed, {
+            analisa: { ...state.analisa, ...(parsed.analisa || {}) }
+          });
           state.wallpaperDataUrl = safeWp;
         }
       } catch (_) {}
       loadWallpaperFromDb().then((wp) => {
-        if (wp) {
-          state.wallpaperDataUrl = wp;
-          applyWallpaper();
-        }
+        if (wp) { state.wallpaperDataUrl = wp; applyWallpaper(); }
       });
     }
 
@@ -666,6 +563,7 @@
       $("topTitle").textContent = titles[viewName] || "Mimi Studio";
       $("drawer").classList.remove("open");
       $("backdrop").classList.remove("open");
+      if (viewName === "analisa") renderAnalisa(true);
       saveCache();
     }
 
@@ -697,24 +595,16 @@
     }
 
     function sanitizeArticleHtml(raw = "") {
-      return String(raw || "")
-        .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
-        .replace(/<h1>/gi, "<h2>")
-        .replace(/<\/h1>/gi, "</h2>")
-        .trim();
+      return String(raw || "").replace(/<script[\s\S]*?(<\/script>|$)/gi, "").replace(/<h1>/gi, "<h2>").replace(/<\/h1>/gi, "</h2>").trim();
     }
 
     function syncImageIntoArticleHtml(slotNum, newUrl, newCap) {
       const ta = $("artHtml");
       if (!ta || !newUrl) return;
       let htmlVal = ta.value || "";
-      const slotRegex = new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<img[^>]*src=")([^"]*)("[^>]*>)`, "i");
-      if (slotRegex.test(htmlVal)) {
-        htmlVal = htmlVal.replace(slotRegex, `$1${newUrl}$3`);
-      }
-      const capRegex = new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<figcaption[^>]*>)([\\s\\S]*?)(<\\/figcaption>)`, "i");
-      if (capRegex.test(htmlVal) && newCap) {
-        htmlVal = htmlVal.replace(capRegex, `$1${escapeHtml(newCap)}$3`);
+      htmlVal = htmlVal.replace(new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<img[^>]*src=")([^"]*)("[^>]*>)`, "i"), `$1${newUrl}$3`);
+      if (newCap) {
+        htmlVal = htmlVal.replace(new RegExp(`(<figure[^>]*md-slot-${slotNum}[^>]*>[\\s\\S]*?<figcaption[^>]*>)([\\s\\S]*?)(<\\/figcaption>)`, "i"), `$1${escapeHtml(newCap)}$3`);
       }
       ta.value = htmlVal;
       updateSeoMetaUI();
@@ -724,34 +614,27 @@
       const strip = $("artPreviewStrip");
       if (!strip) return;
       state.articleImages = Array.isArray(imgs) ? imgs : [];
-      if (!state.articleImages.length) {
-        strip.innerHTML = "";
-        return;
-      }
+      if (!state.articleImages.length) { strip.innerHTML = ""; return; }
       strip.innerHTML = state.articleImages.map((img, i) => {
         const slotNum = i + 1;
-        const fallback = img.directUrl || img.fallbackUrl || img.url || "";
         const roleTag = slotNum === 1 ? "Thumbnail" : "Pendukung";
         const cap = img.caption || img.alt || `${roleTag} #${slotNum}`;
         const isSel = state.selectedImageSlot === slotNum ? "selected" : "";
         return `
           <div class="preview-slot ${isSel}" data-slot="${slotNum}">
-            <img src="${escapeHtml(img.url)}" data-fallback="${escapeHtml(fallback)}" alt="${escapeHtml(cap)}" referrerpolicy="no-referrer" loading="${i === 0 ? "eager" : "lazy"}" />
-            <div class="slot-cap" title="${escapeHtml(cap)}">${roleTag}: ${escapeHtml(cap)}</div>
+            <img src="${escapeHtml(img.url)}" alt="${escapeHtml(cap)}" referrerpolicy="no-referrer" />
+            <div class="slot-cap">${roleTag}: ${escapeHtml(cap)}</div>
             <div class="slot-bar">
               <button class="slot-mini-btn" type="button" data-regen-slot="${slotNum}">Ganti #${slotNum}</button>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join("");
 
       strip.querySelectorAll(".preview-slot").forEach(slotEl => {
         slotEl.addEventListener("click", (e) => {
           if (e.target.closest("[data-regen-slot]")) return;
-          const slotNum = Number(slotEl.dataset.slot) || 1;
-          state.selectedImageSlot = slotNum;
+          state.selectedImageSlot = Number(slotEl.dataset.slot) || 1;
           renderPreviewStrip(state.articleImages);
-          toast(`Slot gambar #${slotNum} dipilih`);
         });
       });
 
@@ -761,51 +644,19 @@
           const slotNum = Number(btn.dataset.regenSlot) || 1;
           const idx = slotNum - 1;
           const cur = state.articleImages[idx] || {};
-          const excludeUrls = state.articleImages.map(x => x && (x.url || x.directUrl)).filter(Boolean);
           const topic = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim() || "artikel";
-          const label = $("artLabel").value.trim() || "Olahan Makanan";
-          btn.disabled = true;
-          btn.textContent = "...";
+          btn.disabled = true; btn.textContent = "...";
           try {
-            const res = await callWorker("/api/image", {
-              prompt: `${topic} slot ${slotNum}`,
-              category: label,
-              slot: slotNum,
-              excludeUrls,
-              strictPrompt: true
-            });
+            const res = await callWorker("/api/image", { prompt: `${topic} slot ${slotNum}`, category: $("artLabel").value.trim(), slot: slotNum });
             const nextUrl = res.imageUrl || res.url || res.dataUrl || "";
             if (nextUrl) {
-              state.articleImages[idx] = {
-                ...cur,
-                slot: slotNum,
-                url: nextUrl,
-                directUrl: res.directUrl || nextUrl,
-                fallbackUrl: res.directUrl || nextUrl,
-                caption: cur.caption || `${topic} (${slotNum})`
-              };
-              syncImageIntoArticleHtml(slotNum, nextUrl, state.articleImages[idx].caption);
-              saveCache();
-              renderPreviewStrip(state.articleImages);
+              state.articleImages[idx] = { ...cur, slot: slotNum, url: nextUrl, directUrl: nextUrl };
+              syncImageIntoArticleHtml(slotNum, nextUrl, cur.caption);
+              saveCache(); renderPreviewStrip(state.articleImages);
               toast(`Gambar #${slotNum} diperbarui`);
             }
-          } catch (err) {
-            toast(`Gagal ganti gambar #${slotNum}: ${err.message}`);
-          } finally {
-            btn.disabled = false;
-            btn.textContent = `Ganti #${slotNum}`;
-          }
-        });
-      });
-
-      strip.querySelectorAll("img").forEach(el => {
-        el.addEventListener("error", function onErr() {
-          if (!this.dataset.tried && this.dataset.fallback) {
-            this.dataset.tried = "1";
-            this.src = this.dataset.fallback;
-          } else {
-            this.closest(".preview-slot").style.display = "none";
-          }
+          } catch (err) { toast(`Gagal ganti gambar: ${err.message}`); }
+          finally { btn.disabled = false; btn.textContent = `Ganti #${slotNum}`; }
         });
       });
     }
@@ -814,12 +665,7 @@
       const box = $("blueprintBox");
       if (!box) return;
       const list = Array.isArray(state.blueprint) && state.blueprint.length ? state.blueprint : DEFAULT_BLUEPRINT;
-      box.innerHTML = list.map(b => `
-        <div class="bp-item">
-          <div class="bp-head"><span>${escapeHtml(b.step)} • ${escapeHtml(b.name)}</span><span class="bp-badge">${escapeHtml(b.status)}</span></div>
-          <div style="color:var(--muted);">${escapeHtml(b.detail)}</div>
-        </div>
-      `).join("");
+      box.innerHTML = list.map(b => `<div class="bp-item"><div class="bp-head"><span>${escapeHtml(b.step)} • ${escapeHtml(b.name)}</span><span class="bp-badge">${escapeHtml(b.status)}</span></div><div style="color:var(--muted);">${escapeHtml(b.detail)}</div></div>`).join("");
       box.classList.toggle("collapsed", !state.blueprintOpen);
       $("bpToggleIcon").textContent = state.blueprintOpen ? "▲" : "▼";
     }
@@ -831,403 +677,73 @@
       (state.scenes || []).forEach((sc, i) => {
         const card = document.createElement("div");
         card.className = "scene-card";
-        const previewHtml = sc.imageSrc ? `<img class="scene-img" src="${escapeHtml(sc.imageSrc)}" alt="Preview Scene ${i + 1}" />` : "";
         card.innerHTML = `
           <strong>Scene ${i + 1} (${escapeHtml(sc.range || "")}) • ${escapeHtml(sc.title || "")}</strong>
-          <label>Visual / Arah Kamera</label>
-          <textarea data-scene-idx="${i}" data-scene-field="visual">${escapeHtml(sc.visual || "")}</textarea>
-          <label>Prompt AI (Image / Video Generator)</label>
-          <textarea data-scene-idx="${i}" data-scene-field="prompt">${escapeHtml(sc.prompt || "")}</textarea>
-          <label>Narasi / VO</label>
-          <textarea data-scene-idx="${i}" data-scene-field="audio">${escapeHtml(sc.audio || "")}</textarea>
+          <label>Visual</label><textarea data-scene-idx="${i}" data-scene-field="visual">${escapeHtml(sc.visual || "")}</textarea>
+          <label>Prompt AI</label><textarea data-scene-idx="${i}" data-scene-field="prompt">${escapeHtml(sc.prompt || "")}</textarea>
+          <label>Narasi / VO</label><textarea data-scene-idx="${i}" data-scene-field="audio">${escapeHtml(sc.audio || "")}</textarea>
           <div class="scene-actions">
             <button class="btn sm" type="button" data-copy-prompt="${i}">Salin Prompt</button>
             <button class="btn sm primary" type="button" data-gen-scene-img="${i}">Buat Frame Scene</button>
           </div>
-          ${previewHtml}
-        `;
+          ${sc.imageSrc ? `<img class="scene-img" src="${escapeHtml(sc.imageSrc)}" alt="Scene ${i + 1}" />` : ""}`;
         box.appendChild(card);
       });
-      box.querySelectorAll("textarea").forEach(ta => {
-        ta.addEventListener("input", (e) => {
-          const idx = Number(e.target.dataset.sceneIdx);
-          const field = e.target.dataset.sceneField;
-          if (state.scenes[idx]) {
-            state.scenes[idx][field] = e.target.value;
-            saveCache();
-          }
-        });
+      box.querySelectorAll("textarea").forEach(ta => ta.addEventListener("input", (e) => {
+        const sc = state.scenes[Number(e.target.dataset.sceneIdx)];
+        if (sc) { sc[e.target.dataset.sceneField] = e.target.value; saveCache(); }
+      }));
+      box.querySelectorAll("[data-copy-prompt]").forEach(btn => btn.onclick = async () => {
+        const sc = state.scenes[Number(btn.dataset.copyPrompt)];
+        await navigator.clipboard.writeText(sc?.prompt || sc?.visual || "").catch(() => {});
+        toast("Prompt disalin");
       });
-      box.querySelectorAll("[data-copy-prompt]").forEach(btn => {
-        btn.onclick = async () => {
-          const idx = Number(btn.dataset.copyPrompt);
-          const txt = state.scenes[idx]?.prompt || state.scenes[idx]?.visual || "";
-          if (!txt) return toast("Prompt kosong");
-          await navigator.clipboard.writeText(txt).catch(() => {});
-          toast(`Prompt Scene ${idx + 1} disalin`);
-        };
-      });
-      box.querySelectorAll("[data-gen-scene-img]").forEach(btn => {
-        btn.onclick = async () => {
-          const idx = Number(btn.dataset.genSceneImg);
-          const sc = state.scenes[idx];
-          if (!sc) return;
-          const p = sc.prompt || sc.visual;
-          btn.disabled = true;
-          btn.textContent = "Membuat...";
-          try {
-            const imgRes = await callWorker("/api/image", { prompt: p, style: "cinematic video frame", ratio: $("vidRatio").value });
-            sc.imageSrc = imgRes.dataUrl || imgRes.url || imgRes.imageUrl || "";
-            saveCache();
-            renderScenes();
-            toast(`Frame Scene ${idx + 1} siap`);
-          } catch (err) {
-            toast(`Gagal buat frame: ${err.message}`);
-            btn.disabled = false;
-            btn.textContent = "Buat Frame Scene";
-          }
-        };
+      box.querySelectorAll("[data-gen-scene-img]").forEach(btn => btn.onclick = async () => {
+        const idx = Number(btn.dataset.genSceneImg);
+        const sc = state.scenes[idx];
+        if (!sc) return;
+        btn.disabled = true; btn.textContent = "Membuat...";
+        try {
+          const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: $("vidRatio").value });
+          sc.imageSrc = res.dataUrl || res.url || res.imageUrl || "";
+          saveCache(); renderScenes();
+        } catch (err) { toast(`Gagal: ${err.message}`); btn.disabled = false; btn.textContent = "Buat Frame Scene"; }
       });
     }
 
     function renderChat() {
       const log = $("chatLog");
-      log.innerHTML = "";
-      for (const m of state.messages) {
-        const div = document.createElement("div");
-        div.className = `msg ${m.role}`;
-        const imgHtml = m.imageSrc ? `<img class="msg-img" src="${escapeHtml(m.imageSrc)}" alt="Gambar" referrerpolicy="no-referrer" />` : "";
-        div.innerHTML = `<div class="msg-meta"><span>${escapeHtml(m.sender)}</span><span>${escapeHtml(m.time || "")}</span></div><div>${escapeHtml(m.text)}</div>${imgHtml}`;
-        log.appendChild(div);
-      }
+      log.innerHTML = state.messages.map(m => `
+        <div class="msg ${m.role}">
+          <div class="msg-meta"><span>${escapeHtml(m.sender)}</span><span>${escapeHtml(m.time || "")}</span></div>
+          <div>${escapeHtml(m.text)}</div>
+          ${m.imageSrc ? `<img class="msg-img" src="${escapeHtml(m.imageSrc)}" alt="Gambar" referrerpolicy="no-referrer" />` : ""}
+        </div>`).join("");
       log.scrollTop = log.scrollHeight;
     }
 
     function renderRecentTitles() {
-      const box = $("recentTitlesBox");
-      box.innerHTML = state.recentTitles.length
+      $("recentTitlesBox").innerHTML = state.recentTitles.length
         ? "<strong>Judul Terakhir:</strong><br>" + state.recentTitles.slice(0, 6).map(t => `• ${escapeHtml(t)}`).join("<br>")
         : "Belum ada riwayat judul tersimpan.";
     }
 
-    $("btnMenu").onclick = () => { $("drawer").classList.add("open"); $("backdrop").classList.add("open"); };
-    $("backdrop").onclick = () => { $("drawer").classList.remove("open"); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
-    document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => setView(b.dataset.view));
-    $("btnBackArticle").onclick = () => setView("article");
-    $("btnPartner").onclick = () => { state.partner = state.partner === "gemini" ? "gpt" : "gemini"; updatePartnerBadge(); saveCache(); };
+    function fmtRp(num) { return "Rp " + Math.round(Number(num) || 0).toLocaleString("id-ID"); }
+    function fmtNum(num) { return Math.round(Number(num) || 0).toLocaleString("id-ID"); }
 
-    $("btnToggleBlueprint").onclick = () => {
-      state.blueprintOpen = !state.blueprintOpen;
-      renderBlueprint();
-      saveCache();
-    };
-
-    $("btnArtToVideo").onclick = () => {
-      $("vidTopic").value = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim();
-      setView("video");
-      $("btnBuildScenes").click();
-    };
-
-    $("btnChatToVideo").onclick = () => {
-      const last = [...state.messages].reverse().find(m => m.role !== "user");
-      if (last) $("vidTopic").value = cleanTitleUi(last.text.split("\n")[0]).slice(0, 90);
-      setView("video");
-    };
-
-    $("btnSettings").onclick = () => {
-      $("cfgWorkerUrl").value = state.workerUrl;
-      $("cfgToken").value = state.token;
-      const pct = Math.round((state.overlayOpacity ?? 0.65) * 100);
-      $("cfgOverlayRange").value = pct;
-      $("cfgOverlayVal").textContent = `${pct}%`;
-      $("settingsModal").classList.add("open"); $("backdrop").classList.add("open");
-    };
-    $("cfgOverlayRange").oninput = (e) => {
-      const pct = Number(e.target.value);
-      $("cfgOverlayVal").textContent = `${pct}%`;
-      state.overlayOpacity = pct / 100;
-      applyWallpaper();
-    };
-    $("btnCloseSettings").onclick = () => { $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
-
-    $("cfgWallpaperFile").onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        state.wallpaperDataUrl = await compressImageToDataUrl(file, 800, 0.65);
-        applyWallpaper(); saveCache(); toast("Wallpaper dikompres & dikunci di IndexedDB");
-      } catch (err) { toast(err.message); }
-    };
-    $("btnClearWallpaper").onclick = () => { state.wallpaperDataUrl = ""; applyWallpaper(); saveCache(); toast("Wallpaper dihapus"); };
-    $("btnSaveSettings").onclick = async () => {
-      state.workerUrl = ($("cfgWorkerUrl").value.trim() || state.workerUrl).replace(/\/+$/, "");
-      state.token = $("cfgToken").value.trim();
-      saveCache();
-      $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open");
-      toast("Pengaturan tersimpan");
-    };
-
-    $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); });
-    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 150); updateSeoMetaUI(); });
-    $("artHtml").addEventListener("input", updateSeoMetaUI);
-
-    $("btnClearEditor").onclick = () => {
-      $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = "";
-      $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = "";
-      state.articleImages = [];
-      updateSeoMetaUI(); toast("Editor dibersihkan");
-    };
-
-    $("btnBuildAi").onclick = async () => {
-      toast("Menyusun draf artikel + 1 thumbnail & 1 gambar pendukung...");
-      const reqPayload = {
-        blogId: BLOG_ID,
-        title: cleanTitleUi($("artTitle").value),
-        label: $("artLabel").value.trim() || "Olahan Makanan",
-        excludeTitles: state.recentTitles,
-        includeYear: Boolean($("artIncludeYear").checked)
-      };
-      try {
-        const data = await callWorker("/api/generate", reqPayload);
-        const cleanHtml = sanitizeArticleHtml(data.html || "");
-        const finalTitle = cleanTitleUi(data.title || reqPayload.title || reqPayload.label);
-        $("artTitle").value = finalTitle;
-        $("artDesc").value = clampMetaDesc(data.metaDescription || data.description || cleanHtml, 150);
-        $("artHtml").value = cleanHtml;
-        updateSeoMetaUI();
-
-        const imgs = Array.isArray(data.images) ? data.images : [];
-        renderPreviewStrip(imgs);
-
-        if (finalTitle) {
-          state.recentTitles = [finalTitle, ...state.recentTitles.filter(t => t !== finalTitle)].slice(0, 40);
-          renderRecentTitles();
-    renderAnalisa();
-        }
-        saveCache();
-
-        const dbg = Array.isArray(data.imageDebug)
-          ? data.imageDebug.map(d => `S${d.slot || "?"}:${d.status}${d.error ? `(${d.error})` : `(${d.model || "ok"})`}`).join(", ")
-          : "";
-        $("pushStatusBox").textContent =
-          `Gambar: ${imgs.length} • Sumber: ${data.imageSource || "ok"} • ${data.wordCount || countWords(cleanHtml)} kata` +
-          (dbg ? ` • Debug: ${dbg}` : "");
-        toast("Draf artikel siap");
-      } catch (err) {
-        toast(`Gagal buat AI: ${err.message}`);
-      }
-    };
-
-    $("btnCopyDesc").onclick = async () => {
-      const desc = clampMetaDesc($("artDesc").value, 150);
-      if (!desc) return toast("Deskripsi kosong");
-      await navigator.clipboard.writeText(desc).catch(() => {});
-      toast("Deskripsi SEO disalin");
-    };
-
-    $("btnPushDraft").onclick = async () => {
-      const title = cleanTitleUi($("artTitle").value);
-      const content = sanitizeArticleHtml($("artHtml").value);
-      if (!title) return toast("Judul artikel masih kosong");
-      if (content.length < 80) return toast("Isi artikel terlalu pendek");
-      $("pushStatusBox").textContent = "Mengirim draf ke Blogger...";
-      try {
-        const res = await callWorker("/api/push-draft", {
-          blogId: BLOG_ID,
-          title,
-          labels: $("artLabel").value.split(",").map(s => s.trim()).filter(Boolean),
-          content
-        });
-        $("pushStatusBox").innerHTML = res.postId ? `✅ Draf tersimpan di Blogger (#${escapeHtml(res.postId)})` : "✅ Draf terkirim ke Blogger";
-        toast("Draf tersimpan di Blogger");
-      } catch (err) {
-        $("pushStatusBox").textContent = `❌ Gagal kirim draf: ${err.message}`;
-        toast(`Gagal kirim draf: ${err.message}`);
-      }
-    };
-
-    $("btnBuildScenes").onclick = async () => {
-      const mode = $("vidMode").value;
-      const ratio = $("vidRatio").value;
-      const defaultTopic = mode === "si_nila_merah" ? "Petualangan Belajar Bobo & Arsyifa" : "Fakta Sains & Sejarah Dunia";
-      const topic = cleanTitleUi($("vidTopic").value) || defaultTopic;
-      $("museStatusBox").textContent = "Menyusun 3 klip & prompt AI...";
-      try {
-        const data = await callWorker("/api/video-scenes", { mode, ratio, topic, currentPeriod: getCurrentPeriodLabel() });
-        if (Array.isArray(data.blueprint)) state.blueprint = data.blueprint;
-        state.scenes = data.scenes || [];
-        renderBlueprint(); renderScenes(); saveCache();
-        $("museStatusBox").textContent = `3 klip siap (${data.source || "template"}) — bisa langsung buat frame atau salin prompt.`;
-      } catch (err) {
-        $("museStatusBox").textContent = `Gagal susun klip: ${err.message}`;
-        toast(`Gagal susun klip: ${err.message}`);
-      }
-    };
-
-    $("btnCopyAllPrompts").onclick = async () => {
-      if (!state.scenes.length) return toast("Susun klip dulu");
-      const text = state.scenes.map((sc, i) => `Scene ${i + 1} (${sc.range}):\n${sc.prompt || sc.visual}\n${sc.audio || ""}`).join("\n\n");
-      await navigator.clipboard.writeText(text).catch(() => {});
-      toast("Semua prompt scene disalin");
-    };
-
-    $("btnDispatchMuse").onclick = async () => {
-      const mode = $("vidMode").value;
-      const defaultTopic = mode === "si_nila_merah" ? "Petualangan Belajar Bobo & Arsyifa" : "Fakta Sains & Sejarah Dunia";
-      const topic = cleanTitleUi($("vidTopic").value) || cleanTitleUi($("artTitle").value) || defaultTopic;
-      $("museStatusBox").textContent = "Mengirim job ke Muse VPS...";
-      try {
-        const res = await callWorker("/api/muse/dispatch", {
-          blogId: BLOG_ID,
-          topic,
-          mode,
-          ratio: $("vidRatio").value,
-          currentPeriod: getCurrentPeriodLabel(),
-          scenes: state.scenes
-        });
-        $("museStatusBox").textContent = res.message || (res.queued ? "Job berhasil masuk antrean Muse VPS." : "Payload siap disimpan.");
-        toast(res.queued ? "Job terkirim ke Muse VPS" : "Status Muse diperbarui");
-      } catch (err) {
-        $("museStatusBox").textContent = `Error Muse VPS: ${err.message}`;
-        toast(`Muse VPS: ${err.message}`);
-      }
-    };
-
-    async function generateIndependentRoomImage(rawPrompt, nowTime) {
-      const prompt = String(rawPrompt || "").trim();
-      if (!prompt) {
-        $("chatInput")?.focus();
-        toast("Tulis dulu deskripsi gambar di kolom chat (mode manual, tanpa otomatis).");
-        return;
-      }
-      const nonce = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const btn = $("btnGenImage");
-      if (btn) { btn.disabled = true; btn.textContent = "Membuat..."; }
-      try {
-        const res = await callWorker("/api/image", {
-          prompt,
-          mode: "independent_room_ai",
-          source: "room_ai",
-          provider: "gemini-nano-banana",
-          useGeminiImage: true,
-          generateAi: true,
-          strictPrompt: true,
-          noArticleFallback: true,
-          disableStockFallback: true,
-          nonce
-        });
-        const imgUrl = res.imageUrl || res.dataUrl || res.url || "";
-        if (!imgUrl || res.fallbackUsed || res.stockFallback || res.ok === false) {
-          state.messages.push({
-            role: "partner",
-            sender: "Sistem",
-            text: `Gagal membuat gambar Gemini Nano Banana untuk "${prompt}" (${res.error || "fallback stok diblokir"}).`,
-            time: nowTime
-          });
-        } else {
-          state.messages.push({
-            role: "partner",
-            sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
-            text: `Gambar (Gemini Nano Banana): ${prompt}`,
-            imageSrc: imgUrl,
-            time: nowTime
-          });
-        }
-      } catch (err) {
-        state.messages.push({ role: "partner", sender: "Sistem", text: `Gagal buat gambar: ${err.message}`, time: nowTime });
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "Buat Gambar"; }
-      }
-      renderChat();
-      saveCache();
-    }
-
-    $("btnSendChat").onclick = async () => {
-      const text = $("chatInput").value.trim();
-      if (!text) return;
-      $("chatInput").value = "";
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      state.messages.push({ role: "user", sender: "Kamu", text, time: now });
-      renderChat();
-
-      try {
-        const data = await callWorker("/api/chat", {
-          partner: state.partner,
-          message: text,
-          history: state.messages.slice(-8),
-          allowImage: false,
-          noArticleContext: true
-        });
-        state.messages.push({
-          role: "partner",
-          sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT",
-          text: data.reply || "Siap.",
-          imageSrc: "",
-          time: now
-        });
-      } catch (err) {
-        state.messages.push({ role: "partner", sender: "Sistem", text: `Error: ${err.message}`, time: now });
-      }
-      renderChat(); saveCache();
-    };
-
-    $("btnGenImage").onclick = async () => {
-      const prompt = $("chatInput").value.trim();
-      if (!prompt) {
-        $("chatInput")?.focus();
-        toast("Mode manual: ketik prompt gambar dulu sebelum membuat.");
-        return;
-      }
-      $("chatInput").value = "";
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      await generateIndependentRoomImage(prompt, now);
-    };
-
-$("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache(); toast("Chat dibersihkan"); };
-
-    $("btnFetchRadar").onclick = async () => {
-      const list = $("radarList");
-      list.innerHTML = `<div class="card">Memuat tren terbaru...</div>`;
-      try {
-        const data = await callWorker("/api/research", { label: $("radarLabel").value, excludeTitles: state.recentTitles });
-        list.innerHTML = "";
-        (data.items || []).forEach(item => {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.innerHTML = `<strong>${escapeHtml(item.title)}</strong><div style="font-size:12px;color:var(--muted);">Skor: ${escapeHtml(item.score || "Tinggi")}</div><div style="display:flex;gap:6px;"><button class="btn sm primary">Pakai ke Artikel</button><button class="btn sm">Ke Video</button></div>`;
-          const [bArt, bVid] = card.querySelectorAll("button");
-          bArt.onclick = () => { $("artTitle").value = item.title; $("artLabel").value = $("radarLabel").value; setView("article"); $("btnBuildAi").click(); };
-          bVid.onclick = () => { $("vidTopic").value = item.title; setView("video"); $("btnBuildScenes").click(); };
-          list.appendChild(card);
-        });
-      } catch (err) {
-        list.innerHTML = `<div class="card">Gagal memuat radar: ${escapeHtml(err.message)}</div>`;
-      }
-    };
-
-
-    function fmtRp(num) {
-      const n = Number(num) || 0;
-      return "Rp " + Math.round(n).toLocaleString("id-ID");
-    }
-
-    function fmtNum(num) {
-      const n = Number(num) || 0;
-      return Math.round(n).toLocaleString("id-ID");
-    }
-
-    function renderAnalisa() {
+    function renderAnalisa(syncInputs = false) {
       const a = state.analisa || {};
-      const period = a.period || getCurrentPeriodLabel();
-      if ($("anaPeriod") && !$("anaPeriod").value) $("anaPeriod").value = period;
-      if ($("anaAdsStatus") && a.adsStatus) $("anaAdsStatus").value = a.adsStatus;
-      if ($("anaAdsRev")) $("anaAdsRev").value = a.adsRev || "";
-      if ($("anaYtRev")) $("anaYtRev").value = a.ytRev || "";
-      if ($("anaBlogViews")) $("anaBlogViews").value = a.blogViews || "";
-      if ($("anaYtViews")) $("anaYtViews").value = a.ytViews || "";
-      if ($("anaBlogRpm")) $("anaBlogRpm").value = a.blogRpm || "";
-      if ($("anaYtHours")) $("anaYtHours").value = a.ytHours || "";
-      if ($("anaNotes")) $("anaNotes").value = a.notes || "";
+      if (syncInputs) {
+        if ($("anaPeriod")) $("anaPeriod").value = a.period || getCurrentPeriodLabel();
+        if ($("anaAdsStatus")) $("anaAdsStatus").value = a.adsStatus || "Siap / Aktif";
+        if ($("anaAdsRev")) $("anaAdsRev").value = a.adsRev || "";
+        if ($("anaYtRev")) $("anaYtRev").value = a.ytRev || "";
+        if ($("anaBlogViews")) $("anaBlogViews").value = a.blogViews || "";
+        if ($("anaYtViews")) $("anaYtViews").value = a.ytViews || "";
+        if ($("anaBlogRpm")) $("anaBlogRpm").value = a.blogRpm || "";
+        if ($("anaYtHours")) $("anaYtHours").value = a.ytHours || "";
+        if ($("anaNotes")) $("anaNotes").value = a.notes || "";
+      }
 
       const blogViews = Number(a.blogViews) || 0;
       const adsRev = Number(a.adsRev) || 0;
@@ -1235,19 +751,14 @@ $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache
       const ytRev = Number(a.ytRev) || 0;
       const rpm = Number(a.blogRpm) > 0 ? Number(a.blogRpm) : (blogViews > 0 ? (adsRev / blogViews) * 1000 : 0);
 
-      if ($("kpiBlogVal")) $("kpiBlogVal").textContent = `${fmtNum(blogViews)} Views`;
-      if ($("kpiBlogSub")) $("kpiBlogSub").textContent = `${(state.recentTitles || []).length} Judul Terakhir`;
-      if ($("kpiAdsVal")) $("kpiAdsVal").textContent = `${fmtRp(adsRev)} (Est)`;
-      if ($("kpiAdsSub")) $("kpiAdsSub").textContent = `RPM ${fmtRp(rpm)} • ${a.adsStatus || "Ready"}`;
-      if ($("kpiYtVal")) $("kpiYtVal").textContent = `${fmtNum(ytViews)} Views`;
-      if ($("kpiYtSub")) $("kpiYtSub").textContent = `Est: ${fmtRp(ytRev)}${a.ytHours ? ` • ${a.ytHours} Jam` : ""}`;
-
-      if ($("anaResultBox") && a.lastSummary) {
-        $("anaResultBox").textContent = a.lastSummary;
-      }
-      if ($("anaMetaTag")) {
-        $("anaMetaTag").textContent = a.updatedAt ? `Diperbarui: ${a.updatedAt}` : "Belum ada analisa";
-      }
+      $("kpiBlogVal").textContent = `${fmtNum(blogViews)} Views`;
+      $("kpiBlogSub").textContent = `${(state.recentTitles || []).length} Judul Terakhir`;
+      $("kpiAdsVal").textContent = `${fmtRp(adsRev)} (Est)`;
+      $("kpiAdsSub").textContent = `RPM ${fmtRp(rpm)} • ${a.adsStatus || "Ready"}`;
+      $("kpiYtVal").textContent = `${fmtNum(ytViews)} Views`;
+      $("kpiYtSub").textContent = `Est: ${fmtRp(ytRev)}${a.ytHours ? ` • ${a.ytHours} Jam` : ""}`;
+      if (a.lastSummary) $("anaResultBox").textContent = a.lastSummary;
+      $("anaMetaTag").textContent = a.updatedAt ? `Diperbarui: ${a.updatedAt}` : "Belum ada analisa";
     }
 
     function readAnalisaForm() {
@@ -1266,109 +777,178 @@ $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache
       };
     }
 
-    if ($("btnRunAnalisa")) {
-      $("btnRunAnalisa").onclick = async () => {
-        readAnalisaForm();
-        renderAnalisa();
-        saveCache();
-        const btn = $("btnRunAnalisa");
-        btn.disabled = true;
-        btn.textContent = "Menganalisa...";
-        $("anaResultBox").textContent = "Menyusun analisa Blog, AdSense, dan YouTube dengan Mimi Gemini...";
-        try {
-          const res = await callWorker("/api/analisa", {
-            blogId: BLOG_ID,
-            ...state.analisa,
-            recentTitles: (state.recentTitles || []).slice(0, 10)
-          });
-          state.analisa.lastSummary = res.summary || res.reply || "Analisa tersimpan.";
-          renderAnalisa();
-          saveCache();
-          toast("Analisa tersimpan & siap");
-        } catch (err) {
-          const a = state.analisa;
-          const totalRev = a.adsRev + a.ytRev;
-          const rpm = a.blogViews > 0 ? Math.round((a.adsRev / a.blogViews) * 1000) : 0;
-          state.analisa.lastSummary = [
-            `Ringkasan Lokal (${a.period})`,
-            `• Total Estimasi Pendapatan: ${fmtRp(totalRev)} (AdSense: ${fmtRp(a.adsRev)}, YouTube: ${fmtRp(a.ytRev)})`,
-            `• RPM Blog Terhitung: ${fmtRp(rpm)} dari ${fmtNum(a.blogViews)} pageviews`,
-            `• Catatan: Gagal menghubungi Worker (${err.message}). Data tetap tersimpan lokal.`
-          ].join("\n");
-          renderAnalisa();
-          saveCache();
-          toast("Disimpan lokal (Worker belum aktif)");
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Simpan & Analisa AI";
-        }
-      };
-    }
+    $("btnMenu").onclick = () => { $("drawer").classList.add("open"); $("backdrop").classList.add("open"); };
+    $("backdrop").onclick = () => { $("drawer").classList.remove("open"); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
+    document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => setView(b.dataset.view));
+    $("btnBackArticle").onclick = () => setView("article");
+    $("btnPartner").onclick = () => { state.partner = state.partner === "gemini" ? "gpt" : "gemini"; updatePartnerBadge(); saveCache(); };
+    $("btnToggleBlueprint").onclick = () => { state.blueprintOpen = !state.blueprintOpen; renderBlueprint(); saveCache(); };
+    $("btnArtToVideo").onclick = () => { $("vidTopic").value = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim(); setView("video"); $("btnBuildScenes").click(); };
+    $("btnChatToVideo").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("vidTopic").value = cleanTitleUi(last.text.split("\n")[0]).slice(0, 90); setView("video"); };
 
-    if ($("btnSyncAnalisaCloud")) {
-      $("btnSyncAnalisaCloud").onclick = async () => {
-        readAnalisaForm();
-        saveCache();
-        try {
-          await callWorker("/api/state", {
-            blogId: BLOG_ID,
-            state: {
-              partner: state.partner,
-              recentTitles: state.recentTitles,
-              overlayOpacity: state.overlayOpacity,
-              analisa: state.analisa
-            }
-          }, "POST");
-          toast("Rekap Analisa disinkronkan ke Cloud");
-        } catch (err) {
-          toast(`Gagal sinkron: ${err.message}`);
-        }
-      };
-    }
+    $("btnSettings").onclick = () => {
+      $("cfgWorkerUrl").value = state.workerUrl;
+      $("cfgToken").value = state.token;
+      const pct = Math.round((state.overlayOpacity ?? 0.65) * 100);
+      $("cfgOverlayRange").value = pct; $("cfgOverlayVal").textContent = `${pct}%`;
+      $("settingsModal").classList.add("open"); $("backdrop").classList.add("open");
+    };
+    $("cfgOverlayRange").oninput = (e) => { state.overlayOpacity = Number(e.target.value) / 100; $("cfgOverlayVal").textContent = `${e.target.value}%`; applyWallpaper(); };
+    $("btnCloseSettings").onclick = () => { $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
+    $("cfgWallpaperFile").onchange = async (e) => { const f = e.target.files?.[0]; if (!f) return; state.wallpaperDataUrl = await compressImageToDataUrl(f, 800, 0.65); applyWallpaper(); saveCache(); toast("Wallpaper tersimpan"); };
+    $("btnClearWallpaper").onclick = () => { state.wallpaperDataUrl = ""; applyWallpaper(); saveCache(); toast("Wallpaper dihapus"); };
+    $("btnSaveSettings").onclick = () => { state.workerUrl = ($("cfgWorkerUrl").value.trim() || state.workerUrl).replace(/\/+$/, ""); state.token = $("cfgToken").value.trim(); saveCache(); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); toast("Pengaturan tersimpan"); };
 
-    if ($("btnExportAnalisa")) {
-      $("btnExportAnalisa").onclick = () => {
-        readAnalisaForm();
+    $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); });
+    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 150); updateSeoMetaUI(); });
+    $("artHtml").addEventListener("input", updateSeoMetaUI);
+    $("btnClearEditor").onclick = () => { $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = ""; $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = ""; state.articleImages = []; updateSeoMetaUI(); };
+
+    $("btnBuildAi").onclick = async () => {
+      toast("Menyusun draf artikel...");
+      const reqPayload = { blogId: BLOG_ID, title: cleanTitleUi($("artTitle").value), label: $("artLabel").value.trim() || "Olahan Makanan", excludeTitles: state.recentTitles, includeYear: Boolean($("artIncludeYear").checked) };
+      try {
+        const data = await callWorker("/api/generate", reqPayload);
+        const cleanHtml = sanitizeArticleHtml(data.html || "");
+        const finalTitle = cleanTitleUi(data.title || reqPayload.title || reqPayload.label);
+        $("artTitle").value = finalTitle;
+        $("artDesc").value = clampMetaDesc(data.metaDescription || data.description || cleanHtml, 150);
+        $("artHtml").value = cleanHtml;
+        updateSeoMetaUI();
+        renderPreviewStrip(Array.isArray(data.images) ? data.images : []);
+        if (finalTitle) {
+          state.recentTitles = [finalTitle, ...state.recentTitles.filter(t => t !== finalTitle)].slice(0, 40);
+          renderRecentTitles();
+          renderAnalisa(false);
+        }
+        saveCache();
+        $("pushStatusBox").textContent = `Gambar: ${(data.images || []).length} • ${data.wordCount || countWords(cleanHtml)} kata`;
+      } catch (err) { toast(`Gagal buat AI: ${err.message}`); }
+    };
+
+    $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 150)).catch(() => {}); toast("Deskripsi SEO disalin"); };
+    $("btnPushDraft").onclick = async () => {
+      const title = cleanTitleUi($("artTitle").value);
+      const content = sanitizeArticleHtml($("artHtml").value);
+      if (!title || content.length < 80) return toast("Judul/isi artikel belum cukup");
+      try {
+        const res = await callWorker("/api/push-draft", { blogId: BLOG_ID, title, labels: $("artLabel").value.split(",").map(s => s.trim()).filter(Boolean), content });
+        $("pushStatusBox").textContent = res.postId ? `✅ Draf tersimpan (#${res.postId})` : "✅ Draf terkirim";
+      } catch (err) { $("pushStatusBox").textContent = `❌ ${err.message}`; }
+    };
+
+    $("btnBuildScenes").onclick = async () => {
+      const mode = $("vidMode").value;
+      const topic = cleanTitleUi($("vidTopic").value) || (mode === "si_nila_merah" ? "Petualangan Bobo & Arsyifa" : "Fakta Sains");
+      try {
+        const data = await callWorker("/api/video-scenes", { mode, ratio: $("vidRatio").value, topic, currentPeriod: getCurrentPeriodLabel() });
+        state.scenes = data.scenes || [];
+        renderScenes(); saveCache();
+      } catch (err) { toast(`Gagal susun klip: ${err.message}`); }
+    };
+
+    $("btnCopyAllPrompts").onclick = async () => {
+      const text = state.scenes.map((sc, i) => `Scene ${i + 1}: ${sc.prompt || sc.visual}`).join("\n\n");
+      await navigator.clipboard.writeText(text).catch(() => {}); toast("Prompt disalin");
+    };
+
+    $("btnDispatchMuse").onclick = async () => {
+      try {
+        const res = await callWorker("/api/muse/dispatch", { blogId: BLOG_ID, topic: cleanTitleUi($("vidTopic").value), mode: $("vidMode").value, ratio: $("vidRatio").value, scenes: state.scenes });
+        $("museStatusBox").textContent = res.message || "Job terkirim";
+      } catch (err) { $("museStatusBox").textContent = `Error: ${err.message}`; }
+    };
+
+    $("btnSendChat").onclick = async () => {
+      const text = $("chatInput").value.trim(); if (!text) return; $("chatInput").value = "";
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.messages.push({ role: "user", sender: "Kamu", text, time: now }); renderChat();
+      try {
+        const data = await callWorker("/api/chat", { partner: state.partner, message: text, history: state.messages.slice(-8) });
+        state.messages.push({ role: "partner", sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT", text: data.reply || "Siap.", time: now });
+      } catch (err) { state.messages.push({ role: "partner", sender: "Sistem", text: `Error: ${err.message}`, time: now }); }
+      renderChat(); saveCache();
+    };
+
+    $("btnGenImage").onclick = async () => {
+      const prompt = $("chatInput").value.trim(); if (!prompt) return toast("Ketik prompt gambar dulu"); $("chatInput").value = "";
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      try {
+        const res = await callWorker("/api/image", { prompt, provider: "gemini-nano-banana" });
+        const imgUrl = res.imageUrl || res.dataUrl || res.url || "";
+        state.messages.push({ role: "partner", sender: "Mimi Gemini", text: `Gambar: ${prompt}`, imageSrc: imgUrl, time: now });
+      } catch (err) { state.messages.push({ role: "partner", sender: "Sistem", text: `Gagal: ${err.message}`, time: now }); }
+      renderChat(); saveCache();
+    };
+
+    $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache(); };
+
+    $("btnFetchRadar").onclick = async () => {
+      const list = $("radarList"); list.innerHTML = `<div class="card">Memuat tren...</div>`;
+      try {
+        const data = await callWorker("/api/research", { label: $("radarLabel").value, excludeTitles: state.recentTitles });
+        list.innerHTML = (data.items || []).map(item => `<div class="card"><strong>${escapeHtml(item.title)}</strong><div style="font-size:12px;color:var(--muted);">Skor: ${escapeHtml(item.score || "Tinggi")}</div></div>`).join("");
+      } catch (err) { list.innerHTML = `<div class="card">${escapeHtml(err.message)}</div>`; }
+    };
+
+    $("btnRunAnalisa").onclick = async () => {
+      readAnalisaForm(); renderAnalisa(false); saveCache();
+      const btn = $("btnRunAnalisa"); btn.disabled = true; btn.textContent = "Menganalisa...";
+      try {
+        const res = await callWorker("/api/analisa", { blogId: BLOG_ID, ...state.analisa, recentTitles: (state.recentTitles || []).slice(0, 10) });
+        state.analisa.lastSummary = res.summary || res.reply || "Analisa tersimpan.";
+        renderAnalisa(false); saveCache(); toast("Analisa tersimpan");
+      } catch (err) {
         const a = state.analisa;
-        const text = [
-          `LAPORAN ANALISA PENDAPATAN - MIMI STUDIO`,
-          `Blog ID: ${BLOG_ID} (MANCING DOLAR)`,
-          `Periode: ${a.period}`,
-          `Status AdSense: ${a.adsStatus}`,
-          `----------------------------------------`,
-          `Pageviews Blog: ${fmtNum(a.blogViews)}`,
-          `Estimasi AdSense: ${fmtRp(a.adsRev)}`,
-          `Views YouTube: ${fmtNum(a.ytViews)}`,
-          `Jam Tayang YouTube: ${a.ytHours || 0}`,
-          `Estimasi YouTube: ${fmtRp(a.ytRev)}`,
-          `Catatan: ${a.notes || "-"}`,
-          `----------------------------------------`,
-          `ANALISA & REKOMENDASI:`,
-          a.lastSummary || "(Belum ada analisa AI)"
-        ].join("\n");
-        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `analisa-mancing-dolar-${(a.period || "rekap").toLowerCase().replace(/\s+/g, "-")}.txt`;
-        link.click();
-        URL.revokeObjectURL(url);
-        toast("Laporan .txt diunduh");
-      };
-    }
+        const rpm = a.blogViews > 0 ? Math.round((a.adsRev / a.blogViews) * 1000) : 0;
+        state.analisa.lastSummary = `Ringkasan Lokal (${a.period})\n• Total Estimasi: ${fmtRp(a.adsRev + a.ytRev)}\n• RPM Blog: ${fmtRp(rpm)}\n• Offline/Error: ${err.message}`;
+        renderAnalisa(false); saveCache(); toast("Disimpan lokal");
+      } finally { btn.disabled = false; btn.textContent = "Simpan & Analisa AI"; }
+    };
 
+    const syncCloudState = async () => {
+      readAnalisaForm(); saveCache();
+      try {
+        await callWorker("/api/state", { blogId: BLOG_ID, state: { partner: state.partner, recentTitles: state.recentTitles, overlayOpacity: state.overlayOpacity, analisa: state.analisa } }, "POST");
+        toast("Cloud State tersimpan");
+      } catch (err) { toast(`Gagal sinkron: ${err.message}`); }
+    };
+
+    $("btnSyncAnalisaCloud").onclick = syncCloudState;
     $("btnSyncCloud").onclick = async () => {
       try {
         const res = await callWorker(`/api/state?blogId=${BLOG_ID}`, {}, "GET");
         if (res.state) {
           if (res.state.partner) state.partner = res.state.partner;
-          if (Array.isArray(res.state.recentTitles)) state.recentTitles = res.state.recentTitles;
+          if (Array.isArray(res.state.recentTitles) && res.state.recentTitles.length) state.recentTitles = res.state.recentTitles;
           if (typeof res.state.overlayOpacity === "number") state.overlayOpacity = res.state.overlayOpacity;
-          if (res.state.analisa && typeof res.state.analisa === "object") { state.analisa = { ...(state.analisa || {}), ...res.state.analisa }; renderAnalisa(); }
-          applyWallpaper(); updatePartnerBadge(); renderRecentTitles(); saveCache();
+          if (res.state.analisa) state.analisa = { ...state.analisa, ...res.state.analisa };
+          applyWallpaper(); updatePartnerBadge(); renderRecentTitles(); renderAnalisa(true); saveCache();
         }
         toast("Sinkron Cloud berhasil");
       } catch (err) { toast(`Gagal sinkron: ${err.message}`); }
+    };
+
+    $("btnExportAnalisa").onclick = () => {
+      readAnalisaForm();
+      const a = state.analisa;
+      const text = [
+        "LAPORAN ANALISA PENDAPATAN - MIMI STUDIO",
+        `Blog ID: ${BLOG_ID} (MANCING DOLAR)`,
+        `Periode: ${a.period} | Status AdSense: ${a.adsStatus}`,
+        `Pageviews Blog: ${fmtNum(a.blogViews)} | Est AdSense: ${fmtRp(a.adsRev)}`,
+        `Views YouTube: ${fmtNum(a.ytViews)} | Est YouTube: ${fmtRp(a.ytRev)}`,
+        `Catatan: ${a.notes || "-"}`,
+        "",
+        a.lastSummary || "(Belum ada analisa AI)"
+      ].join("\n");
+      const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `analisa-mancing-dolar-${(a.period || "rekap").toLowerCase().replace(/\s+/g, "-")}.txt`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast("Laporan .txt diunduh");
     };
 
     loadCache();
@@ -1378,9 +958,8 @@ $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache
     renderBlueprint();
     renderScenes();
     renderRecentTitles();
-    if (Array.isArray(state.articleImages) && state.articleImages.length) {
-      renderPreviewStrip(state.articleImages);
-    }
+    renderAnalisa(true);
+    if (state.articleImages.length) renderPreviewStrip(state.articleImages);
     updateSeoMetaUI();
     setView("article");
   </script>
