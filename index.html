@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.51-analisa-pendapatan</title>
+  <title>Mimi Studio — turbo-v6.9.52-muse-status</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -43,11 +43,11 @@
     .view { display: none; flex: 1; flex-direction: column; padding: 14px; gap: 12px; }
     .view.active { display: flex; }
 
-    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
-    .msg { max-width: 88%; padding: 11px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); line-height: 1.5; font-size: 14px; white-space: pre-wrap; }
+    .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 8px; }
+    .msg { flex: 0 0 auto; width: fit-content; max-width: 82%; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); line-height: 1.35; font-size: 13px; white-space: pre-wrap; align-self: flex-start; }
     .msg.user { align-self: flex-end; background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.5); }
-    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
-    .msg-img { margin-top: 8px; border-radius: 10px; width: 100%; display: block; border: 1px solid var(--border); }
+    .msg-meta { font-size: 10px; color: var(--muted); margin-bottom: 2px; display: flex; justify-content: space-between; gap: 10px; }
+    .msg-img { margin-top: 6px; border-radius: 9px; width: 100%; max-width: 320px; display: block; border: 1px solid var(--border); }
 
     .composer-wrap { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; flex-shrink: 0; }
     .chat-quick-bar { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
@@ -225,9 +225,11 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn sm" id="btnCopyAllPrompts" type="button">📋 Salin Semua Prompt</button>
-            <button class="btn sm primary" id="btnDispatchMuse" type="button">🛰 Kirim Job ke Muse VPS</button>
+            <button class="btn sm primary" id="btnDispatchMuse" type="button">🚀 Render MP4 (GitHub)</button>
+            <button class="btn sm" id="btnCheckMuse" type="button">🔄 Cek Status</button>
+            <a class="btn sm primary" id="btnDownloadMp4" href="#" target="_blank" rel="noopener" style="display:none;">⬇ Unduh MP4</a>
           </div>
-          <div id="museStatusBox" style="font-size:11.5px;color:var(--muted);"></div>
+          <div id="museStatusBox" style="font-size:11.5px;color:var(--muted);line-height:1.45;"></div>
         </div>
         <div id="sceneList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
@@ -323,7 +325,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.51</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.52</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -357,7 +359,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_51";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_52";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_41";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
@@ -381,6 +383,7 @@
       blueprint: DEFAULT_BLUEPRINT,
       blueprintOpen: false,
       scenes: [],
+      lastMuseJobId: "",
       articleImages: [],
       selectedImageSlot: 1,
       analisa: {
@@ -532,7 +535,7 @@
 
     function loadCache() {
       try {
-        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_41");
+        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_51") || localStorage.getItem("mimi_turbo_cache_v6_9_41");
         if (raw) {
           const parsed = JSON.parse(raw);
           const safeWp = state.wallpaperDataUrl;
@@ -853,10 +856,51 @@
     };
 
     $("btnDispatchMuse").onclick = async () => {
+      if (!state.scenes.length) return toast("Susun 3 Klip AI dulu sebelum render");
+      const dlBtn = $("btnDownloadMp4");
+      if (dlBtn) dlBtn.style.display = "none";
+      $("museStatusBox").textContent = "⏳ Mengirim job render ke GitHub Actions...";
       try {
-        const res = await callWorker("/api/muse/dispatch", { blogId: BLOG_ID, topic: cleanTitleUi($("vidTopic").value), mode: $("vidMode").value, ratio: $("vidRatio").value, scenes: state.scenes });
-        $("museStatusBox").textContent = res.message || "Job terkirim";
-      } catch (err) { $("museStatusBox").textContent = `Error: ${err.message}`; }
+        const res = await callWorker("/api/muse/dispatch", {
+          blogId: BLOG_ID,
+          topic: cleanTitleUi($("vidTopic").value) || "Mimi Studio Video",
+          mode: $("vidMode").value,
+          ratio: $("vidRatio").value,
+          scenes: state.scenes
+        });
+        state.lastMuseJobId = res.jobId || res.job_id || "";
+        saveCache();
+        $("museStatusBox").textContent = state.lastMuseJobId
+          ? `✅ Job terkirim! ID: ${state.lastMuseJobId} • Klik "Cek Status" beberapa saat lagi.`
+          : (res.message || "✅ Job terkirim ke GitHub Actions.");
+        toast("Job render MP4 terkirim");
+      } catch (err) {
+        $("museStatusBox").textContent = `❌ Error: ${err.message}`;
+      }
+    };
+
+    $("btnCheckMuse").onclick = async () => {
+      const jobId = state.lastMuseJobId || "";
+      if (!jobId) return toast("Belum ada job render aktif");
+      const dlBtn = $("btnDownloadMp4");
+      $("museStatusBox").textContent = `🔄 Mengecek status job ${jobId}...`;
+      try {
+        const res = await callWorker(`/api/muse/status?jobId=${encodeURIComponent(jobId)}`, {}, "GET");
+        const st = res.status || res.conclusion || "queued";
+        const mp4Url = res.downloadUrl || res.artifactUrl || res.url || "";
+        if (mp4Url) {
+          if (dlBtn) { dlBtn.href = mp4Url; dlBtn.style.display = "inline-flex"; }
+          $("museStatusBox").textContent = `✅ Render selesai (${jobId})! Silakan klik "Unduh MP4".`;
+        } else if (st === "failure" || st === "cancelled") {
+          if (dlBtn) dlBtn.style.display = "none";
+          $("museStatusBox").textContent = `❌ Render gagal/dibatalkan (${jobId}). Cek tab Actions di GitHub.`;
+        } else {
+          if (dlBtn) dlBtn.style.display = "none";
+          $("museStatusBox").textContent = `⏳ Status: ${st} (${jobId}) • Tunggu sebentar lalu cek lagi.`;
+        }
+      } catch (err) {
+        $("museStatusBox").textContent = `❌ Gagal cek status: ${err.message}`;
+      }
     };
 
     $("btnSendChat").onclick = async () => {
@@ -960,6 +1004,9 @@
     renderRecentTitles();
     renderAnalisa(true);
     if (state.articleImages.length) renderPreviewStrip(state.articleImages);
+    if (state.lastMuseJobId && $("museStatusBox")) {
+      $("museStatusBox").textContent = `Job terakhir: ${state.lastMuseJobId} • Klik "Cek Status" untuk memantau hasil.`;
+    }
     updateSeoMetaUI();
     setView("article");
   </script>
