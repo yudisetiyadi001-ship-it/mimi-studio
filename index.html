@@ -837,8 +837,8 @@
     $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 150)).catch(() => {}); toast("Deskripsi SEO disalin"); };
     function stripHeavyBase64ForDraft(html = "") {
       return String(html || "").replace(
-        /(<img\b[^>]*?\bsrc=["'])data:image\/[a-zA-Z0-9+.-]+;base64,[^"']{250000,}(["'][^>]*>)/gi,
-        "$1$2"
+        /src=["']data:image\/[^"']*["']/gi,
+        'src=""'
       );
     }
 
@@ -884,12 +884,16 @@
 
       try {
         let res;
+        const payloadToSend = rawContent.length > 400000 ? stripHeavyBase64ForDraft(rawContent) : rawContent;
+        if (payloadToSend.length < rawContent.length) {
+          $("pushStatusBox").textContent = "⏳ Gambar base64 terlalu besar, mengirim draf versi ringan...";
+        }
         try {
-          res = await sendDraft(rawContent);
+          res = await sendDraft(payloadToSend);
         } catch (firstErr) {
           const lightContent = stripHeavyBase64ForDraft(rawContent);
-          if (lightContent.length < rawContent.length) {
-            $("pushStatusBox").textContent = "⏳ Payload besar, mencoba kirim ulang tanpa base64 raksasa...";
+          if (lightContent.length < payloadToSend.length) {
+            $("pushStatusBox").textContent = "⏳ Mencoba kirim ulang tanpa base64...";
             res = await sendDraft(lightContent);
           } else {
             throw firstErr;
