@@ -603,7 +603,12 @@
     }
 
     function sanitizeArticleHtml(raw = "") {
-      return String(raw || "").replace(/<script[\s\S]*?(<\/script>|$)/gi, "").replace(/<h1>/gi, "<h2>").replace(/<\/h1>/gi, "</h2>").trim();
+      return String(raw || "")
+        .replace(/<script[\s\S]*?(<\/script>|$)/gi, "")
+        .replace(/<h1>/gi, "<h2>")
+        .replace(/<\/h1>/gi, "</h2>")
+        .replace(/<th(?![^>]*style=)/gi, '<th style="white-space:nowrap;padding:8px 10px;"')
+        .trim();
     }
 
     function syncImageIntoArticleHtml(slotNum, newUrl, newCap) {
@@ -836,10 +841,10 @@
 
     $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 150)).catch(() => {}); toast("Deskripsi SEO disalin"); };
     function stripHeavyBase64ForDraft(html = "") {
-      return String(html || "").replace(
-        /src=["']data:image\/[^"']*["']/gi,
-        'src=""'
-      );
+      return String(html || "")
+        .replace(/\s*data-fallback=["']data:image\/[^"']*["']/gi, "")
+        .replace(/\s*onerror=["'][^"']*["']/gi, "")
+        .replace(/src=["']data:image\/[^"']*["']/gi, 'src=""');
     }
 
     $("btnPushDraft").addEventListener("click", async () => {
@@ -884,7 +889,7 @@
 
       try {
         let res;
-        const payloadToSend = rawContent.length > 400000 ? stripHeavyBase64ForDraft(rawContent) : rawContent;
+        const payloadToSend = stripHeavyBase64ForDraft(rawContent);
         if (payloadToSend.length < rawContent.length) {
           $("pushStatusBox").textContent = "⏳ Gambar base64 terlalu besar, mengirim draf versi ringan...";
         }
