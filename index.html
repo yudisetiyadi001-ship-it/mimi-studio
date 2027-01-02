@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.58-persist-fix</title>
+  <title>Mimi Studio — turbo-v6.9.60-wp-persist</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -330,7 +330,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.58</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.60</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -480,7 +480,7 @@
       $("artSlugPreview").textContent = slug ? `Permalink: /${slug}.html` : "Permalink: otomatis";
     }
 
-    function compressImageToDataUrl(file, maxW = 1080, quality = 0.72) {
+    function compressImageToDataUrl(file, maxW = 960, quality = 0.68) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("Gagal membaca file gambar"));
@@ -572,7 +572,7 @@
       }
     }
 
-    function saveCache() {
+    async function saveCache() {
       try {
         const core = { ...state, wallpaperDataUrl: "", messages: (state.messages || []).slice(-20) };
         localStorage.setItem(CACHE_KEY, JSON.stringify(core));
@@ -584,14 +584,17 @@
         if (typeof state.overlayOpacity === "number") localStorage.setItem(OVERLAY_KEY, String(state.overlayOpacity));
       } catch (_) {}
       try {
-        if (state.wallpaperDataUrl) localStorage.setItem(WALLPAPER_KEY, state.wallpaperDataUrl);
-        else localStorage.removeItem(WALLPAPER_KEY);
+        if (state.wallpaperDataUrl && state.wallpaperDataUrl.length < 350000) {
+          localStorage.setItem(WALLPAPER_KEY, state.wallpaperDataUrl);
+        } else if (!state.wallpaperDataUrl) {
+          localStorage.removeItem(WALLPAPER_KEY);
+        }
       } catch (_) {}
-      saveWallpaperToDb(state.wallpaperDataUrl);
+      await saveWallpaperToDb(state.wallpaperDataUrl);
       updateSettingsStatusUI();
     }
 
-    function loadCache() {
+    async function loadCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_51") || localStorage.getItem("mimi_turbo_cache_v6_9_41");
         if (raw) {
@@ -615,9 +618,12 @@
       } catch (_) {}
       applyWallpaper();
       updateSettingsStatusUI();
-      loadWallpaperFromDb().then((wp) => {
-        if (wp) { state.wallpaperDataUrl = wp; applyWallpaper(); updateSettingsStatusUI(); }
-      });
+      const wp = await loadWallpaperFromDb();
+      if (wp) {
+        state.wallpaperDataUrl = wp;
+        applyWallpaper();
+        updateSettingsStatusUI();
+      }
     }
 
     function applyWallpaper() {
@@ -745,7 +751,7 @@
             if (nextUrl) {
               state.articleImages[idx] = { ...cur, slot: slotNum, url: nextUrl, directUrl: nextUrl };
               syncImageIntoArticleHtml(slotNum, nextUrl, cur.caption);
-              saveCache(); renderPreviewStrip(state.articleImages);
+              await saveCache(); renderPreviewStrip(state.articleImages);
               toast(`Gambar #${slotNum} diperbarui`);
             }
           } catch (err) { toast(`Gagal ganti gambar: ${err.message}`); }
@@ -792,14 +798,14 @@
         toast("Prompt disalin");
       });
       box.querySelectorAll("[data-gen-scene-img]").forEach(btn => btn.onclick = async () => {
-        const idx = Number(btn.dataset.genSceneImg);
+        const idx = Number(btn.dataset.gen-scene-img);
         const sc = state.scenes[idx];
         if (!sc) return;
         btn.disabled = true; btn.textContent = "Membuat...";
         try {
           const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: $("vidRatio").value });
           sc.imageSrc = res.dataUrl || res.url || res.imageUrl || "";
-          saveCache(); renderScenes();
+          await saveCache(); renderScenes();
         } catch (err) { toast(`Gagal: ${err.message}`); btn.disabled = false; btn.textContent = "Buat Frame Scene"; }
       });
     }
@@ -889,9 +895,26 @@
     };
     $("cfgOverlayRange").oninput = (e) => { state.overlayOpacity = Number(e.target.value) / 100; $("cfgOverlayVal").textContent = `${e.target.value}%`; applyWallpaper(); };
     $("btnCloseSettings").onclick = () => { $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
-    $("cfgWallpaperFile").onchange = async (e) => { const f = e.target.files?.[0]; if (!f) return; state.wallpaperDataUrl = await compressImageToDataUrl(f, 800, 0.65); applyWallpaper(); saveCache(); toast("Wallpaper tersimpan"); };
-    $("btnClearWallpaper").onclick = () => { state.wallpaperDataUrl = ""; applyWallpaper(); saveCache(); toast("Wallpaper dihapus"); };
-    $("btnSaveSettings").onclick = () => { state.workerUrl = ($("cfgWorkerUrl").value.trim() || state.workerUrl).replace(/\/+$/, ""); state.token = $("cfgToken").value.trim(); saveCache(); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); toast("Pengaturan tersimpan"); };
+    $("cfgWallpaperFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      state.wallpaperDataUrl = await compressImageToDataUrl(f, 800, 0.65);
+      applyWallpaper();
+      await saveCache();
+      toast("Wallpaper tersimpan");
+    };
+    $("btnClearWallpaper").onclick = async () => {
+      state.wallpaperDataUrl = "";
+      applyWallpaper();
+      await saveCache();
+      toast("Wallpaper dihapus");
+    };
+    $("btnSaveSettings").onclick = async () => {
+      state.workerUrl = ($("cfgWorkerUrl").value.trim() || state.workerUrl).replace(/\/+$/, "");
+      state.token = $("cfgToken").value.trim();
+      await saveCache();
+      $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open");
+      toast("Pengaturan tersimpan");
+    };
 
     $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); });
     $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145); updateSeoMetaUI(); });
@@ -915,7 +938,7 @@
           renderRecentTitles();
           renderAnalisa(false);
         }
-        saveCache();
+        await saveCache();
         const ghCount = (data.images || []).filter(im => /^https?:\/\//i.test(String(im?.url || ""))).length;
         const upErr = Array.isArray(data.uploadErrors) && data.uploadErrors.length ? ` • GH err: ${data.uploadErrors.map(e => e.error).join(",")}` : "";
         $("pushStatusBox").textContent = `Gambar: ${(data.images || []).length} (HTTPS: ${ghCount}) • ${data.wordCount || countWords(cleanHtml)} kata${upErr}`;
@@ -1020,7 +1043,7 @@
       try {
         const data = await callWorker("/api/video-scenes", { mode, ratio: $("vidRatio").value, topic, currentPeriod: getCurrentPeriodLabel() });
         state.scenes = data.scenes || [];
-        renderScenes(); saveCache();
+        renderScenes(); await saveCache();
       } catch (err) { toast(`Gagal susun klip: ${err.message}`); }
     };
 
@@ -1060,7 +1083,7 @@
           scenes: state.scenes
         });
         state.lastMuseJobId = res.jobId || res.job_id || "";
-        saveCache();
+        await saveCache();
         $("museStatusBox").textContent = state.lastMuseJobId
           ? `✅ Job terkirim! ID: ${state.lastMuseJobId} • Klik "Cek Status" beberapa saat lagi.`
           : (res.message || "✅ Job terkirim ke GitHub Actions.");
@@ -1102,7 +1125,7 @@
         const data = await callWorker("/api/chat", { partner: state.partner, message: text, history: state.messages.slice(-8) });
         state.messages.push({ role: "partner", sender: state.partner === "gemini" ? "Mimi Gemini" : "Mimi GPT", text: data.reply || "Siap.", time: now });
       } catch (err) { state.messages.push({ role: "partner", sender: "Sistem", text: `Error: ${err.message}`, time: now }); }
-      renderChat(); saveCache();
+      renderChat(); await saveCache();
     };
 
     $("btnGenImage").onclick = async () => {
@@ -1117,10 +1140,10 @@
           state.messages.push({ role: "partner", sender: "Mimi Gemini", text: `Gambar: ${prompt}`, imageSrc: imgUrl, time: now });
         }
       } catch (err) { state.messages.push({ role: "partner", sender: "Sistem", text: `Gagal: ${err.message}`, time: now }); }
-      renderChat(); saveCache();
+      renderChat(); await saveCache();
     };
 
-    $("btnClearChat").onclick = () => { state.messages = []; renderChat(); saveCache(); };
+    $("btnClearChat").onclick = async () => { state.messages = []; renderChat(); await saveCache(); };
 
     $("btnFetchRadar").onclick = async () => {
       const list = $("radarList"); list.innerHTML = `<div class="card">Memuat tren...</div>`;
@@ -1131,22 +1154,22 @@
     };
 
     $("btnRunAnalisa").onclick = async () => {
-      readAnalisaForm(); renderAnalisa(false); saveCache();
+      readAnalisaForm(); renderAnalisa(false); await saveCache();
       const btn = $("btnRunAnalisa"); btn.disabled = true; btn.textContent = "Menganalisa...";
       try {
         const res = await callWorker("/api/analisa", { blogId: BLOG_ID, ...state.analisa, recentTitles: (state.recentTitles || []).slice(0, 10) });
         state.analisa.lastSummary = res.summary || res.reply || "Analisa tersimpan.";
-        renderAnalisa(false); saveCache(); toast("Analisa tersimpan");
+        renderAnalisa(false); await saveCache(); toast("Analisa tersimpan");
       } catch (err) {
         const a = state.analisa;
         const rpm = a.blogViews > 0 ? Math.round((a.adsRev / a.blogViews) * 1000) : 0;
         state.analisa.lastSummary = `Ringkasan Lokal (${a.period})\n• Total Estimasi: ${fmtRp(a.adsRev + a.ytRev)}\n• RPM Blog: ${fmtRp(rpm)}\n• Offline/Error: ${err.message}`;
-        renderAnalisa(false); saveCache(); toast("Disimpan lokal");
+        renderAnalisa(false); await saveCache(); toast("Disimpan lokal");
       } finally { btn.disabled = false; btn.textContent = "Simpan & Analisa AI"; }
     };
 
     const syncCloudState = async () => {
-      readAnalisaForm(); saveCache();
+      readAnalisaForm(); await saveCache();
       try {
         await callWorker("/api/state", { blogId: BLOG_ID, state: { partner: state.partner, recentTitles: state.recentTitles, overlayOpacity: state.overlayOpacity, analisa: state.analisa } }, "POST");
         toast("Cloud State tersimpan");
@@ -1162,7 +1185,7 @@
           if (Array.isArray(res.state.recentTitles) && res.state.recentTitles.length) state.recentTitles = res.state.recentTitles;
           if (typeof res.state.overlayOpacity === "number") state.overlayOpacity = res.state.overlayOpacity;
           if (res.state.analisa) state.analisa = { ...state.analisa, ...res.state.analisa };
-          applyWallpaper(); updatePartnerBadge(); renderRecentTitles(); renderAnalisa(true); saveCache();
+          applyWallpaper(); updatePartnerBadge(); renderRecentTitles(); renderAnalisa(true); await saveCache();
         }
         toast("Sinkron Cloud berhasil");
       } catch (err) { toast(`Gagal sinkron: ${err.message}`); }
@@ -1190,20 +1213,22 @@
       toast("Laporan .txt diunduh");
     };
 
-    loadCache();
-    applyWallpaper();
-    updatePartnerBadge();
-    renderChat();
-    renderBlueprint();
-    renderScenes();
-    renderRecentTitles();
-    renderAnalisa(true);
-    if (state.articleImages.length) renderPreviewStrip(state.articleImages);
-    if (state.lastMuseJobId && $("museStatusBox")) {
-      $("museStatusBox").textContent = `Job terakhir: ${state.lastMuseJobId} • Klik "Cek Status" untuk memantau hasil.`;
-    }
-    updateSeoMetaUI();
-    setView("article");
+    (async () => {
+      await loadCache();
+      applyWallpaper();
+      updatePartnerBadge();
+      renderChat();
+      renderBlueprint();
+      renderScenes();
+      renderRecentTitles();
+      renderAnalisa(true);
+      if (state.articleImages.length) renderPreviewStrip(state.articleImages);
+      if (state.lastMuseJobId && $("museStatusBox")) {
+        $("museStatusBox").textContent = `Job terakhir: ${state.lastMuseJobId} • Klik "Cek Status" untuk memantau hasil.`;
+      }
+      updateSeoMetaUI();
+      setView("article");
+    })();
   </script>
 </body>
 </html>
