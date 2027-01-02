@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.62-video-persist</title>
+  <title>Mimi Studio — turbo-v6.9.63-clip-studio</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -111,6 +111,18 @@
     .scene-card textarea { min-height: 58px; font-size: 12.5px; line-height: 1.45; }
     .scene-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .scene-img { width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-top: 4px; }
+
+    .trend-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip-btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .chip-btn.active { background: rgba(16, 185, 129, 0.2); border-color: var(--accent); color: #6ee7b7; }
+    .dna-bar { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--border); padding-top: 8px; }
+    .dna-badge-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 11px; color: var(--muted); }
+    .scene-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .scene-dur-pill { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(124, 58, 237, 0.22); color: #ddd6fe; border: 1px solid rgba(124, 58, 237, 0.45); }
+    .scene-script-box { background: rgba(11, 19, 24, 0.75); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: #dbeafe; }
+    .video-action-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 540px) { .video-action-grid-3 { grid-template-columns: 1fr; } }
+
     .video-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .video-action-grid .btn, .video-action-grid a.btn { padding: 8px 10px; font-size: 11.5px; border-radius: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (min-width: 640px) { .video-action-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -252,10 +264,21 @@
         </div>
 
         <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13px;">Mesin Ide &amp; Peracik Tren Video (10–15 dtk / klip)</strong>
+            <span style="font-size:11px;color:var(--accent);" id="vidTotalDurLabel">Total: 30–45 dtk</span>
+          </div>
+          <div class="trend-chips" id="trendPresetChips">
+            <button class="chip-btn active" type="button" data-trend="Jaga Sungai &amp; Terumbu Karang">Bobo &amp; Arsyifa: Sungai</button>
+            <button class="chip-btn" type="button" data-trend="Rahasia Ikan Nila Merah 3D">Si Nila Merah 3D</button>
+            <button class="chip-btn" type="button" data-trend="Peluang Olahan Makanan Viral">Kuliner &amp; UMKM</button>
+            <button class="chip-btn" type="button" data-trend="Fakta Sains &amp; Laut Dalam">Fakta Sains</button>
+          </div>
           <div class="row-2">
             <select id="vidMode">
-              <option value="si_nila_merah">Si Nila Merah (Bobo & Arsyifa)</option>
-              <option value="fakta_sains">Fakta, Sejarah & Sains</option>
+              <option value="si_nila_merah">Si Nila Merah (Bobo &amp; Arsyifa)</option>
+              <option value="fakta_sains">Fakta, Sejarah &amp; Sains</option>
+              <option value="kuliner_umkm">Kuliner &amp; Ide Usaha</option>
             </select>
             <select id="vidRatio">
               <option value="9:16">9:16 (Shorts / Reels)</option>
@@ -263,14 +286,32 @@
             </select>
           </div>
           <div class="row-2">
-            <input id="vidTopic" placeholder="Topik video (otomatis dari Artikel/Radar)" />
-            <button class="btn primary" id="btnBuildScenes">Susun 3 Klip AI</button>
+            <input id="vidTopic" placeholder="Topik tren / ide video (atau klik Cari Ide Tren)" />
+            <div style="display:flex;gap:6px;">
+              <button class="btn" id="btnHuntTrendIdea" type="button" style="flex:1;">🔎 Cari Ide</button>
+              <select id="vidClipDur" style="width:118px;flex-shrink:0;">
+                <option value="12">12 dtk/klip</option>
+                <option value="10">10 dtk/klip</option>
+                <option value="15">15 dtk/klip</option>
+              </select>
+            </div>
           </div>
-          <button class="btn primary" id="btnOneClickVideo" type="button">🎬 Buat Video Otomatis (Susun + Render MP4)</button>
+          <div class="dna-bar">
+            <div class="dna-badge-row">
+              <strong>Character DNA / Konsistensi:</strong>
+              <button class="btn sm" id="btnLockDna" type="button">🔒 Kunci DNA Karakter</button>
+            </div>
+            <input id="vidCharacterDna" value="3D Pixar-inspired children animation, Bobo (blue cap with C, green hoodie) &amp; Arsyifa (bucket hat, striped shirt) &amp; glossy red tilapia fish, consistent character faces, smooth limb motion, no text" />
+          </div>
+          <div class="video-action-grid-3">
+            <button class="btn primary" id="btnBuildScenes">🎬 Racik Naskah &amp; Prompt (3 Klip)</button>
+            <button class="btn" id="btnCopyScriptPack" type="button">📜 Salin Naskah VO</button>
+            <button class="btn" id="btnCopyAllPrompts" type="button">📋 Salin Prompt I2V</button>
+          </div>
           <div class="video-action-grid">
-            <button class="btn" id="btnCopyAllPrompts" type="button">📋 Salin Prompt</button>
-            <button class="btn primary" id="btnDispatchMuse" type="button">🚀 Render MP4</button>
+            <button class="btn primary" id="btnDispatchMuse" type="button">🚀 Render MP4 (Opsional)</button>
             <button class="btn" id="btnCheckMuse" type="button">🔄 Cek Status</button>
+            <button class="btn" id="btnOneClickVideo" type="button">⚡ Racik + Kirim</button>
             <a class="btn primary" id="btnDownloadMp4" href="#" target="_blank" rel="noopener" style="display:none;">⬇ Unduh MP4</a>
           </div>
           <div id="museStatusBox" style="font-size:11.5px;color:var(--muted);line-height:1.45;"></div>
@@ -370,7 +411,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.62</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.63</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -406,7 +447,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_62";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_63";
     const TOKEN_KEY = "mimi_turbo_admin_token_v1";
     const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
     const OVERLAY_KEY = "mimi_turbo_overlay_v1";
@@ -444,7 +485,9 @@
       // Persist Video form & Muse job
       vidMode: "si_nila_merah",
       vidRatio: "9:16",
+      vidClipDur: "12",
       vidTopic: "",
+      vidCharacterDna: "3D Pixar-inspired children animation, Bobo (blue cap with C, green hoodie) & Arsyifa (bucket hat, striped shirt) & glossy red tilapia fish, consistent character faces, smooth limb motion, no text",
       lastMuseJobId: "",
       lastMuseStatus: "",
       lastMuseMp4Url: "",
@@ -627,7 +670,9 @@
       if ($("artIncludeYear")) state.artIncludeYear = Boolean($("artIncludeYear").checked);
       if ($("vidMode")) state.vidMode = $("vidMode").value;
       if ($("vidRatio")) state.vidRatio = $("vidRatio").value;
+      if ($("vidClipDur")) state.vidClipDur = $("vidClipDur").value;
       if ($("vidTopic")) state.vidTopic = $("vidTopic").value;
+      if ($("vidCharacterDna")) state.vidCharacterDna = $("vidCharacterDna").value;
     }
 
     function syncStateToForm() {
@@ -638,7 +683,9 @@
       if ($("artIncludeYear")) $("artIncludeYear").checked = Boolean(state.artIncludeYear);
       if ($("vidMode") && state.vidMode) $("vidMode").value = state.vidMode;
       if ($("vidRatio") && state.vidRatio) $("vidRatio").value = state.vidRatio;
+      if ($("vidClipDur") && state.vidClipDur) $("vidClipDur").value = state.vidClipDur;
       if ($("vidTopic") && state.vidTopic) $("vidTopic").value = state.vidTopic;
+      if ($("vidCharacterDna") && state.vidCharacterDna) $("vidCharacterDna").value = state.vidCharacterDna;
     }
 
     async function saveCache() {
@@ -932,20 +979,37 @@
       const box = $("sceneList");
       if (!box) return;
       box.innerHTML = "";
+      const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || state.vidClipDur || 12)));
+      const totalSec = (state.scenes || []).length * durSec;
+      if ($("vidTotalDurLabel")) $("vidTotalDurLabel").textContent = `Total: ${totalSec || durSec * 3} dtk (${durSec} dtk/klip)`;
+
       (state.scenes || []).forEach((sc, i) => {
+        const startS = i * durSec;
+        const endS = startS + durSec;
+        const rangeLbl = `${startS}-${endS}s (${durSec} dtk)`;
         const card = document.createElement("div");
         card.className = "scene-card";
         card.innerHTML = `
-          <strong>Scene ${i + 1} (${escapeHtml(sc.range || "")}) • ${escapeHtml(sc.title || "")}</strong>
-          <label>Visual</label><textarea data-scene-idx="${i}" data-scene-field="visual">${escapeHtml(sc.visual || "")}</textarea>
-          <label>Prompt AI</label><textarea data-scene-idx="${i}" data-scene-field="prompt">${escapeHtml(sc.prompt || "")}</textarea>
+          <div class="scene-meta-row">
+            <strong>Klip ${i + 1} • ${escapeHtml(sc.title || "Racikan Cerita")}</strong>
+            <span class="scene-dur-pill">${escapeHtml(rangeLbl)}</span>
+          </div>
+          <div class="scene-script-box"><strong>Naskah / Dialog (${durSec} dtk):</strong> ${escapeHtml(sc.script || sc.audio || "-")}</div>
+          <label>Arah Visual &amp; Gerak Kamera</label><textarea data-scene-idx="${i}" data-scene-field="visual">${escapeHtml(sc.visual || "")}</textarea>
+          <label>Prompt I2V Siap Pakai (Konsisten DNA)</label><textarea data-scene-idx="${i}" data-scene-field="prompt">${escapeHtml(sc.prompt || "")}</textarea>
           <label>Narasi / VO</label><textarea data-scene-idx="${i}" data-scene-field="audio">${escapeHtml(sc.audio || "")}</textarea>
           <div class="scene-actions">
-            <button class="btn sm" type="button" data-copy-prompt="${i}">Salin Prompt</button>
-            <button class="btn sm primary" type="button" data-gen-scene-img="${i}">Buat Frame Scene</button>
+            <button class="btn sm" type="button" data-copy-prompt="${i}">Salin Prompt I2V</button>
+            <button class="btn sm" type="button" data-copy-vo="${i}">Salin Naskah</button>
+            <button class="btn sm primary" type="button" data-gen-scene-img="${i}">Buat Keyframe</button>
           </div>
           ${sc.imageSrc ? `<img class="scene-img" src="${escapeHtml(sc.imageSrc)}" alt="Scene ${i + 1}" />` : ""}`;
         box.appendChild(card);
+      });
+      box.querySelectorAll("[data-copy-vo]").forEach(btn => btn.onclick = async () => {
+        const sc = state.scenes[Number(btn.dataset.copyVo)];
+        await navigator.clipboard.writeText(sc?.script || sc?.audio || "").catch(() => {});
+        toast("Naskah VO disalin");
       });
       box.querySelectorAll("textarea").forEach(ta => ta.addEventListener("input", (e) => {
         const sc = state.scenes[Number(e.target.dataset.sceneIdx)];
@@ -1090,6 +1154,8 @@
     $("vidMode").addEventListener("change", () => saveCache());
     $("vidRatio").addEventListener("change", () => saveCache());
     $("vidTopic").addEventListener("input", () => saveCache());
+    $("vidClipDur").addEventListener("change", () => { renderScenes(); saveCache(); });
+    $("vidCharacterDna").addEventListener("input", () => saveCache());
 
     $("btnClearEditor").onclick = async () => {
       $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = "";
@@ -1195,17 +1261,130 @@
       }
     });
 
+    document.querySelectorAll("#trendPresetChips .chip-btn").forEach(chip => {
+      chip.onclick = () => {
+        document.querySelectorAll("#trendPresetChips .chip-btn").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        $("vidTopic").value = chip.dataset.trend || "";
+        if (chip.dataset.trend?.includes("Sains")) $("vidMode").value = "fakta_sains";
+        else if (chip.dataset.trend?.includes("Kuliner")) $("vidMode").value = "kuliner_umkm";
+        else $("vidMode").value = "si_nila_merah";
+        saveCache();
+      };
+    });
+
+    $("btnLockDna").onclick = async () => {
+      const mode = $("vidMode").value;
+      const preset = mode === "fakta_sains"
+        ? "Cinematic 3D educational animation, glowing science diorama, crisp volumetric lighting, steady camera, no text"
+        : mode === "kuliner_umkm"
+          ? "Commercial 3D food motion, warm kitchen lighting, appetizing steam, consistent plating, no text"
+          : "3D Pixar-inspired children animation, Bobo (blue cap with C, green hoodie) & Arsyifa (bucket hat, striped shirt) & glossy red tilapia fish, consistent character faces, smooth limb motion, no text";
+      $("vidCharacterDna").value = preset;
+      await saveCache();
+      toast("DNA karakter dikunci");
+    };
+
+    $("btnHuntTrendIdea").onclick = async () => {
+      const btn = $("btnHuntTrendIdea");
+      btn.disabled = true; btn.textContent = "⏳";
+      try {
+        const mode = $("vidMode").value;
+        const label = mode === "fakta_sains" ? "Teknologi & AI" : (mode === "kuliner_umkm" ? "Olahan Makanan" : "Si Nila Merah");
+        const data = await callWorker("/api/research", { label, excludeTitles: state.recentTitles, currentPeriod: getCurrentPeriodLabel() });
+        const first = data.items?.[0]?.title;
+        if (first) {
+          $("vidTopic").value = cleanTitleUi(first);
+          await saveCache();
+          toast("Ide tren ditemukan");
+        } else {
+          toast("Gunakan preset tren atau ketik topik");
+        }
+      } catch (err) {
+        toast(`Cari ide gagal: ${err.message}`);
+      } finally {
+        btn.disabled = false; btn.textContent = "🔎 Cari Ide";
+      }
+    };
+
+    function buildLocal12sScenes(topic, mode, ratio, dna, durSec) {
+      const baseDna = dna || "3D Pixar-inspired children animation, consistent character design, no text";
+      const beats = [
+        {
+          title: "Hook & Pembuka Tren",
+          visual: `Kamera mendekat perlahan ke fokus utama ${topic}, ekspresi kuat di 2 detik pertama lalu gerak aksi penuh.`,
+          script: `Tahukah kamu bagaimana ${topic} bisa mengubah cara kita melihatnya? Simak sampai akhir!`,
+          prompt: `${baseDna}, ${topic}, ${ratio}, ${durSec}-second continuous shot, dynamic opening hook, expressive face and body motion, smooth camera push-in, no text`
+        },
+        {
+          title: "Aksi Inti & Pembuktian",
+          visual: `Gerak karakter/objek melakukan 1 aksi utama yang jelas (${topic}) dengan pencahayaan sinematik stabil.`,
+          script: `Perhatikan detail gerakannya—setiap langkahnya punya alasan nyata dan mudah diikuti.`,
+          prompt: `${baseDna}, ${topic}, ${ratio}, ${durSec}-second mid-action shot, clear hand/fin movement, realistic physics, gentle tracking camera, no text`
+        },
+        {
+          title: "Klimaks & Penutup Berkesan",
+          visual: `Hasil akhir ${topic} terlihat jelas, ekspresi puas/antusias, lalu transisi penutup yang rapi.`,
+          script: `Nah, sekarang kamu sudah tahu kuncinya. Simpan klip ini dan racik versi channel kamu sendiri!`,
+          prompt: `${baseDna}, ${topic}, ${ratio}, ${durSec}-second payoff closing shot, warm lighting, confident reaction, clean ending frame, no text`
+        }
+      ];
+      return beats.map((b, i) => ({
+        range: `${i * durSec}-${(i + 1) * durSec}s`,
+        durationSec: durSec,
+        title: b.title,
+        visual: b.visual,
+        script: b.script,
+        audio: b.script,
+        prompt: b.prompt
+      }));
+    }
+
     $("btnBuildScenes").onclick = async () => {
       const mode = $("vidMode").value;
-      const topic = cleanTitleUi($("vidTopic").value) || (mode === "si_nila_merah" ? "Petualangan Bobo & Arsyifa" : "Fakta Sains");
+      const ratio = $("vidRatio").value;
+      const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
+      const dna = ($("vidCharacterDna")?.value || "").trim();
+      const topic = cleanTitleUi($("vidTopic").value) || (mode === "si_nila_merah" ? "Jaga Sungai & Terumbu Karang" : "Fakta Sains");
       $("vidTopic").value = topic;
+      toast(`Meracik 3 klip (${durSec} dtk/klip)...`);
       try {
-        const data = await callWorker("/api/video-scenes", { mode, ratio: $("vidRatio").value, topic, currentPeriod: getCurrentPeriodLabel() });
-        state.scenes = data.scenes || [];
-        renderScenes();
-        renderMuseMonitorBanner();
-        await saveCache();
-      } catch (err) { toast(`Gagal susun klip: ${err.message}`); }
+        const data = await callWorker("/api/video-scenes", {
+          mode, ratio, topic, durationSec: durSec, characterDna: dna, currentPeriod: getCurrentPeriodLabel()
+        });
+        const rawScenes = Array.isArray(data.scenes) && data.scenes.length ? data.scenes : buildLocal12sScenes(topic, mode, ratio, dna, durSec);
+        state.scenes = rawScenes.slice(0, 3).map((sc, i) => {
+          const vo = sc.audio || sc.script || "";
+          const basePrompt = sc.prompt || sc.visual || topic;
+          return {
+            ...sc,
+            durationSec: durSec,
+            range: `${i * durSec}-${(i + 1) * durSec}s`,
+            script: sc.script || vo,
+            audio: vo,
+            prompt: basePrompt.includes("no text") ? basePrompt : `${dna ? dna + ", " : ""}${basePrompt}, ${ratio}, ${durSec}s smooth motion, no text`
+          };
+        });
+      } catch (_) {
+        state.scenes = buildLocal12sScenes(topic, mode, ratio, dna, durSec);
+      }
+      renderScenes();
+      renderMuseMonitorBanner();
+      await saveCache();
+      toast(`3 klip (${durSec} dtk/klip) siap diracik`);
+    };
+
+    $("btnCopyScriptPack").onclick = async () => {
+      if (!state.scenes.length) return toast("Racik klip dulu");
+      const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
+      const pack = state.scenes.map((sc, i) =>
+        `[Klip ${i + 1} • ${i * durSec}-${(i + 1) * durSec}s • ${durSec} dtk] ${sc.title || ""}
+Naskah VO: ${sc.script || sc.audio || ""}`
+      ).join("
+
+");
+      await navigator.clipboard.writeText(pack).catch(() => {});
+      toast("Paket naskah VO disalin");
     };
 
     $("btnOneClickVideo").onclick = async () => {
