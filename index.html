@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.67-intel-sec</title>
+  <title>Mimi Studio — turbo-v6.9.68-intel-sec</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -373,7 +373,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.67</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.68</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -409,7 +409,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_67";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_68";
     const TOKEN_KEY = "mimi_turbo_admin_token_v1";
     const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
     const OVERLAY_KEY = "mimi_turbo_overlay_v1";
@@ -740,62 +740,6 @@
     function renderMuseMonitorBanner() {
       const banner = $("museMonitorBanner");
       if (!banner) return;
-      const jobId = state.lastMuseJobId || "";
-      if (!jobId) {
-        banner.classList.remove("show");
-        stopMusePolling();
-        return;
-      }
-      banner.classList.add("show");
-      const st = String(state.lastMuseStatus || "queued").toLowerCase();
-      const badge = $("museStatusBadge");
-      badge.className = "status-badge";
-      banner.classList.remove("is-warn", "is-fail");
-
-      if (st === "completed" || st === "success") {
-        badge.classList.add("ok");
-        badge.textContent = "SELESAI";
-      } else if (st === "failure" || st === "cancelled" || st === "error") {
-        badge.classList.add("fail");
-        badge.textContent = st.toUpperCase();
-        banner.classList.add("is-fail");
-      } else {
-        badge.classList.add("wait");
-        badge.textContent = st.replace("_", " ").toUpperCase();
-        banner.classList.add("is-warn");
-      }
-
-      $("museJobTitle").textContent = state.lastMuseTopic || "Job MP4 Aktif";
-      $("museMonitorMeta").textContent = `ID: ${jobId}${state.lastMuseUpdatedAt ? ` • Diperbarui: ${state.lastMuseUpdatedAt}` : ""}`;
-
-      const logBtn = $("btnOpenGhLog");
-      if (state.lastMuseHtmlUrl) {
-        logBtn.href = state.lastMuseHtmlUrl;
-        logBtn.style.display = "inline-flex";
-      } else {
-        logBtn.style.display = "none";
-      }
-
-      const dlBtn = $("btnDownloadMp4");
-      const player = $("museVideoPlayer");
-      if (state.lastMuseMp4Url) {
-        dlBtn.href = state.lastMuseMp4Url;
-        dlBtn.style.display = "inline-flex";
-        if (player.src !== state.lastMuseMp4Url) player.src = state.lastMuseMp4Url;
-        player.style.display = "block";
-      } else {
-        dlBtn.style.display = "none";
-        player.style.display = "none";
-      }
-
-      const thumbs = (state.scenes || []).map(s => s.imageSrc).filter(Boolean);
-      const gal = $("museThumbGallery");
-      if (thumbs.length) {
-        gal.innerHTML = thumbs.map((src, i) => `<img src="${escapeHtml(src)}" alt="Scene ${i + 1}" />`).join("");
-        gal.style.display = "grid";
-      } else {
-        gal.style.display = "none";
-      }
     }
 
     function setView(viewName) {
@@ -928,10 +872,6 @@
     function renderBlueprint() {
       const box = $("blueprintBox");
       if (!box) return;
-      const list = Array.isArray(state.blueprint) && state.blueprint.length ? state.blueprint : DEFAULT_BLUEPRINT;
-      box.innerHTML = list.map(b => `<div class="bp-item"><div class="bp-head"><span>${escapeHtml(b.step)} • ${escapeHtml(b.name)}</span><span class="bp-badge">${escapeHtml(b.status)}</span></div><div style="color:var(--muted);">${escapeHtml(b.detail)}</div></div>`).join("");
-      box.classList.toggle("collapsed", !state.blueprintOpen);
-      $("bpToggleIcon").textContent = state.blueprintOpen ? "▲" : "▼";
     }
 
     function renderScenes() {
@@ -1318,7 +1258,7 @@
       }
     };
 
-    if ($("btnSyncAnalisaCloud")) $("btnSyncAnalisaCloud").onclick = syncCloudState;
+    if ($("btnSyncAnalisaCloud")) if ($("btnSyncAnalisaCloud")) $("btnSyncAnalisaCloud").onclick = syncCloudState;
     if ($("btnSyncCloud")) $("btnSyncCloud").onclick = async () => {
       try {
         const res = await callWorker(`/api/state?blogId=${BLOG_ID}`, {}, "GET");
@@ -1452,6 +1392,14 @@
         setView(state.view || "article");
       }
     })();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => reg.update().catch(() => {}))
+          .catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
