@@ -512,6 +512,13 @@
     };
 
     const $ = (id) => document.getElementById(id);
+    window.addEventListener("error", (ev) => {
+      toast(`JS Error: ${ev.message || "terjadi kesalahan"}`);
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      toast(`Async Error: ${ev.reason?.message || ev.reason || "gagal"}`);
+    });
+
 
     function getCurrentPeriodLabel() {
       const now = new Date();
@@ -1378,29 +1385,33 @@
       if (!state.scenes.length) return toast("Racik klip dulu");
       const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
       const pack = state.scenes.map((sc, i) =>
-        `[Klip ${i + 1} • ${i * durSec}-${(i + 1) * durSec}s • ${durSec} dtk] ${sc.title || ""}
-Naskah VO: ${sc.script || sc.audio || ""}`
-      ).join("
-
-");
+        `[Klip ${i + 1} • ${i * durSec}-${(i + 1) * durSec}s • ${durSec} dtk] ${sc.title || ""}\nNaskah VO: ${sc.script || sc.audio || ""}`
+      ).join("\n\n");
       await navigator.clipboard.writeText(pack).catch(() => {});
       toast("Paket naskah VO disalin");
     };
 
     $("btnOneClickVideo").onclick = async () => {
       const btn = $("btnOneClickVideo");
-      const topic = cleanTitleUi($("vidTopic").value);
-      if (!topic) return toast("Isi topik video dulu di kolom atas");
+      const topic = cleanTitleUi($("vidTopic").value) || "Jaga Sungai & Terumbu Karang";
+      $("vidTopic").value = topic;
       btn.disabled = true;
-      btn.textContent = "⏳ Menyusun klip & mengirim render...";
+      const prev = btn.textContent;
+      btn.textContent = "⏳ Meracik & kirim...";
       try {
-        await $("btnBuildScenes").onclick();
-        if (state.scenes && state.scenes.length) {
+        const mode = $("vidMode").value;
+        const ratio = $("vidRatio").value;
+        const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
+        const dna = ($("vidCharacterDna")?.value || "").trim();
+        state.scenes = buildLocal12sScenes(topic, mode, ratio, dna, durSec);
+        renderScenes();
+        await saveCache();
+        if ($("btnDispatchMuse")?.onclick) {
           await $("btnDispatchMuse").onclick();
         }
       } finally {
         btn.disabled = false;
-        btn.textContent = "🎬 Buat Video Otomatis (Susun + Render MP4)";
+        btn.textContent = prev || "⚡ Racik + Kirim";
       }
     };
 
@@ -1587,19 +1598,24 @@ Naskah VO: ${sc.script || sc.audio || ""}`
     };
 
     (async () => {
-      await loadCache();
-      syncStateToForm();
-      applyWallpaper();
-      updatePartnerBadge();
-      renderChat();
-      renderBlueprint();
-      renderScenes();
-      renderRecentTitles();
-      renderAnalisa(true);
-      if (state.articleImages.length) renderPreviewStrip(state.articleImages);
-      renderMuseMonitorBanner();
-      updateSeoMetaUI();
-      setView(state.view || "article");
+      try {
+        await loadCache();
+        syncStateToForm();
+        applyWallpaper();
+        updatePartnerBadge();
+        renderChat();
+        renderBlueprint();
+        renderScenes();
+        renderRecentTitles();
+        renderAnalisa(true);
+        if (state.articleImages.length) renderPreviewStrip(state.articleImages);
+        renderMuseMonitorBanner();
+        updateSeoMetaUI();
+      } catch (err) {
+        console.error("Boot error:", err);
+      } finally {
+        setView(state.view || "article");
+      }
     })();
   </script>
 </body>
