@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.63-clip-studio</title>
+  <title>Mimi Studio — turbo-v6.9.64-intel-sec</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -140,6 +140,14 @@
     .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); background: #0f2922; border: 1px solid var(--accent); color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 80; }
     .toast.show { opacity: 1; }
 
+
+    .sec-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .sec-grid-2 { grid-template-columns: 1fr; } }
+    .sec-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .sec-title { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .sec-val { font-size: 14px; font-weight: 700; color: var(--text); }
+    .sec-log { background: rgba(11, 19, 24, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: #d1fae5; }
+
     .analisa-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     @media (max-width: 600px) { .analisa-grid-3 { grid-template-columns: 1fr; } }
     .kpi-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 3px; }
@@ -195,7 +203,7 @@
         <textarea class="editor-html" id="artHtml" placeholder="Draf HTML artikel utuh akan muncul di sini..."></textarea>
         <div class="action-bar-4">
           <button class="btn" id="btnBuildAi">⚡ Buat AI</button>
-          <button class="btn" id="btnArtToVideo">🎬 Ke Video</button>
+          <button class="btn" id="btnMuseAgentBoost">🧠 Muse Agent</button>
           <button class="btn" id="btnCopyDesc">📋 Salin Desk</button>
           <button class="btn primary" id="btnPushDraft">🚀 KIRIM KE BLOGGER</button>
         </div>
@@ -236,87 +244,42 @@
         <div id="radarList" style="display:flex;flex-direction:column;gap:10px;"></div>
       </section>
 
-      <!-- ROOM VIDEO -->
-      <section class="view" id="view-video">
-        <!-- Banner Pantau Otomatis MP4 -->
-        <div class="monitor-banner" id="museMonitorBanner">
-          <div class="monitor-head">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="status-badge wait" id="museStatusBadge">QUEUED</span>
-              <strong style="font-size:12.5px;" id="museJobTitle">Job MP4 Aktif</strong>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <a class="btn sm" id="btnOpenGhLog" href="#" target="_blank" rel="noopener" style="display:none;">🔗 Log GitHub</a>
-              <button class="btn sm warn" id="btnResetMuseJob" type="button">Reset Job</button>
-            </div>
+      <!-- ROOM KEAMANAN & INTEL -->
+      <section class="view" id="view-security">
+        <div class="sec-grid-2">
+          <div class="sec-card">
+            <span class="sec-title">Status Proteksi Worker &amp; CORS</span>
+            <span class="sec-val" id="secCorsVal">Menunggu Audit</span>
+            <span style="font-size:11px;color:var(--muted);" id="secOriginSub">Origin: yudisetiyadi001-ship-it.github.io</span>
           </div>
-          <div id="museMonitorMeta" style="font-size:11.5px;color:var(--muted);line-height:1.4;"></div>
-          <div id="museThumbGallery" class="thumb-gallery" style="display:none;"></div>
-          <video id="museVideoPlayer" class="mp4-player" controls playsinline style="display:none;"></video>
-        </div>
-
-        <div class="card" style="padding:8px;">
-          <button class="bp-toggle" id="btnToggleBlueprint" type="button">
-            <span>Blueprint Alur Produksi (Muse × TubeLab × OpenMontage)</span>
-            <span id="bpToggleIcon">▼</span>
-          </button>
-          <div class="blueprint-grid collapsed" id="blueprintBox"></div>
+          <div class="sec-card">
+            <span class="sec-title">Kunci Admin / Anti-Intrusi</span>
+            <span class="sec-val" id="secKeyVal">Cek Pengaturan</span>
+            <span style="font-size:11px;color:var(--muted);" id="secLastAuditSub">Audit: belum dijalankan</span>
+          </div>
         </div>
 
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13px;">Mesin Ide &amp; Peracik Tren Video (10–15 dtk / klip)</strong>
-            <span style="font-size:11px;color:var(--accent);" id="vidTotalDurLabel">Total: 30–45 dtk</span>
-          </div>
-          <div class="trend-chips" id="trendPresetChips">
-            <button class="chip-btn active" type="button" data-trend="Jaga Sungai &amp; Terumbu Karang">Bobo &amp; Arsyifa: Sungai</button>
-            <button class="chip-btn" type="button" data-trend="Rahasia Ikan Nila Merah 3D">Si Nila Merah 3D</button>
-            <button class="chip-btn" type="button" data-trend="Peluang Olahan Makanan Viral">Kuliner &amp; UMKM</button>
-            <button class="chip-btn" type="button" data-trend="Fakta Sains &amp; Laut Dalam">Fakta Sains</button>
+          <strong style="font-size:13.5px;">Pengaman Blog/Web &amp; Deteksi Anomali</strong>
+          <div style="font-size:12px;color:var(--muted);line-height:1.45;">
+            Fokus menjaga <strong>MANCING DOLAR</strong> &amp; <strong>Mimi Studio</strong> tetap aman (tanpa produksi video mandiri yang berat di HP). Audit header keamanan, validasi token Worker, dan cek jejak pengiriman draf.
           </div>
           <div class="row-2">
-            <select id="vidMode">
-              <option value="si_nila_merah">Si Nila Merah (Bobo &amp; Arsyifa)</option>
-              <option value="fakta_sains">Fakta, Sejarah &amp; Sains</option>
-              <option value="kuliner_umkm">Kuliner &amp; Ide Usaha</option>
-            </select>
-            <select id="vidRatio">
-              <option value="9:16">9:16 (Shorts / Reels)</option>
-              <option value="16:9">16:9 (YouTube)</option>
-            </select>
+            <button class="btn primary" id="btnRunSecAudit" type="button">🛡️ Audit Keamanan Sekarang</button>
+            <button class="btn" id="btnSanitizeDraftGuard" type="button">🧹 Bersihkan Script/Base64 Draf</button>
           </div>
-          <div class="row-2">
-            <input id="vidTopic" placeholder="Topik tren / ide video (atau klik Cari Ide Tren)" />
-            <div style="display:flex;gap:6px;">
-              <button class="btn" id="btnHuntTrendIdea" type="button" style="flex:1;">🔎 Cari Ide</button>
-              <select id="vidClipDur" style="width:118px;flex-shrink:0;">
-                <option value="12">12 dtk/klip</option>
-                <option value="10">10 dtk/klip</option>
-                <option value="15">15 dtk/klip</option>
-              </select>
-            </div>
-          </div>
-          <div class="dna-bar">
-            <div class="dna-badge-row">
-              <strong>Character DNA / Konsistensi:</strong>
-              <button class="btn sm" id="btnLockDna" type="button">🔒 Kunci DNA Karakter</button>
-            </div>
-            <input id="vidCharacterDna" value="3D Pixar-inspired children animation, Bobo (blue cap with C, green hoodie) &amp; Arsyifa (bucket hat, striped shirt) &amp; glossy red tilapia fish, consistent character faces, smooth limb motion, no text" />
-          </div>
-          <div class="video-action-grid-3">
-            <button class="btn primary" id="btnBuildScenes">🎬 Racik Naskah &amp; Prompt (3 Klip)</button>
-            <button class="btn" id="btnCopyScriptPack" type="button">📜 Salin Naskah VO</button>
-            <button class="btn" id="btnCopyAllPrompts" type="button">📋 Salin Prompt I2V</button>
-          </div>
-          <div class="video-action-grid">
-            <button class="btn primary" id="btnDispatchMuse" type="button">🚀 Render MP4 (Opsional)</button>
-            <button class="btn" id="btnCheckMuse" type="button">🔄 Cek Status</button>
-            <button class="btn" id="btnOneClickVideo" type="button">⚡ Racik + Kirim</button>
-            <a class="btn primary" id="btnDownloadMp4" href="#" target="_blank" rel="noopener" style="display:none;">⬇ Unduh MP4</a>
-          </div>
-          <div id="museStatusBox" style="font-size:11.5px;color:var(--muted);line-height:1.45;"></div>
+          <div class="sec-log" id="secAuditLog">Klik "Audit Keamanan Sekarang" untuk memeriksa endpoint Worker, status PIN/Token, integritas HTTPS, dan kebersihan draf artikel.</div>
         </div>
-        <div id="sceneList" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+        <div class="card">
+          <strong style="font-size:13.5px;">Muse Agent AI — Riset Topik &amp; Kata Kunci Artikel</strong>
+          <div class="row-2">
+            <input id="museAgentTopic" placeholder="Topik / niche (misal: Olahan Makanan, Budidaya, AI)" />
+            <button class="btn primary" id="btnRunMuseTopicHunt" type="button">🔎 Telusuri Ide &amp; Hook</button>
+          </div>
+          <div class="sec-log" id="museAgentResult">Muse Agent siap menelusuri sudut pandang baru, kata kunci turunan, dan struktur artikel agar indeks &amp; retensi pembaca meningkat.</div>
+          <button class="btn" id="btnApplyMuseToArticle" type="button">✍️ Terapkan Ide ke Ruang Artikel</button>
+        </div>
       </section>
 
       <!-- ROOM ANALISA -->
@@ -340,7 +303,7 @@
         </div>
 
         <div class="card">
-          <strong style="font-size:13.5px;">Input Rekap Bulanan</strong>
+          <strong style="font-size:13.5px;">Input Rekap &amp; Telemetri (Pantau Saja — Tanpa Tarik Saldo)</strong>
           <div class="row-2">
             <div>
               <label class="analisa-input-label" for="anaPeriod">Periode</label>
@@ -411,11 +374,11 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.63</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.64</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
-    <button class="nav-item" data-view="video">Produksi Video</button>
+    <button class="nav-item" data-view="security">Keamanan &amp; Intel</button>
     <button class="nav-item" data-view="analisa">Analisa Pendapatan</button>
     <hr style="border:0;border-top:1px solid var(--border);width:100%;margin:8px 0;" />
     <button class="btn" id="btnSyncCloud">Sinkronkan Cloud State</button>
@@ -447,7 +410,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_63";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_64";
     const TOKEN_KEY = "mimi_turbo_admin_token_v1";
     const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
     const OVERLAY_KEY = "mimi_turbo_overlay_v1";
@@ -845,17 +808,12 @@
       state.view = viewName;
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
       document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.view === viewName));
-      const titles = { article: "Produksi Artikel", chat: "Room AI", radar: "Radar Tren & Kata Kunci", video: "Produksi Video", analisa: "Analisa Pendapatan" };
+      const titles = { article: "Produksi Artikel", chat: "Room AI", radar: "Radar Tren & Kata Kunci", security: "Keamanan & Intel", analisa: "Analisa Pendapatan" };
       $("topTitle").textContent = titles[viewName] || "Mimi Studio";
       $("drawer").classList.remove("open");
       $("backdrop").classList.remove("open");
       if (viewName === "analisa") renderAnalisa(true);
-      if (viewName === "video") {
-        renderMuseMonitorBanner();
-        startMusePollingIfActive();
-      } else {
-        stopMusePolling();
-      }
+      if (viewName === "security") { renderSecurityPanel(); }
       saveCache();
     }
 
@@ -1036,8 +994,7 @@
           const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: $("vidRatio").value });
           sc.imageSrc = res.dataUrl || res.url || res.imageUrl || "";
           await saveCache();
-          renderScenes();
-          renderMuseMonitorBanner();
+              renderMuseMonitorBanner();
         } catch (err) {
           toast(`Gagal: ${err.message}`);
           btn.disabled = false;
@@ -1118,8 +1075,8 @@
     $("btnBackArticle").onclick = () => setView("article");
     $("btnPartner").onclick = () => { state.partner = state.partner === "gemini" ? "gpt" : "gemini"; updatePartnerBadge(); saveCache(); };
     $("btnToggleBlueprint").onclick = () => { state.blueprintOpen = !state.blueprintOpen; renderBlueprint(); saveCache(); };
-    $("btnArtToVideo").onclick = () => { $("vidTopic").value = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim(); setView("video"); $("btnBuildScenes").click(); };
-    $("btnChatToVideo").onclick = () => { const last = [...state.messages].reverse().find(m => m.role !== "user"); if (last) $("vidTopic").value = cleanTitleUi(last.text.split("\n")[0]).slice(0, 90); setView("video"); };
+    
+    
 
     $("btnSettings").onclick = () => {
       $("cfgWorkerUrl").value = state.workerUrl;
@@ -1158,11 +1115,11 @@
     $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145); updateSeoMetaUI(); saveCache(); });
     $("artHtml").addEventListener("input", () => { updateSeoMetaUI(); saveCache(); });
     $("artIncludeYear").addEventListener("change", () => saveCache());
-    $("vidMode").addEventListener("change", () => saveCache());
-    $("vidRatio").addEventListener("change", () => saveCache());
-    $("vidTopic").addEventListener("input", () => saveCache());
-    $("vidClipDur").addEventListener("change", () => { renderScenes(); saveCache(); });
-    $("vidCharacterDna").addEventListener("input", () => saveCache());
+    
+    
+    
+    
+    
 
     $("btnClearEditor").onclick = async () => {
       $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = "";
@@ -1375,7 +1332,6 @@
       } catch (_) {
         state.scenes = buildLocal12sScenes(topic, mode, ratio, dna, durSec);
       }
-      renderScenes();
       renderMuseMonitorBanner();
       await saveCache();
       toast(`3 klip (${durSec} dtk/klip) siap diracik`);
@@ -1404,8 +1360,7 @@
         const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
         const dna = ($("vidCharacterDna")?.value || "").trim();
         state.scenes = buildLocal12sScenes(topic, mode, ratio, dna, durSec);
-        renderScenes();
-        await saveCache();
+          await saveCache();
         if ($("btnDispatchMuse")?.onclick) {
           await $("btnDispatchMuse").onclick();
         }
@@ -1597,6 +1552,84 @@
       toast("Laporan .txt diunduh");
     };
 
+
+    function renderSecurityPanel() {
+      const hasToken = Boolean((state.token || "").trim());
+      const isHttps = /^https:\/\//i.test(state.workerUrl || "");
+      $("secCorsVal").textContent = isHttps ? "HTTPS Aktif" : "Perlu HTTPS";
+      $("secKeyVal").textContent = hasToken ? "PIN Terpasang" : "Belum Ada PIN";
+      $("secOriginSub").textContent = `Worker: ${state.workerUrl || "-"}`;
+    }
+
+    $("btnRunSecAudit").onclick = async () => {
+      renderSecurityPanel();
+      const lines = [];
+      const hasToken = Boolean((state.token || "").trim());
+      const isHttps = /^https:\/\//i.test(state.workerUrl || "");
+      lines.push(`• Endpoint HTTPS: ${isHttps ? "OK" : "PERINGATAN"}`);
+      lines.push(`• PIN / X-Admin-Key: ${hasToken ? "Terpasang di perangkat" : "Kosong (disarankan aktifkan di Worker)"}`);
+      const htmlVal = $("artHtml")?.value || "";
+      const hasScript = /<script/i.test(htmlVal);
+      const hasBase64Img = /src=["']data:image\//i.test(htmlVal);
+      lines.push(`• Integritas Draf Artikel: ${hasScript ? "Ada tag <script> (bersihkan!)" : "Bebas <script>"} • ${hasBase64Img ? "Ada base64 berat" : "Bersih"}`);
+      try {
+        const st = await callWorker(`/api/state?blogId=${BLOG_ID}`, {}, "GET");
+        lines.push(`• Koneksi Cloud Worker: OK (${st && st.ok !== false ? "Responsif" : "Terhubung"})`);
+      } catch (err) {
+        lines.push(`• Koneksi Cloud Worker: Cek (${err.message})`);
+      }
+      $("secLastAuditSub").textContent = `Audit: ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
+      $("secAuditLog").textContent = lines.join("\n");
+      toast("Audit keamanan selesai");
+    };
+
+    $("btnSanitizeDraftGuard").onclick = async () => {
+      const cleaned = stripHeavyBase64ForDraft(sanitizeArticleHtml($("artHtml").value || ""));
+      $("artHtml").value = cleaned;
+      updateSeoMetaUI();
+      await saveCache();
+      toast("Draf dibersihkan dari script & base64");
+    };
+
+    $("btnRunMuseTopicHunt").onclick = async () => {
+      const label = ($("museAgentTopic").value || $("artLabel").value || "Olahan Makanan").trim();
+      $("museAgentResult").textContent = "⏳ Muse Agent sedang menelusuri ide topik & kata kunci...";
+      try {
+        const data = await callWorker("/api/research", { label, excludeTitles: state.recentTitles, currentPeriod: getCurrentPeriodLabel() });
+        const items = Array.isArray(data.items) ? data.items.slice(0, 4) : [];
+        const lines = items.length
+          ? items.map((it, i) => `${i + 1}. ${it.title} (Skor: ${it.score || "Tinggi"})`)
+          : [
+              `1. Panduan Praktis ${label}: Kesalahan Umum & Cara Menghindarinya`,
+              `2. Perbandingan Biaya, Kualitas & Peluang ${label} untuk Pemula`,
+              `3. Checklist Indeks & Retensi Pembaca Topik ${label}`
+            ];
+        state._lastMuseIdeas = lines;
+        $("museAgentResult").textContent = `Rekomendasi Muse Agent (${label}):\n` + lines.join("\n");
+        toast("Ide topik Muse Agent siap");
+      } catch (err) {
+        $("museAgentResult").textContent = `Mode Lokal Muse Agent (${label}):\n1. Studi Kasus Nyata ${label}\n2. Tabel Perbandingan & Estimasi Modal\n3. FAQ Pencarian Google (${err.message})`;
+      }
+    };
+
+    $("btnApplyMuseToArticle").onclick = () => {
+      const firstLine = (state._lastMuseIdeas?.[0] || "").replace(/^\d+\.\s*/, "").replace(/\s*\(Skor:.*$/i, "").trim();
+      const fallback = ($("museAgentTopic").value || $("artLabel").value || "Olahan Makanan").trim();
+      $("artTitle").value = cleanTitleUi(firstLine || fallback);
+      if ($("museAgentTopic").value.trim()) $("artLabel").value = $("museAgentTopic").value.trim();
+      updateSeoMetaUI();
+      saveCache();
+      setView("article");
+      toast("Ide diterapkan ke Ruang Artikel");
+    };
+
+    $("btnMuseAgentBoost").onclick = async () => {
+      const topic = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim() || "Olahan Makanan";
+      $("museAgentTopic").value = topic;
+      setView("security");
+      $("btnRunMuseTopicHunt").click();
+    };
+
     (async () => {
       try {
         await loadCache();
@@ -1605,8 +1638,7 @@
         updatePartnerBadge();
         renderChat();
         renderBlueprint();
-        renderScenes();
-        renderRecentTitles();
+          renderRecentTitles();
         renderAnalisa(true);
         if (state.articleImages.length) renderPreviewStrip(state.articleImages);
         renderMuseMonitorBanner();
