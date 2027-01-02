@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.65-intel-sec</title>
+  <title>Mimi Studio — turbo-v6.9.67-intel-sec</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -373,7 +373,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.65</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.67</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -409,7 +409,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_65";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_67";
     const TOKEN_KEY = "mimi_turbo_admin_token_v1";
     const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
     const OVERLAY_KEY = "mimi_turbo_overlay_v1";
@@ -650,12 +650,7 @@
       if ($("artDesc") && state.artDesc) $("artDesc").value = state.artDesc;
       if ($("artHtml") && state.artHtml) $("artHtml").value = state.artHtml;
       if ($("artIncludeYear")) $("artIncludeYear").checked = Boolean(state.artIncludeYear);
-      if ($("vidMode") && state.vidMode) 
-      if ($("vidRatio") && state.vidRatio) 
-      if ($("vidClipDur") && state.vidClipDur) 
-      if ($("vidTopic") && state.vidTopic) 
-      if ($("vidCharacterDna") && state.vidCharacterDna) 
-    }
+}
 
     async function saveCache() {
       try {
@@ -990,7 +985,7 @@
         if (!sc) return;
         btn.disabled = true; btn.textContent = "Membuat...";
         try {
-          const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: 
+          const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: "9:16" });
           sc.imageSrc = res.dataUrl || res.url || res.imageUrl || "";
           await saveCache();
               renderMuseMonitorBanner();
@@ -1068,15 +1063,15 @@
       };
     }
 
-    $("btnMenu").onclick = () => { $("drawer").classList.add("open"); $("backdrop").classList.add("open"); };
-    $("backdrop").onclick = () => { $("drawer").classList.remove("open"); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
+    if ($("btnMenu")) $("btnMenu").onclick = () => { $("drawer").classList.add("open"); $("backdrop").classList.add("open"); };
+    if ($("backdrop")) $("backdrop").onclick = () => { $("drawer").classList.remove("open"); $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
     document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => setView(b.dataset.view));
-    $("btnBackArticle").onclick = () => setView("article");
-    $("btnPartner").onclick = () => { state.partner = state.partner === "gemini" ? "gpt" : "gemini"; updatePartnerBadge(); saveCache(); };
+    if ($("btnBackArticle")) $("btnBackArticle").onclick = () => setView("article");
+    if ($("btnPartner")) $("btnPartner").onclick = () => { state.partner = state.partner === "gemini" ? "gpt" : "gemini"; updatePartnerBadge(); saveCache(); };
     
     
 
-    $("btnSettings").onclick = () => {
+    if ($("btnSettings")) $("btnSettings").onclick = () => {
       $("cfgWorkerUrl").value = state.workerUrl;
       $("cfgToken").value = state.token;
       const pct = Math.round((state.overlayOpacity ?? 0.65) * 100);
@@ -1084,22 +1079,22 @@
       updateSettingsStatusUI();
       $("settingsModal").classList.add("open"); $("backdrop").classList.add("open");
     };
-    $("cfgOverlayRange").oninput = (e) => { state.overlayOpacity = Number(e.target.value) / 100; $("cfgOverlayVal").textContent = `${e.target.value}%`; applyWallpaper(); };
-    $("btnCloseSettings").onclick = () => { $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
-    $("cfgWallpaperFile").onchange = async (e) => {
+    if ($("cfgOverlayRange")) $("cfgOverlayRange").oninput = (e) => { state.overlayOpacity = Number(e.target.value) / 100; $("cfgOverlayVal").textContent = `${e.target.value}%`; applyWallpaper(); };
+    if ($("btnCloseSettings")) $("btnCloseSettings").onclick = () => { $("settingsModal").classList.remove("open"); $("backdrop").classList.remove("open"); };
+    if ($("cfgWallpaperFile")) $("cfgWallpaperFile").onchange = async (e) => {
       const f = e.target.files?.[0]; if (!f) return;
       state.wallpaperDataUrl = await compressImageToDataUrl(f, 800, 0.65);
       applyWallpaper();
       await saveCache();
       toast("Wallpaper tersimpan");
     };
-    $("btnClearWallpaper").onclick = async () => {
+    if ($("btnClearWallpaper")) $("btnClearWallpaper").onclick = async () => {
       state.wallpaperDataUrl = "";
       applyWallpaper();
       await saveCache();
       toast("Wallpaper dihapus");
     };
-    $("btnSaveSettings").onclick = async () => {
+    if ($("btnSaveSettings")) $("btnSaveSettings").onclick = async () => {
       state.workerUrl = ($("cfgWorkerUrl").value.trim() || state.workerUrl).replace(/\/+$/, "");
       state.token = $("cfgToken").value.trim();
       await saveCache();
@@ -1108,18 +1103,18 @@
     };
 
     // Persist inputs on change
-    $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); saveCache(); });
-    $("artLabel").addEventListener("input", () => saveCache());
-    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145); updateSeoMetaUI(); saveCache(); });
-    $("artHtml").addEventListener("input", () => { updateSeoMetaUI(); saveCache(); });
-    $("artIncludeYear").addEventListener("change", () => saveCache());
+    if ($("artTitle")) $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value)); updateSeoMetaUI(); saveCache(); });
+    if ($("artLabel")) $("artLabel").addEventListener("input", () => saveCache()));
+    if ($("artDesc")) $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145)); updateSeoMetaUI(); saveCache(); });
+    if ($("artHtml")) $("artHtml").addEventListener("input", () => { updateSeoMetaUI()); saveCache(); });
+    if ($("artIncludeYear")) $("artIncludeYear").addEventListener("change", () => saveCache()));
     
     
     
     
     
 
-    $("btnClearEditor").onclick = async () => {
+    if ($("btnClearEditor")) $("btnClearEditor").onclick = async () => {
       $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = "";
       $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = "";
       state.articleImages = []; state.artTitle = ""; state.artDesc = ""; state.artHtml = "";
@@ -1127,7 +1122,7 @@
       await saveCache();
     };
 
-    $("btnBuildAi").onclick = async () => {
+    if ($("btnBuildAi")) $("btnBuildAi").onclick = async () => {
       toast("Menyusun draf artikel...");
       const reqPayload = { blogId: BLOG_ID, title: cleanTitleUi($("artTitle").value), label: $("artLabel").value.trim() || "Olahan Makanan", excludeTitles: state.recentTitles, includeYear: Boolean($("artIncludeYear").checked) };
       try {
@@ -1151,7 +1146,7 @@
       } catch (err) { toast(`Gagal buat AI: ${err.message}`); }
     };
 
-    $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 145)).catch(() => {}); toast("Deskripsi SEO disalin"); };
+    if ($("btnCopyDesc")) $("btnCopyDesc").onclick = async () => { await navigator.clipboard.writeText(clampMetaDesc($("artDesc").value, 145)).catch(() => {}); toast("Deskripsi SEO disalin"); };
     function stripHeavyBase64ForDraft(html = "") {
       return String(html || "")
         .replace(/\s*data-fallback=["']data:image\/[^"']*["']/gi, "")
@@ -1159,8 +1154,8 @@
         .replace(/src=["']data:image\/[^"']*["']/gi, 'src=""');
     }
 
-    $("btnPushDraft").addEventListener("click", async () => {
-      const btn = $("btnPushDraft");
+    if ($("btnPushDraft")) $("btnPushDraft").addEventListener("click", async () => {
+      const btn = $("btnPushDraft"));
       if (btn.dataset.busy === "1") return;
       const title = cleanTitleUi($("artTitle").value);
       const rawContent = sanitizeArticleHtml($("artHtml").value);
@@ -1235,7 +1230,7 @@
 
 
 
-    $("btnSendChat").onclick = async () => {
+    if ($("btnSendChat")) $("btnSendChat").onclick = async () => {
       const text = $("chatInput").value.trim(); if (!text) return; $("chatInput").value = "";
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       state.messages.push({ role: "user", sender: "Kamu", text, time: now }); renderChat();
@@ -1246,7 +1241,7 @@
       renderChat(); await saveCache();
     };
 
-    $("btnGenImage").onclick = async () => {
+    if ($("btnGenImage")) $("btnGenImage").onclick = async () => {
       const prompt = $("chatInput").value.trim(); if (!prompt) return toast("Ketik prompt gambar dulu"); $("chatInput").value = "";
       const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       try {
@@ -1261,9 +1256,9 @@
       renderChat(); await saveCache();
     };
 
-    $("btnClearChat").onclick = async () => { state.messages = []; renderChat(); await saveCache(); };
+    if ($("btnClearChat")) $("btnClearChat").onclick = async () => { state.messages = []; renderChat(); await saveCache(); };
 
-    $("btnFetchRadar").onclick = async () => {
+    if ($("btnFetchRadar")) $("btnFetchRadar").onclick = async () => {
       const list = $("radarList"); list.innerHTML = `<div class="card">Memuat tren...</div>`;
       try {
         const data = await callWorker("/api/research", { label: $("radarLabel").value, excludeTitles: state.recentTitles });
@@ -1271,7 +1266,7 @@
       } catch (err) { list.innerHTML = `<div class="card">${escapeHtml(err.message)}</div>`; }
     };
 
-    $("btnRunAnalisa").onclick = async () => {
+    if ($("btnRunAnalisa")) $("btnRunAnalisa").onclick = async () => {
       readAnalisaForm(); renderAnalisa(false); await saveCache();
       const btn = $("btnRunAnalisa"); btn.disabled = true; btn.textContent = "Menganalisa...";
       try {
@@ -1295,7 +1290,7 @@
     };
 
 
-    $("btnFetchLiveTelemetry").onclick = async () => {
+    if ($("btnFetchLiveTelemetry")) $("btnFetchLiveTelemetry").onclick = async () => {
       const btn = $("btnFetchLiveTelemetry");
       btn.disabled = true; btn.textContent = "Memuat...";
       try {
@@ -1323,8 +1318,8 @@
       }
     };
 
-    $("btnSyncAnalisaCloud").onclick = syncCloudState;
-    $("btnSyncCloud").onclick = async () => {
+    if ($("btnSyncAnalisaCloud")) $("btnSyncAnalisaCloud").onclick = syncCloudState;
+    if ($("btnSyncCloud")) $("btnSyncCloud").onclick = async () => {
       try {
         const res = await callWorker(`/api/state?blogId=${BLOG_ID}`, {}, "GET");
         if (res.state) {
@@ -1338,7 +1333,7 @@
       } catch (err) { toast(`Gagal sinkron: ${err.message}`); }
     };
 
-    $("btnExportAnalisa").onclick = () => {
+    if ($("btnExportAnalisa")) $("btnExportAnalisa").onclick = () => {
       readAnalisaForm();
       const a = state.analisa;
       const text = [
@@ -1369,7 +1364,7 @@
       $("secOriginSub").textContent = `Worker: ${state.workerUrl || "-"}`;
     }
 
-    $("btnRunSecAudit").onclick = async () => {
+    if ($("btnRunSecAudit")) $("btnRunSecAudit").onclick = async () => {
       renderSecurityPanel();
       const lines = [];
       const hasToken = Boolean((state.token || "").trim());
@@ -1391,7 +1386,7 @@
       toast("Audit keamanan selesai");
     };
 
-    $("btnSanitizeDraftGuard").onclick = async () => {
+    if ($("btnSanitizeDraftGuard")) $("btnSanitizeDraftGuard").onclick = async () => {
       const cleaned = stripHeavyBase64ForDraft(sanitizeArticleHtml($("artHtml").value || ""));
       $("artHtml").value = cleaned;
       updateSeoMetaUI();
@@ -1399,7 +1394,7 @@
       toast("Draf dibersihkan dari script & base64");
     };
 
-    $("btnRunMuseTopicHunt").onclick = async () => {
+    if ($("btnRunMuseTopicHunt")) $("btnRunMuseTopicHunt").onclick = async () => {
       const label = ($("museAgentTopic").value || $("artLabel").value || "Olahan Makanan").trim();
       $("museAgentResult").textContent = "⏳ Muse Agent sedang menelusuri ide topik & kata kunci...";
       try {
@@ -1420,7 +1415,7 @@
       }
     };
 
-    $("btnApplyMuseToArticle").onclick = () => {
+    if ($("btnApplyMuseToArticle")) $("btnApplyMuseToArticle").onclick = () => {
       const firstLine = (state._lastMuseIdeas?.[0] || "").replace(/^\d+\.\s*/, "").replace(/\s*\(Skor:.*$/i, "").trim();
       const fallback = ($("museAgentTopic").value || $("artLabel").value || "Olahan Makanan").trim();
       $("artTitle").value = cleanTitleUi(firstLine || fallback);
@@ -1431,7 +1426,7 @@
       toast("Ide diterapkan ke Ruang Artikel");
     };
 
-    $("btnMuseAgentBoost").onclick = async () => {
+    if ($("btnMuseAgentBoost")) $("btnMuseAgentBoost").onclick = async () => {
       const topic = cleanTitleUi($("artTitle").value) || $("artLabel").value.trim() || "Olahan Makanan";
       $("museAgentTopic").value = topic;
       setView("security");
