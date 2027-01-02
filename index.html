@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.60-wp-persist</title>
+  <title>Mimi Studio — turbo-v6.9.62-video-persist</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -15,6 +15,7 @@
       --accent: #10b981;
       --accent-2: #7c3aed;
       --gpt: #ef4444;
+      --warn: #f59e0b;
       --overlay: rgba(8, 14, 19, 0.65);
       --radius: 14px;
     }
@@ -64,7 +65,9 @@
 
     .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 9px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn.primary { background: var(--accent); color: #052016; border-color: transparent; }
+    .btn.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
     .btn.sm { padding: 6px 9px; font-size: 11.5px; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .editor-html { min-height: 360px; flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; }
     .action-bar-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -79,7 +82,7 @@
 
     .desc-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); flex-wrap: wrap; gap: 6px; }
     .desc-meta.ok { color: var(--accent); }
-    .desc-meta.warn { color: #f59e0b; }
+    .desc-meta.warn { color: var(--warn); }
 
     .preview-strip { display: flex; gap: 8px; flex-wrap: wrap; }
     .preview-slot { width: calc(50% - 4px); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); display: flex; flex-direction: column; cursor: pointer; }
@@ -88,6 +91,20 @@
     .preview-slot .slot-cap { font-size: 10px; color: var(--muted); padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .slot-bar { display: flex; gap: 4px; padding: 0 6px 6px; }
     .slot-mini-btn { flex: 1; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; font-size: 9.5px; padding: 3px 4px; cursor: pointer; }
+
+    /* Monitor Banner Room Video */
+    .monitor-banner { display: none; flex-direction: column; gap: 8px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 11px 12px; }
+    .monitor-banner.show { display: flex; }
+    .monitor-banner.is-warn { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.35); }
+    .monitor-banner.is-fail { background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.35); }
+    .monitor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; background: rgba(255,255,255,0.08); color: var(--text); }
+    .status-badge.ok { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .status-badge.wait { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .status-badge.fail { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .thumb-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .thumb-gallery img { width: 100%; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
+    .mp4-player { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: #000; max-height: 360px; }
 
     .scene-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
     .scene-card label { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -141,6 +158,7 @@
     </header>
 
     <main class="viewport">
+      <!-- ROOM ARTIKEL -->
       <section class="view active" id="view-article">
         <div class="card">
           <div class="row-2">
@@ -172,6 +190,7 @@
         <div id="pushStatusBox" style="font-size:12px;color:var(--muted);line-height:1.45;"></div>
       </section>
 
+      <!-- ROOM AI -->
       <section class="view" id="view-chat">
         <div class="chat-log" id="chatLog"></div>
         <div class="composer-wrap">
@@ -188,6 +207,7 @@
         </div>
       </section>
 
+      <!-- ROOM RADAR -->
       <section class="view" id="view-radar">
         <div class="card">
           <div class="row-2">
@@ -204,7 +224,25 @@
         <div id="radarList" style="display:flex;flex-direction:column;gap:10px;"></div>
       </section>
 
+      <!-- ROOM VIDEO -->
       <section class="view" id="view-video">
+        <!-- Banner Pantau Otomatis MP4 -->
+        <div class="monitor-banner" id="museMonitorBanner">
+          <div class="monitor-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="status-badge wait" id="museStatusBadge">QUEUED</span>
+              <strong style="font-size:12.5px;" id="museJobTitle">Job MP4 Aktif</strong>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a class="btn sm" id="btnOpenGhLog" href="#" target="_blank" rel="noopener" style="display:none;">🔗 Log GitHub</a>
+              <button class="btn sm warn" id="btnResetMuseJob" type="button">Reset Job</button>
+            </div>
+          </div>
+          <div id="museMonitorMeta" style="font-size:11.5px;color:var(--muted);line-height:1.4;"></div>
+          <div id="museThumbGallery" class="thumb-gallery" style="display:none;"></div>
+          <video id="museVideoPlayer" class="mp4-player" controls playsinline style="display:none;"></video>
+        </div>
+
         <div class="card" style="padding:8px;">
           <button class="bp-toggle" id="btnToggleBlueprint" type="button">
             <span>Blueprint Alur Produksi (Muse × TubeLab × OpenMontage)</span>
@@ -212,6 +250,7 @@
           </button>
           <div class="blueprint-grid collapsed" id="blueprintBox"></div>
         </div>
+
         <div class="card">
           <div class="row-2">
             <select id="vidMode">
@@ -239,6 +278,7 @@
         <div id="sceneList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
 
+      <!-- ROOM ANALISA -->
       <section class="view" id="view-analisa">
         <div class="analisa-grid-3">
           <div class="kpi-card">
@@ -330,7 +370,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.60</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.62</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -366,7 +406,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_52";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_62";
     const TOKEN_KEY = "mimi_turbo_admin_token_v1";
     const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
     const OVERLAY_KEY = "mimi_turbo_overlay_v1";
@@ -381,6 +421,8 @@
       { step: "Tahap 4", name: "Publikasi", status: "Target", detail: "Si Nila Merah & Fakta, Sejarah & Sains" }
     ];
 
+    let musePollTimer = null;
+
     const state = {
       view: "article",
       partner: "gemini",
@@ -393,7 +435,22 @@
       blueprint: DEFAULT_BLUEPRINT,
       blueprintOpen: false,
       scenes: [],
+      // Persist Article draft
+      artTitle: "",
+      artLabel: "Olahan Makanan",
+      artDesc: "",
+      artHtml: "",
+      artIncludeYear: false,
+      // Persist Video form & Muse job
+      vidMode: "si_nila_merah",
+      vidRatio: "9:16",
+      vidTopic: "",
       lastMuseJobId: "",
+      lastMuseStatus: "",
+      lastMuseMp4Url: "",
+      lastMuseHtmlUrl: "",
+      lastMuseTopic: "",
+      lastMuseUpdatedAt: "",
       articleImages: [],
       selectedImageSlot: 1,
       analisa: {
@@ -552,28 +609,41 @@
     function updateSettingsStatusUI() {
       const ts = $("cfgTokenStatus");
       if (ts) {
-        if (state.token) {
-          ts.style.color = "var(--accent)";
-          ts.textContent = "✅ PIN / Token tersimpan di perangkat ini";
-        } else {
-          ts.style.color = "var(--muted)";
-          ts.textContent = "Belum ada PIN tersimpan";
-        }
+        ts.style.color = state.token ? "var(--accent)" : "var(--muted)";
+        ts.textContent = state.token ? "✅ PIN / Token tersimpan di perangkat ini" : "Belum ada PIN tersimpan";
       }
       const ws = $("cfgWallpaperStatus");
       if (ws) {
-        if (state.wallpaperDataUrl) {
-          ws.style.color = "var(--accent)";
-          ws.textContent = "✅ Wallpaper aktif & tersimpan";
-        } else {
-          ws.style.color = "var(--muted)";
-          ws.textContent = "Belum ada wallpaper tersimpan";
-        }
+        ws.style.color = state.wallpaperDataUrl ? "var(--accent)" : "var(--muted)";
+        ws.textContent = state.wallpaperDataUrl ? "✅ Wallpaper aktif & tersimpan" : "Belum ada wallpaper tersimpan";
       }
+    }
+
+    function syncFormToState() {
+      if ($("artTitle")) state.artTitle = $("artTitle").value;
+      if ($("artLabel")) state.artLabel = $("artLabel").value;
+      if ($("artDesc")) state.artDesc = $("artDesc").value;
+      if ($("artHtml")) state.artHtml = $("artHtml").value;
+      if ($("artIncludeYear")) state.artIncludeYear = Boolean($("artIncludeYear").checked);
+      if ($("vidMode")) state.vidMode = $("vidMode").value;
+      if ($("vidRatio")) state.vidRatio = $("vidRatio").value;
+      if ($("vidTopic")) state.vidTopic = $("vidTopic").value;
+    }
+
+    function syncStateToForm() {
+      if ($("artTitle") && state.artTitle) $("artTitle").value = state.artTitle;
+      if ($("artLabel") && state.artLabel) $("artLabel").value = state.artLabel;
+      if ($("artDesc") && state.artDesc) $("artDesc").value = state.artDesc;
+      if ($("artHtml") && state.artHtml) $("artHtml").value = state.artHtml;
+      if ($("artIncludeYear")) $("artIncludeYear").checked = Boolean(state.artIncludeYear);
+      if ($("vidMode") && state.vidMode) $("vidMode").value = state.vidMode;
+      if ($("vidRatio") && state.vidRatio) $("vidRatio").value = state.vidRatio;
+      if ($("vidTopic") && state.vidTopic) $("vidTopic").value = state.vidTopic;
     }
 
     async function saveCache() {
       try {
+        syncFormToState();
         const core = { ...state, wallpaperDataUrl: "", messages: (state.messages || []).slice(-20) };
         localStorage.setItem(CACHE_KEY, JSON.stringify(core));
       } catch (_) {}
@@ -596,7 +666,7 @@
 
     async function loadCache() {
       try {
-        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_51") || localStorage.getItem("mimi_turbo_cache_v6_9_41");
+        const raw = localStorage.getItem(CACHE_KEY) || localStorage.getItem("mimi_turbo_cache_v6_9_52") || localStorage.getItem("mimi_turbo_cache_v6_9_51");
         if (raw) {
           const parsed = JSON.parse(raw);
           const safeWp = state.wallpaperDataUrl;
@@ -634,6 +704,89 @@
       if (layer) layer.style.backgroundImage = state.wallpaperDataUrl ? `url("${state.wallpaperDataUrl}")` : "none";
     }
 
+    function stopMusePolling() {
+      if (musePollTimer) {
+        clearInterval(musePollTimer);
+        musePollTimer = null;
+      }
+    }
+
+    function startMusePollingIfActive() {
+      stopMusePolling();
+      if (state.view !== "video") return;
+      if (!state.lastMuseJobId) return;
+      const st = String(state.lastMuseStatus || "").toLowerCase();
+      if (st === "completed" || st === "success" || st === "failure" || st === "cancelled") return;
+      musePollTimer = setInterval(() => {
+        if (state.view === "video" && state.lastMuseJobId) {
+          checkMuseStatus(true);
+        } else {
+          stopMusePolling();
+        }
+      }, 12000);
+    }
+
+    function renderMuseMonitorBanner() {
+      const banner = $("museMonitorBanner");
+      if (!banner) return;
+      const jobId = state.lastMuseJobId || "";
+      if (!jobId) {
+        banner.classList.remove("show");
+        stopMusePolling();
+        return;
+      }
+      banner.classList.add("show");
+      const st = String(state.lastMuseStatus || "queued").toLowerCase();
+      const badge = $("museStatusBadge");
+      badge.className = "status-badge";
+      banner.classList.remove("is-warn", "is-fail");
+
+      if (st === "completed" || st === "success") {
+        badge.classList.add("ok");
+        badge.textContent = "SELESAI";
+      } else if (st === "failure" || st === "cancelled" || st === "error") {
+        badge.classList.add("fail");
+        badge.textContent = st.toUpperCase();
+        banner.classList.add("is-fail");
+      } else {
+        badge.classList.add("wait");
+        badge.textContent = st.replace("_", " ").toUpperCase();
+        banner.classList.add("is-warn");
+      }
+
+      $("museJobTitle").textContent = state.lastMuseTopic || "Job MP4 Aktif";
+      $("museMonitorMeta").textContent = `ID: ${jobId}${state.lastMuseUpdatedAt ? ` • Diperbarui: ${state.lastMuseUpdatedAt}` : ""}`;
+
+      const logBtn = $("btnOpenGhLog");
+      if (state.lastMuseHtmlUrl) {
+        logBtn.href = state.lastMuseHtmlUrl;
+        logBtn.style.display = "inline-flex";
+      } else {
+        logBtn.style.display = "none";
+      }
+
+      const dlBtn = $("btnDownloadMp4");
+      const player = $("museVideoPlayer");
+      if (state.lastMuseMp4Url) {
+        dlBtn.href = state.lastMuseMp4Url;
+        dlBtn.style.display = "inline-flex";
+        if (player.src !== state.lastMuseMp4Url) player.src = state.lastMuseMp4Url;
+        player.style.display = "block";
+      } else {
+        dlBtn.style.display = "none";
+        player.style.display = "none";
+      }
+
+      const thumbs = (state.scenes || []).map(s => s.imageSrc).filter(Boolean);
+      const gal = $("museThumbGallery");
+      if (thumbs.length) {
+        gal.innerHTML = thumbs.map((src, i) => `<img src="${escapeHtml(src)}" alt="Scene ${i + 1}" />`).join("");
+        gal.style.display = "grid";
+      } else {
+        gal.style.display = "none";
+      }
+    }
+
     function setView(viewName) {
       state.view = viewName;
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${viewName}`));
@@ -643,6 +796,12 @@
       $("drawer").classList.remove("open");
       $("backdrop").classList.remove("open");
       if (viewName === "analisa") renderAnalisa(true);
+      if (viewName === "video") {
+        renderMuseMonitorBanner();
+        startMusePollingIfActive();
+      } else {
+        stopMusePolling();
+      }
       saveCache();
     }
 
@@ -798,15 +957,21 @@
         toast("Prompt disalin");
       });
       box.querySelectorAll("[data-gen-scene-img]").forEach(btn => btn.onclick = async () => {
-        const idx = Number(btn.dataset.gen-scene-img);
+        const idx = Number(btn.dataset.genSceneImg);
         const sc = state.scenes[idx];
         if (!sc) return;
         btn.disabled = true; btn.textContent = "Membuat...";
         try {
           const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: $("vidRatio").value });
           sc.imageSrc = res.dataUrl || res.url || res.imageUrl || "";
-          await saveCache(); renderScenes();
-        } catch (err) { toast(`Gagal: ${err.message}`); btn.disabled = false; btn.textContent = "Buat Frame Scene"; }
+          await saveCache();
+          renderScenes();
+          renderMuseMonitorBanner();
+        } catch (err) {
+          toast(`Gagal: ${err.message}`);
+          btn.disabled = false;
+          btn.textContent = "Buat Frame Scene";
+        }
       });
     }
 
@@ -916,10 +1081,23 @@
       toast("Pengaturan tersimpan");
     };
 
-    $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); });
-    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145); updateSeoMetaUI(); });
-    $("artHtml").addEventListener("input", updateSeoMetaUI);
-    $("btnClearEditor").onclick = () => { $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = ""; $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = ""; state.articleImages = []; updateSeoMetaUI(); };
+    // Persist inputs on change
+    $("artTitle").addEventListener("input", () => { $("artTitle").value = cleanTitleUi($("artTitle").value); updateSeoMetaUI(); saveCache(); });
+    $("artLabel").addEventListener("input", () => saveCache());
+    $("artDesc").addEventListener("input", () => { $("artDesc").value = clampMetaDesc($("artDesc").value, 145); updateSeoMetaUI(); saveCache(); });
+    $("artHtml").addEventListener("input", () => { updateSeoMetaUI(); saveCache(); });
+    $("artIncludeYear").addEventListener("change", () => saveCache());
+    $("vidMode").addEventListener("change", () => saveCache());
+    $("vidRatio").addEventListener("change", () => saveCache());
+    $("vidTopic").addEventListener("input", () => saveCache());
+
+    $("btnClearEditor").onclick = async () => {
+      $("artTitle").value = ""; $("artDesc").value = ""; $("artHtml").value = "";
+      $("artPreviewStrip").innerHTML = ""; $("pushStatusBox").textContent = "";
+      state.articleImages = []; state.artTitle = ""; state.artDesc = ""; state.artHtml = "";
+      updateSeoMetaUI();
+      await saveCache();
+    };
 
     $("btnBuildAi").onclick = async () => {
       toast("Menyusun draf artikel...");
@@ -976,13 +1154,7 @@
         .map((img, idx) => {
           const url = String(img?.url || img?.directUrl || "").trim();
           if (!/^https?:\/\//i.test(url)) return null;
-          return {
-            slot: idx + 1,
-            url,
-            directUrl: url,
-            alt: img?.alt || img?.caption || title,
-            caption: img?.caption || img?.alt || title
-          };
+          return { slot: idx + 1, url, directUrl: url, alt: img?.alt || img?.caption || title, caption: img?.caption || img?.alt || title };
         })
         .filter(Boolean);
 
@@ -1007,22 +1179,8 @@
       };
 
       try {
-        let res;
         const payloadToSend = stripHeavyBase64ForDraft(rawContent);
-        if (payloadToSend.length < rawContent.length) {
-          $("pushStatusBox").textContent = "⏳ Gambar base64 terlalu besar, mengirim draf versi ringan...";
-        }
-        try {
-          res = await sendDraft(payloadToSend);
-        } catch (firstErr) {
-          const lightContent = stripHeavyBase64ForDraft(rawContent);
-          if (lightContent.length < payloadToSend.length) {
-            $("pushStatusBox").textContent = "⏳ Mencoba kirim ulang tanpa base64...";
-            res = await sendDraft(lightContent);
-          } else {
-            throw firstErr;
-          }
-        }
+        const res = await sendDraft(payloadToSend);
         const imgInfo = typeof res.httpsImgCount === "number" ? ` • imgHttps: ${res.httpsImgCount}/${draftImages.length}` : "";
         $("pushStatusBox").textContent = (res.postId ? `✅ Draf tersimpan (#${res.postId})` : "✅ Draf terkirim ke Blogger") + imgInfo;
         toast("Draf berhasil dikirim ke Blogger");
@@ -1040,10 +1198,13 @@
     $("btnBuildScenes").onclick = async () => {
       const mode = $("vidMode").value;
       const topic = cleanTitleUi($("vidTopic").value) || (mode === "si_nila_merah" ? "Petualangan Bobo & Arsyifa" : "Fakta Sains");
+      $("vidTopic").value = topic;
       try {
         const data = await callWorker("/api/video-scenes", { mode, ratio: $("vidRatio").value, topic, currentPeriod: getCurrentPeriodLabel() });
         state.scenes = data.scenes || [];
-        renderScenes(); await saveCache();
+        renderScenes();
+        renderMuseMonitorBanner();
+        await saveCache();
       } catch (err) { toast(`Gagal susun klip: ${err.message}`); }
     };
 
@@ -1069,23 +1230,45 @@
       await navigator.clipboard.writeText(text).catch(() => {}); toast("Prompt disalin");
     };
 
+    $("btnResetMuseJob").onclick = async () => {
+      stopMusePolling();
+      state.lastMuseJobId = "";
+      state.lastMuseStatus = "";
+      state.lastMuseMp4Url = "";
+      state.lastMuseHtmlUrl = "";
+      state.lastMuseTopic = "";
+      state.lastMuseUpdatedAt = "";
+      $("museStatusBox").textContent = "Siap membuat job render baru.";
+      renderMuseMonitorBanner();
+      await saveCache();
+      toast("Status job direset");
+    };
+
     $("btnDispatchMuse").onclick = async () => {
       if (!state.scenes.length) return toast("Susun 3 Klip AI dulu sebelum render");
       const dlBtn = $("btnDownloadMp4");
       if (dlBtn) dlBtn.style.display = "none";
       $("museStatusBox").textContent = "⏳ Mengirim job render ke GitHub Actions...";
       try {
+        const topic = cleanTitleUi($("vidTopic").value) || "Mimi Studio Video";
         const res = await callWorker("/api/muse/dispatch", {
           blogId: BLOG_ID,
-          topic: cleanTitleUi($("vidTopic").value) || "Mimi Studio Video",
+          topic,
           mode: $("vidMode").value,
           ratio: $("vidRatio").value,
           scenes: state.scenes
         });
         state.lastMuseJobId = res.jobId || res.job_id || "";
+        state.lastMuseStatus = res.status || "queued";
+        state.lastMuseMp4Url = "";
+        state.lastMuseHtmlUrl = res.htmlUrl || "";
+        state.lastMuseTopic = topic;
+        state.lastMuseUpdatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         await saveCache();
+        renderMuseMonitorBanner();
+        startMusePollingIfActive();
         $("museStatusBox").textContent = state.lastMuseJobId
-          ? `✅ Job terkirim! ID: ${state.lastMuseJobId} • Klik "Cek Status" beberapa saat lagi.`
+          ? `✅ Job terkirim! ID: ${state.lastMuseJobId} • Auto-pantau aktif tiap 12 detik.`
           : (res.message || "✅ Job terkirim ke GitHub Actions.");
         toast("Job render MP4 terkirim");
       } catch (err) {
@@ -1093,29 +1276,40 @@
       }
     };
 
-    $("btnCheckMuse").onclick = async () => {
+    async function checkMuseStatus(silent = false) {
       const jobId = state.lastMuseJobId || "";
-      if (!jobId) return toast("Belum ada job render aktif");
-      const dlBtn = $("btnDownloadMp4");
-      $("museStatusBox").textContent = `🔄 Mengecek status job ${jobId}...`;
+      if (!jobId) {
+        if (!silent) toast("Belum ada job render aktif");
+        return;
+      }
+      if (!silent) $("museStatusBox").textContent = `🔄 Mengecek status job ${jobId}...`;
       try {
         const res = await callWorker(`/api/muse/status?jobId=${encodeURIComponent(jobId)}`, {}, "GET");
-        const st = res.status || res.conclusion || "queued";
-        const mp4Url = res.downloadUrl || res.artifactUrl || res.url || "";
-        if (mp4Url) {
-          if (dlBtn) { dlBtn.href = mp4Url; dlBtn.style.display = "inline-flex"; }
-          $("museStatusBox").textContent = `✅ Render selesai (${jobId})! Silakan klik "Unduh MP4".`;
+        const st = (res.conclusion && res.status === "completed") ? res.conclusion : (res.status || res.conclusion || "queued");
+        const mp4Url = res.downloadUrl || res.mp4Url || res.artifactUrl || "";
+        state.lastMuseStatus = res.status === "completed" && res.conclusion === "success" ? "completed" : st;
+        state.lastMuseHtmlUrl = res.htmlUrl || state.lastMuseHtmlUrl || "";
+        state.lastMuseMp4Url = mp4Url || state.lastMuseMp4Url || "";
+        state.lastMuseUpdatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        await saveCache();
+        renderMuseMonitorBanner();
+
+        if (state.lastMuseMp4Url) {
+          stopMusePolling();
+          $("museStatusBox").textContent = `✅ Render selesai (${jobId})! Video siap diputar atau diunduh.`;
+          if (!silent) toast("Render MP4 selesai!");
         } else if (st === "failure" || st === "cancelled") {
-          if (dlBtn) dlBtn.style.display = "none";
-          $("museStatusBox").textContent = `❌ Render gagal/dibatalkan (${jobId}). Cek tab Actions di GitHub.`;
+          stopMusePolling();
+          $("museStatusBox").textContent = `❌ Render gagal/dibatalkan (${jobId}). Buka Log GitHub di atas.`;
         } else {
-          if (dlBtn) dlBtn.style.display = "none";
-          $("museStatusBox").textContent = `⏳ Status: ${st} (${jobId}) • Tunggu sebentar lalu cek lagi.`;
+          $("museStatusBox").textContent = `⏳ Status: ${st} (${jobId}) • Auto-pantau aktif tiap 12 detik.`;
         }
       } catch (err) {
-        $("museStatusBox").textContent = `❌ Gagal cek status: ${err.message}`;
+        if (!silent) $("museStatusBox").textContent = `❌ Gagal cek status: ${err.message}`;
       }
-    };
+    }
+
+    $("btnCheckMuse").onclick = () => checkMuseStatus(false);
 
     $("btnSendChat").onclick = async () => {
       const text = $("chatInput").value.trim(); if (!text) return; $("chatInput").value = "";
@@ -1215,6 +1409,7 @@
 
     (async () => {
       await loadCache();
+      syncStateToForm();
       applyWallpaper();
       updatePartnerBadge();
       renderChat();
@@ -1223,11 +1418,9 @@
       renderRecentTitles();
       renderAnalisa(true);
       if (state.articleImages.length) renderPreviewStrip(state.articleImages);
-      if (state.lastMuseJobId && $("museStatusBox")) {
-        $("museStatusBox").textContent = `Job terakhir: ${state.lastMuseJobId} • Klik "Cek Status" untuk memantau hasil.`;
-      }
+      renderMuseMonitorBanner();
       updateSeoMetaUI();
-      setView("article");
+      setView(state.view || "article");
     })();
   </script>
 </body>
