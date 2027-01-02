@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.64-intel-sec</title>
+  <title>Mimi Studio — turbo-v6.9.65-intel-sec</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -216,7 +216,6 @@
         <div class="composer-wrap">
           <div class="chat-quick-bar">
             <button class="btn sm" id="btnBackArticle">Ke Artikel</button>
-            <button class="btn sm" id="btnChatToVideo">Ke Video</button>
             <button class="btn sm" id="btnGenImage">Buat Gambar</button>
             <button class="btn sm" id="btnClearChat">Hapus Chat</button>
           </div>
@@ -363,7 +362,7 @@
           </div>
           <div class="analisa-box" id="anaResultBox">Isi angka rekap di atas lalu klik "Simpan &amp; Analisa AI" untuk melihat diagnosis tren blog, AdSense, dan YouTube.</div>
           <div class="row-2">
-            <button class="btn" id="btnSyncAnalisaCloud" type="button">Sinkronkan Cloud State</button>
+            <button class="btn" id="btnFetchLiveTelemetry" type="button">📡 Cek Telemetri Real-Time</button>
             <button class="btn" id="btnExportAnalisa" type="button">Ekspor Laporan (.txt)</button>
           </div>
         </div>
@@ -374,7 +373,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.64</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.65</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -410,7 +409,7 @@
 
   <script>
     const BLOG_ID = "5311722365786938603";
-    const CACHE_KEY = "mimi_turbo_cache_v6_9_64";
+    const CACHE_KEY = "mimi_turbo_cache_v6_9_65";
     const TOKEN_KEY = "mimi_turbo_admin_token_v1";
     const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
     const OVERLAY_KEY = "mimi_turbo_overlay_v1";
@@ -638,11 +637,11 @@
       if ($("artDesc")) state.artDesc = $("artDesc").value;
       if ($("artHtml")) state.artHtml = $("artHtml").value;
       if ($("artIncludeYear")) state.artIncludeYear = Boolean($("artIncludeYear").checked);
-      if ($("vidMode")) state.vidMode = $("vidMode").value;
-      if ($("vidRatio")) state.vidRatio = $("vidRatio").value;
-      if ($("vidClipDur")) state.vidClipDur = $("vidClipDur").value;
-      if ($("vidTopic")) state.vidTopic = $("vidTopic").value;
-      if ($("vidCharacterDna")) state.vidCharacterDna = $("vidCharacterDna").value;
+      
+      
+      
+      
+      
     }
 
     function syncStateToForm() {
@@ -651,11 +650,11 @@
       if ($("artDesc") && state.artDesc) $("artDesc").value = state.artDesc;
       if ($("artHtml") && state.artHtml) $("artHtml").value = state.artHtml;
       if ($("artIncludeYear")) $("artIncludeYear").checked = Boolean(state.artIncludeYear);
-      if ($("vidMode") && state.vidMode) $("vidMode").value = state.vidMode;
-      if ($("vidRatio") && state.vidRatio) $("vidRatio").value = state.vidRatio;
-      if ($("vidClipDur") && state.vidClipDur) $("vidClipDur").value = state.vidClipDur;
-      if ($("vidTopic") && state.vidTopic) $("vidTopic").value = state.vidTopic;
-      if ($("vidCharacterDna") && state.vidCharacterDna) $("vidCharacterDna").value = state.vidCharacterDna;
+      if ($("vidMode") && state.vidMode) 
+      if ($("vidRatio") && state.vidRatio) 
+      if ($("vidClipDur") && state.vidClipDur) 
+      if ($("vidTopic") && state.vidTopic) 
+      if ($("vidCharacterDna") && state.vidCharacterDna) 
     }
 
     async function saveCache() {
@@ -946,7 +945,7 @@
       box.innerHTML = "";
       const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || state.vidClipDur || 12)));
       const totalSec = (state.scenes || []).length * durSec;
-      if ($("vidTotalDurLabel")) $("vidTotalDurLabel").textContent = `Total: ${totalSec || durSec * 3} dtk (${durSec} dtk/klip)`;
+      
 
       (state.scenes || []).forEach((sc, i) => {
         const startS = i * durSec;
@@ -991,7 +990,7 @@
         if (!sc) return;
         btn.disabled = true; btn.textContent = "Membuat...";
         try {
-          const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: $("vidRatio").value });
+          const res = await callWorker("/api/image", { prompt: sc.prompt || sc.visual, ratio: 
           sc.imageSrc = res.dataUrl || res.url || res.imageUrl || "";
           await saveCache();
               renderMuseMonitorBanner();
@@ -1074,7 +1073,6 @@
     document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => setView(b.dataset.view));
     $("btnBackArticle").onclick = () => setView("article");
     $("btnPartner").onclick = () => { state.partner = state.partner === "gemini" ? "gpt" : "gemini"; updatePartnerBadge(); saveCache(); };
-    $("btnToggleBlueprint").onclick = () => { state.blueprintOpen = !state.blueprintOpen; renderBlueprint(); saveCache(); };
     
     
 
@@ -1225,236 +1223,17 @@
       }
     });
 
-    document.querySelectorAll("#trendPresetChips .chip-btn").forEach(chip => {
-      chip.onclick = () => {
-        document.querySelectorAll("#trendPresetChips .chip-btn").forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
-        $("vidTopic").value = chip.dataset.trend || "";
-        if (chip.dataset.trend?.includes("Sains")) $("vidMode").value = "fakta_sains";
-        else if (chip.dataset.trend?.includes("Kuliner")) $("vidMode").value = "kuliner_umkm";
-        else $("vidMode").value = "si_nila_merah";
-        saveCache();
-      };
-    });
 
-    $("btnLockDna").onclick = async () => {
-      const mode = $("vidMode").value;
-      const preset = mode === "fakta_sains"
-        ? "Cinematic 3D educational animation, glowing science diorama, crisp volumetric lighting, steady camera, no text"
-        : mode === "kuliner_umkm"
-          ? "Commercial 3D food motion, warm kitchen lighting, appetizing steam, consistent plating, no text"
-          : "3D Pixar-inspired children animation, Bobo (blue cap with C, green hoodie) & Arsyifa (bucket hat, striped shirt) & glossy red tilapia fish, consistent character faces, smooth limb motion, no text";
-      $("vidCharacterDna").value = preset;
-      await saveCache();
-      toast("DNA karakter dikunci");
-    };
 
-    $("btnHuntTrendIdea").onclick = async () => {
-      const btn = $("btnHuntTrendIdea");
-      btn.disabled = true; btn.textContent = "⏳";
-      try {
-        const mode = $("vidMode").value;
-        const label = mode === "fakta_sains" ? "Teknologi & AI" : (mode === "kuliner_umkm" ? "Olahan Makanan" : "Si Nila Merah");
-        const data = await callWorker("/api/research", { label, excludeTitles: state.recentTitles, currentPeriod: getCurrentPeriodLabel() });
-        const first = data.items?.[0]?.title;
-        if (first) {
-          $("vidTopic").value = cleanTitleUi(first);
-          await saveCache();
-          toast("Ide tren ditemukan");
-        } else {
-          toast("Gunakan preset tren atau ketik topik");
-        }
-      } catch (err) {
-        toast(`Cari ide gagal: ${err.message}`);
-      } finally {
-        btn.disabled = false; btn.textContent = "🔎 Cari Ide";
-      }
-    };
 
-    function buildLocal12sScenes(topic, mode, ratio, dna, durSec) {
-      const baseDna = dna || "3D Pixar-inspired children animation, consistent character design, no text";
-      const beats = [
-        {
-          title: "Hook & Pembuka Tren",
-          visual: `Kamera mendekat perlahan ke fokus utama ${topic}, ekspresi kuat di 2 detik pertama lalu gerak aksi penuh.`,
-          script: `Tahukah kamu bagaimana ${topic} bisa mengubah cara kita melihatnya? Simak sampai akhir!`,
-          prompt: `${baseDna}, ${topic}, ${ratio}, ${durSec}-second continuous shot, dynamic opening hook, expressive face and body motion, smooth camera push-in, no text`
-        },
-        {
-          title: "Aksi Inti & Pembuktian",
-          visual: `Gerak karakter/objek melakukan 1 aksi utama yang jelas (${topic}) dengan pencahayaan sinematik stabil.`,
-          script: `Perhatikan detail gerakannya—setiap langkahnya punya alasan nyata dan mudah diikuti.`,
-          prompt: `${baseDna}, ${topic}, ${ratio}, ${durSec}-second mid-action shot, clear hand/fin movement, realistic physics, gentle tracking camera, no text`
-        },
-        {
-          title: "Klimaks & Penutup Berkesan",
-          visual: `Hasil akhir ${topic} terlihat jelas, ekspresi puas/antusias, lalu transisi penutup yang rapi.`,
-          script: `Nah, sekarang kamu sudah tahu kuncinya. Simpan klip ini dan racik versi channel kamu sendiri!`,
-          prompt: `${baseDna}, ${topic}, ${ratio}, ${durSec}-second payoff closing shot, warm lighting, confident reaction, clean ending frame, no text`
-        }
-      ];
-      return beats.map((b, i) => ({
-        range: `${i * durSec}-${(i + 1) * durSec}s`,
-        durationSec: durSec,
-        title: b.title,
-        visual: b.visual,
-        script: b.script,
-        audio: b.script,
-        prompt: b.prompt
-      }));
-    }
 
-    $("btnBuildScenes").onclick = async () => {
-      const mode = $("vidMode").value;
-      const ratio = $("vidRatio").value;
-      const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
-      const dna = ($("vidCharacterDna")?.value || "").trim();
-      const topic = cleanTitleUi($("vidTopic").value) || (mode === "si_nila_merah" ? "Jaga Sungai & Terumbu Karang" : "Fakta Sains");
-      $("vidTopic").value = topic;
-      toast(`Meracik 3 klip (${durSec} dtk/klip)...`);
-      try {
-        const data = await callWorker("/api/video-scenes", {
-          mode, ratio, topic, durationSec: durSec, characterDna: dna, currentPeriod: getCurrentPeriodLabel()
-        });
-        const rawScenes = Array.isArray(data.scenes) && data.scenes.length ? data.scenes : buildLocal12sScenes(topic, mode, ratio, dna, durSec);
-        state.scenes = rawScenes.slice(0, 3).map((sc, i) => {
-          const vo = sc.audio || sc.script || "";
-          const basePrompt = sc.prompt || sc.visual || topic;
-          return {
-            ...sc,
-            durationSec: durSec,
-            range: `${i * durSec}-${(i + 1) * durSec}s`,
-            script: sc.script || vo,
-            audio: vo,
-            prompt: basePrompt.includes("no text") ? basePrompt : `${dna ? dna + ", " : ""}${basePrompt}, ${ratio}, ${durSec}s smooth motion, no text`
-          };
-        });
-      } catch (_) {
-        state.scenes = buildLocal12sScenes(topic, mode, ratio, dna, durSec);
-      }
-      renderMuseMonitorBanner();
-      await saveCache();
-      toast(`3 klip (${durSec} dtk/klip) siap diracik`);
-    };
 
-    $("btnCopyScriptPack").onclick = async () => {
-      if (!state.scenes.length) return toast("Racik klip dulu");
-      const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
-      const pack = state.scenes.map((sc, i) =>
-        `[Klip ${i + 1} • ${i * durSec}-${(i + 1) * durSec}s • ${durSec} dtk] ${sc.title || ""}\nNaskah VO: ${sc.script || sc.audio || ""}`
-      ).join("\n\n");
-      await navigator.clipboard.writeText(pack).catch(() => {});
-      toast("Paket naskah VO disalin");
-    };
 
-    $("btnOneClickVideo").onclick = async () => {
-      const btn = $("btnOneClickVideo");
-      const topic = cleanTitleUi($("vidTopic").value) || "Jaga Sungai & Terumbu Karang";
-      $("vidTopic").value = topic;
-      btn.disabled = true;
-      const prev = btn.textContent;
-      btn.textContent = "⏳ Meracik & kirim...";
-      try {
-        const mode = $("vidMode").value;
-        const ratio = $("vidRatio").value;
-        const durSec = Math.min(15, Math.max(10, Number($("vidClipDur")?.value || 12)));
-        const dna = ($("vidCharacterDna")?.value || "").trim();
-        state.scenes = buildLocal12sScenes(topic, mode, ratio, dna, durSec);
-          await saveCache();
-        if ($("btnDispatchMuse")?.onclick) {
-          await $("btnDispatchMuse").onclick();
-        }
-      } finally {
-        btn.disabled = false;
-        btn.textContent = prev || "⚡ Racik + Kirim";
-      }
-    };
 
-    $("btnCopyAllPrompts").onclick = async () => {
-      const text = state.scenes.map((sc, i) => `Scene ${i + 1}: ${sc.prompt || sc.visual}`).join("\n\n");
-      await navigator.clipboard.writeText(text).catch(() => {}); toast("Prompt disalin");
-    };
 
-    $("btnResetMuseJob").onclick = async () => {
-      stopMusePolling();
-      state.lastMuseJobId = "";
-      state.lastMuseStatus = "";
-      state.lastMuseMp4Url = "";
-      state.lastMuseHtmlUrl = "";
-      state.lastMuseTopic = "";
-      state.lastMuseUpdatedAt = "";
-      $("museStatusBox").textContent = "Siap membuat job render baru.";
-      renderMuseMonitorBanner();
-      await saveCache();
-      toast("Status job direset");
-    };
 
-    $("btnDispatchMuse").onclick = async () => {
-      if (!state.scenes.length) return toast("Susun 3 Klip AI dulu sebelum render");
-      const dlBtn = $("btnDownloadMp4");
-      if (dlBtn) dlBtn.style.display = "none";
-      $("museStatusBox").textContent = "⏳ Mengirim job render ke GitHub Actions...";
-      try {
-        const topic = cleanTitleUi($("vidTopic").value) || "Mimi Studio Video";
-        const res = await callWorker("/api/muse/dispatch", {
-          blogId: BLOG_ID,
-          topic,
-          mode: $("vidMode").value,
-          ratio: $("vidRatio").value,
-          scenes: state.scenes
-        });
-        state.lastMuseJobId = res.jobId || res.job_id || "";
-        state.lastMuseStatus = res.status || "queued";
-        state.lastMuseMp4Url = "";
-        state.lastMuseHtmlUrl = res.htmlUrl || "";
-        state.lastMuseTopic = topic;
-        state.lastMuseUpdatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        await saveCache();
-        renderMuseMonitorBanner();
-        startMusePollingIfActive();
-        $("museStatusBox").textContent = state.lastMuseJobId
-          ? `✅ Job terkirim! ID: ${state.lastMuseJobId} • Auto-pantau aktif tiap 12 detik.`
-          : (res.message || "✅ Job terkirim ke GitHub Actions.");
-        toast("Job render MP4 terkirim");
-      } catch (err) {
-        $("museStatusBox").textContent = `❌ Error: ${err.message}`;
-      }
-    };
 
-    async function checkMuseStatus(silent = false) {
-      const jobId = state.lastMuseJobId || "";
-      if (!jobId) {
-        if (!silent) toast("Belum ada job render aktif");
-        return;
-      }
-      if (!silent) $("museStatusBox").textContent = `🔄 Mengecek status job ${jobId}...`;
-      try {
-        const res = await callWorker(`/api/muse/status?jobId=${encodeURIComponent(jobId)}`, {}, "GET");
-        const st = (res.conclusion && res.status === "completed") ? res.conclusion : (res.status || res.conclusion || "queued");
-        const mp4Url = res.downloadUrl || res.mp4Url || res.artifactUrl || "";
-        state.lastMuseStatus = res.status === "completed" && res.conclusion === "success" ? "completed" : st;
-        state.lastMuseHtmlUrl = res.htmlUrl || state.lastMuseHtmlUrl || "";
-        state.lastMuseMp4Url = mp4Url || state.lastMuseMp4Url || "";
-        state.lastMuseUpdatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        await saveCache();
-        renderMuseMonitorBanner();
 
-        if (state.lastMuseMp4Url) {
-          stopMusePolling();
-          $("museStatusBox").textContent = `✅ Render selesai (${jobId})! Video siap diputar atau diunduh.`;
-          if (!silent) toast("Render MP4 selesai!");
-        } else if (st === "failure" || st === "cancelled") {
-          stopMusePolling();
-          $("museStatusBox").textContent = `❌ Render gagal/dibatalkan (${jobId}). Buka Log GitHub di atas.`;
-        } else {
-          $("museStatusBox").textContent = `⏳ Status: ${st} (${jobId}) • Auto-pantau aktif tiap 12 detik.`;
-        }
-      } catch (err) {
-        if (!silent) $("museStatusBox").textContent = `❌ Gagal cek status: ${err.message}`;
-      }
-    }
-
-    $("btnCheckMuse").onclick = () => checkMuseStatus(false);
 
     $("btnSendChat").onclick = async () => {
       const text = $("chatInput").value.trim(); if (!text) return; $("chatInput").value = "";
@@ -1513,6 +1292,35 @@
         await callWorker("/api/state", { blogId: BLOG_ID, state: { partner: state.partner, recentTitles: state.recentTitles, overlayOpacity: state.overlayOpacity, analisa: state.analisa } }, "POST");
         toast("Cloud State tersimpan");
       } catch (err) { toast(`Gagal sinkron: ${err.message}`); }
+    };
+
+
+    $("btnFetchLiveTelemetry").onclick = async () => {
+      const btn = $("btnFetchLiveTelemetry");
+      btn.disabled = true; btn.textContent = "Memuat...";
+      try {
+        const res = await callWorker(`/api/telemetry?blogId=${BLOG_ID}`, {}, "GET");
+        const t = res.telemetry || {};
+        if (typeof t.blogTotalPosts === "number") {
+          state.analisa.notes = `Posts: ${t.blogTotalPosts} • Feed OK • ${t.checkedAt || ""}`;
+        }
+        state.analisa.updatedAt = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+        const summaryLines = [
+          `Telemetri Real-Time (${state.analisa.updatedAt}) — Mode Baca Saja (Tanpa Tarik Saldo)`,
+          `• Blogger Feed: ${t.bloggerFeedOk ? "AKTIF" : "Cek"} (${t.blogTotalPosts ?? "-"} postingan publik)`,
+          `• Google Search Console / Indeks: ${t.searchConsoleStatus || "Cek langsung di GSC"}`,
+          `• Google AdSense: ${t.adsenseStatus || "Belum dihubungkan ke API"}`,
+          `• YouTube Data API: ${t.youtubeStatus || "Belum dihubungkan ke API"}`
+        ];
+        state.analisa.lastSummary = summaryLines.join("\n");
+        renderAnalisa(true);
+        await saveCache();
+        toast("Telemetri diperbarui");
+      } catch (err) {
+        toast(`Telemetri gagal: ${err.message}`);
+      } finally {
+        btn.disabled = false; btn.textContent = "📡 Cek Telemetri Real-Time";
+      }
     };
 
     $("btnSyncAnalisaCloud").onclick = syncCloudState;
