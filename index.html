@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Mimi Studio — turbo-v6.9.57-final-sync</title>
+  <title>Mimi Studio — turbo-v6.9.58-persist-fix</title>
   <style>
     :root {
       --bg-base: #0b1318;
@@ -330,7 +330,7 @@
   <div class="backdrop" id="backdrop"></div>
   <aside class="drawer" id="drawer">
     <div style="font-weight:700;font-size:15px;">Mimi Studio</div>
-    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.57</div>
+    <div style="font-size:11.5px;color:var(--muted);">Blog ID: 5311722365786938603 • v6.9.58</div>
     <button class="nav-item active" data-view="article">Produksi Artikel</button>
     <button class="nav-item" data-view="chat">Room AI</button>
     <button class="nav-item" data-view="radar">Radar Tren & Kata Kunci</button>
@@ -349,9 +349,11 @@
     <label style="font-size:12px;color:var(--muted);">Endpoint Cloudflare Worker</label>
     <input id="cfgWorkerUrl" value="https://panel-draf-mancingdolar.yudisetiyadi001.workers.dev" />
     <label style="font-size:12px;color:var(--muted);">Token / PIN Akses Worker (X-Admin-Key / Bearer)</label>
-    <input id="cfgToken" type="password" placeholder="Masukkan kunci admin jika diaktifkan di Worker" />
+    <input id="cfgToken" type="password" autocomplete="off" placeholder="Masukkan kunci admin jika diaktifkan di Worker" />
+    <div id="cfgTokenStatus" style="font-size:11px;color:var(--muted);margin-top:-6px;"></div>
     <label style="font-size:12px;color:var(--muted);">Wallpaper Universal (IndexedDB)</label>
     <input id="cfgWallpaperFile" type="file" accept="image/*" />
+    <div id="cfgWallpaperStatus" style="font-size:11px;color:var(--muted);margin-top:-6px;"></div>
     <label style="font-size:12px;color:var(--muted);">Tingkat Gelap Wallpaper: <span id="cfgOverlayVal">65%</span></label>
     <input id="cfgOverlayRange" type="range" min="20" max="90" value="65" />
     <div style="display:flex;gap:8px;">
@@ -365,6 +367,9 @@
   <script>
     const BLOG_ID = "5311722365786938603";
     const CACHE_KEY = "mimi_turbo_cache_v6_9_52";
+    const TOKEN_KEY = "mimi_turbo_admin_token_v1";
+    const WORKER_URL_KEY = "mimi_turbo_worker_url_v1";
+    const OVERLAY_KEY = "mimi_turbo_overlay_v1";
     const WALLPAPER_KEY = "mimi_turbo_wallpaper_v6_9_41";
     const WP_DB_NAME = "mimi_studio_wp_db";
     const WP_STORE = "wallpapers";
@@ -435,12 +440,17 @@
       return plain ? plain.split(" ").filter(Boolean).length : 0;
     }
 
-    function clampMetaDesc(text = "", max = 145) {
+    function clampMetaDesc(text = "", max = 140) {
       const clean = String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      if (clean.length <= max) return clean;
+      if (!clean) return "";
+      if (clean.length <= max) return clean.replace(/[,:;\-–—]+$/, "").trim();
       const cut = clean.slice(0, max);
+      const lastDot = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+      if (lastDot >= 95) return cut.slice(0, lastDot + 1).trim();
       const sp = cut.lastIndexOf(" ");
-      return (sp > 75 ? cut.slice(0, sp) : cut).replace(/[,:;.\-–—]+$/, "").trim();
+      let out = (sp > 75 ? cut.slice(0, sp) : cut).replace(/[,:;\-–—]+$/, "").trim();
+      out = out.replace(/\s+(dan|atau|di|ke|dari|yang|untuk|dengan|pada|tanpa|secara|hingga|serta|oleh|bagi|dalam|agar|jika)$/i, "").replace(/[,:;\-–—]+$/, "").trim();
+      return out;
     }
 
     function makeSlug(title = "") {
@@ -539,12 +549,46 @@
       try { return localStorage.getItem(WALLPAPER_KEY) || ""; } catch (_) { return ""; }
     }
 
+    function updateSettingsStatusUI() {
+      const ts = $("cfgTokenStatus");
+      if (ts) {
+        if (state.token) {
+          ts.style.color = "var(--accent)";
+          ts.textContent = "✅ PIN / Token tersimpan di perangkat ini";
+        } else {
+          ts.style.color = "var(--muted)";
+          ts.textContent = "Belum ada PIN tersimpan";
+        }
+      }
+      const ws = $("cfgWallpaperStatus");
+      if (ws) {
+        if (state.wallpaperDataUrl) {
+          ws.style.color = "var(--accent)";
+          ws.textContent = "✅ Wallpaper aktif & tersimpan";
+        } else {
+          ws.style.color = "var(--muted)";
+          ws.textContent = "Belum ada wallpaper tersimpan";
+        }
+      }
+    }
+
     function saveCache() {
       try {
         const core = { ...state, wallpaperDataUrl: "", messages: (state.messages || []).slice(-20) };
         localStorage.setItem(CACHE_KEY, JSON.stringify(core));
       } catch (_) {}
+      try {
+        if (state.token) localStorage.setItem(TOKEN_KEY, state.token);
+        else localStorage.removeItem(TOKEN_KEY);
+        if (state.workerUrl) localStorage.setItem(WORKER_URL_KEY, state.workerUrl);
+        if (typeof state.overlayOpacity === "number") localStorage.setItem(OVERLAY_KEY, String(state.overlayOpacity));
+      } catch (_) {}
+      try {
+        if (state.wallpaperDataUrl) localStorage.setItem(WALLPAPER_KEY, state.wallpaperDataUrl);
+        else localStorage.removeItem(WALLPAPER_KEY);
+      } catch (_) {}
       saveWallpaperToDb(state.wallpaperDataUrl);
+      updateSettingsStatusUI();
     }
 
     function loadCache() {
@@ -559,8 +603,20 @@
           state.wallpaperDataUrl = safeWp;
         }
       } catch (_) {}
+      try {
+        const savedToken = localStorage.getItem(TOKEN_KEY);
+        if (savedToken !== null && savedToken !== "") state.token = savedToken;
+        const savedUrl = localStorage.getItem(WORKER_URL_KEY);
+        if (savedUrl) state.workerUrl = savedUrl;
+        const savedOverlay = localStorage.getItem(OVERLAY_KEY);
+        if (savedOverlay !== null && !isNaN(Number(savedOverlay))) state.overlayOpacity = Number(savedOverlay);
+        const fastWp = localStorage.getItem(WALLPAPER_KEY);
+        if (fastWp) state.wallpaperDataUrl = fastWp;
+      } catch (_) {}
+      applyWallpaper();
+      updateSettingsStatusUI();
       loadWallpaperFromDb().then((wp) => {
-        if (wp) { state.wallpaperDataUrl = wp; applyWallpaper(); }
+        if (wp) { state.wallpaperDataUrl = wp; applyWallpaper(); updateSettingsStatusUI(); }
       });
     }
 
@@ -828,6 +884,7 @@
       $("cfgToken").value = state.token;
       const pct = Math.round((state.overlayOpacity ?? 0.65) * 100);
       $("cfgOverlayRange").value = pct; $("cfgOverlayVal").textContent = `${pct}%`;
+      updateSettingsStatusUI();
       $("settingsModal").classList.add("open"); $("backdrop").classList.add("open");
     };
     $("cfgOverlayRange").oninput = (e) => { state.overlayOpacity = Number(e.target.value) / 100; $("cfgOverlayVal").textContent = `${e.target.value}%`; applyWallpaper(); };
